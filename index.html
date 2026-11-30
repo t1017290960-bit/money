@@ -47,7 +47,7 @@
         <article class="rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-md shadow-emerald-900/5 transition hover:-translate-y-0.5 hover:shadow-lg"><p class="text-sm font-semibold text-emerald-800">🌱 本月收入</p><p id="incomeTotal" class="mt-2 text-2xl font-extrabold text-emerald-700">—</p></article>
         <article class="rounded-2xl border border-rose-100 bg-gradient-to-br from-white to-rose-50 p-4 shadow-md shadow-rose-900/5 transition hover:-translate-y-0.5 hover:shadow-lg"><p class="text-sm font-semibold text-rose-800">🛍️ 本月支出</p><p id="expenseTotal" class="mt-2 text-2xl font-extrabold text-rose-700">—</p></article>
         <article class="rounded-2xl border border-sky-100 bg-gradient-to-br from-white to-sky-50 p-4 shadow-md shadow-sky-900/5 transition hover:-translate-y-0.5 hover:shadow-lg"><p class="text-sm font-semibold text-sky-800">🌈 本月結餘</p><p id="balanceTotal" class="mt-2 text-2xl font-extrabold">—</p></article>
-        <article class="rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50 p-4 shadow-md shadow-indigo-900/5 transition hover:-translate-y-0.5 hover:shadow-lg"><p class="text-sm font-semibold text-indigo-800">🎯 本月預算額</p><p id="budgetTotal" class="mt-2 text-2xl font-extrabold text-indigo-700">—</p></article>
+        <article class="rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50 p-4 shadow-md shadow-indigo-900/5 transition hover:-translate-y-0.5 hover:shadow-lg"><p class="text-sm font-semibold text-indigo-800">🎯 本月可用預算</p><p id="budgetTotal" class="mt-2 text-2xl font-extrabold text-indigo-700">—</p></article>
       </section>
 
       <!-- 開支統計圖面板 -->
@@ -123,7 +123,7 @@
           </section>
 
           <section class="rounded-3xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/80 p-5 shadow-lg shadow-indigo-900/5 sm:p-6">
-            <div class="mb-5"><h2 class="text-lg font-extrabold">🎯 設定每月預算</h2><p class="mt-1 text-sm text-slate-500">預算由所選月份起沿用至之後月份；為分類設定新金額時才會更新。</p></div>
+            <div class="mb-5"><h2 class="text-lg font-extrabold">🎯 設定每月預算</h2><p class="mt-1 text-sm text-slate-500">預算由所選月份起沿用至之後月份；每月未用完的金額會按分類結轉到下月，超支不會變成負數結轉。</p></div>
             <form id="budgetForm" class="space-y-4">
               <label class="block text-sm font-medium">支出分類
                 <select id="budgetCategory" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"></select>
@@ -139,7 +139,7 @@
 
         <div class="space-y-6">
           <section class="rounded-3xl border border-amber-100 bg-white/95 p-5 shadow-lg shadow-amber-900/5 sm:p-6">
-            <div class="flex flex-wrap items-start justify-between gap-2"><div><h2 class="text-lg font-extrabold">📊 預算使用情況</h2><p class="mt-1 text-sm text-slate-500">沿用該分類最近一次設定的預算，並查看所選月份支出。</p></div><p id="budgetRemaining" class="text-sm font-semibold text-slate-600"></p></div>
+            <div class="flex flex-wrap items-start justify-between gap-2"><div><h2 class="text-lg font-extrabold">📊 預算使用情況</h2><p class="mt-1 text-sm text-slate-500">未用完的預算會按分類結轉；下方顯示該月預算、上月結轉與實際支出。</p></div><p id="budgetRemaining" class="text-sm font-semibold text-slate-600"></p></div>
             <div id="budgetList" class="mt-5 space-y-4"></div>
           </section>
           <section class="rounded-3xl border border-cyan-100 bg-white/95 p-5 shadow-lg shadow-cyan-900/5 sm:p-6">
@@ -240,6 +240,41 @@
         });
         return [...latest.values()];
       }
+      function nextMonthKey(month) {
+        const [year, monthNumber] = month.split('-').map(Number);
+        const next = new Date(Date.UTC(year, monthNumber, 1));
+        return `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, '0')}`;
+      }
+      function budgetsWithCarryoverForMonth(targetMonth) {
+        const budgetMonths = budgets.map(item => item.month).filter(month => /^\\d{4}-\\d{2}$/.test(month) && month <= targetMonth);
+        if (!budgetMonths.length) return [];
+        let month = budgetMonths.sort()[0];
+        let carried = new Map();
+        let targetBudgets = [];
+        let guard = 0;
+        while (month <= targetMonth && guard++ < 1200) {
+          const activeBudgets = latestBudgetsForMonth(month);
+          const spending = new Map();
+          transactions.filter(tx => tx.type === 'expense' && (tx.month || String(tx.date || '').slice(0, 7)) === month).forEach(tx => {
+            const category = String(tx.category || '其他');
+            spending.set(category, (spending.get(category) || 0) + (Number(tx.amount) || 0));
+          });
+          const nextCarried = new Map();
+          const current = activeBudgets.map(item => {
+            const category = String(item.category || '其他');
+            const baseAmount = Number(item.amount) || 0;
+            const carryOver = carried.get(category) || 0;
+            const availableAmount = baseAmount + carryOver;
+            const spentAmount = spending.get(category) || 0;
+            nextCarried.set(category, Math.max(0, availableAmount - spentAmount));
+            return { ...item, baseAmount, carryOver, availableAmount, spentAmount };
+          });
+          if (month === targetMonth) targetBudgets = current;
+          carried = nextCarried;
+          month = nextMonthKey(month);
+        }
+        return targetBudgets;
+      }
       function makeDeleteButton(label, handler) {
         const button = document.createElement('button');
         button.type = 'button'; button.textContent = '刪除'; button.setAttribute('aria-label', `刪除${label}`); button.title = `刪除${label}`;
@@ -302,8 +337,8 @@
         const monthTransactions = transactions.filter(item => item.month === month);
         const income = monthTransactions.filter(item => item.type === 'income').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         const expenses = monthTransactions.filter(item => item.type === 'expense').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-        const monthBudgets = latestBudgetsForMonth(month);
-        const budgetTotal = monthBudgets.reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+        const monthBudgets = budgetsWithCarryoverForMonth(month);
+        const budgetTotal = monthBudgets.reduce((sum, item) => sum + (Number(item.availableAmount) || 0), 0);
         $('incomeTotal').textContent = formatMoney(income);
         $('expenseTotal').textContent = formatMoney(expenses);
         $('balanceTotal').textContent = formatMoney(income - expenses);
@@ -318,19 +353,20 @@
         } else {
           monthBudgets.sort((a, b) => String(a.category).localeCompare(String(b.category), 'zh-TW')).forEach(item => {
             const spent = monthTransactions.filter(tx => tx.type === 'expense' && tx.category === item.category).reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
-            const cap = Number(item.amount) || 0, percent = cap > 0 ? Math.min(100, spent / cap * 100) : 0;
+            const cap = Number(item.availableAmount) || 0, baseAmount = Number(item.baseAmount) || 0, carryOver = Number(item.carryOver) || 0, percent = cap > 0 ? Math.min(100, spent / cap * 100) : 0;
             const row = document.createElement('div');
             const top = document.createElement('div'); top.className = 'flex items-center justify-between gap-3';
             const name = document.createElement('span'); name.className = 'font-semibold'; name.textContent = String(item.category || '其他');
             const amounts = document.createElement('span'); amounts.className = `text-sm ${spent > cap ? 'font-semibold text-rose-700' : 'text-slate-600'}`; amounts.textContent = `${formatMoney(spent)} / ${formatMoney(cap)}`;
             top.append(name, amounts);
+            const detail = document.createElement('p'); detail.className = 'mt-1 text-xs text-slate-500'; detail.textContent = carryOver > 0 ? `本月預算 ${formatMoney(baseAmount)} ＋ 上月結轉 ${formatMoney(carryOver)}` : `本月預算 ${formatMoney(baseAmount)}（無上月結轉）`;
             const track = document.createElement('div'); track.className = 'mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100';
             const bar = document.createElement('div'); bar.className = `h-full rounded-full ${spent > cap ? 'bg-rose-500' : 'bg-emerald-500'}`; bar.style.width = `${percent}%`; track.appendChild(bar);
             const bottom = document.createElement('div'); bottom.className = 'mt-1 flex items-center justify-between text-xs text-slate-500';
             const status = document.createElement('span'); status.textContent = spent > cap ? `超出 ${formatMoney(spent - cap)}` : `已使用 ${Math.round(cap ? spent / cap * 100 : 0)}%`;
             bottom.appendChild(status);
             if (isOwner) bottom.appendChild(makeDeleteButton('此分類預算', () => deleteBudget(item)));
-            row.append(top, track, bottom); budgetList.appendChild(row);
+            row.append(top, detail, track, bottom); budgetList.appendChild(row);
           });
         }
 
