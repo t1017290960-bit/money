@@ -8,27 +8,39 @@
   </head>
   <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-indigo-50 text-slate-900">
     <main class="mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
-      <header class="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
-        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-500 to-cyan-500 p-6 text-white shadow-xl shadow-emerald-900/10 sm:flex-1 sm:p-8">
+      <header class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-500 to-cyan-500 p-6 text-white shadow-xl shadow-emerald-900/10 sm:p-8 lg:flex-1">
           <div class="pointer-events-none absolute -right-4 -top-10 text-8xl opacity-20 sm:text-9xl">💰</div>
           <p class="text-sm font-bold uppercase tracking-[0.18em] text-emerald-50">✨ 個人財務小天地</p>
           <h1 class="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">收支與預算</h1>
           <p class="mt-2 max-w-lg text-emerald-50">每一筆都有記錄，讓理財進度看得見！</p>
         </div>
-        <div class="flex flex-wrap items-end gap-3 rounded-2xl border border-white/80 bg-white/90 p-4 shadow-lg shadow-slate-900/5 backdrop-blur">
-          <button id="toggleChartBtn" type="button" class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800">📊 開支統計圖</button>
-          <label class="text-sm font-medium">檢視月份
-            <input id="monthFilter" type="month" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
-          </label>
-          <label class="text-sm font-medium">幣別
-            <select id="currencySelect" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100">
-              <option value="TWD">TWD 新台幣</option>
-              <option value="USD">USD 美元</option>
-              <option value="HKD" selected>HKD 港幣</option>
-              <option value="CNY">CNY 人民幣</option>
-              <option value="JPY">JPY 日圓</option>
-            </select>
-          </label>
+        <div class="flex flex-col gap-3 rounded-2xl border border-white/80 bg-white/90 p-4 shadow-lg shadow-slate-900/5 backdrop-blur">
+          <div class="flex flex-wrap items-end gap-3">
+            <button id="toggleChartBtn" type="button" class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800">📊 統計與趨勢圖</button>
+            <label class="text-sm font-medium">檢視月份
+              <input id="monthFilter" type="month" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+            </label>
+            <label class="text-sm font-medium">主幣別
+              <select id="currencySelect" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+                <option value="TWD">TWD 新台幣</option>
+                <option value="USD">USD 美元</option>
+                <option value="HKD" selected>HKD 港幣</option>
+                <option value="CNY">CNY 人民幣</option>
+                <option value="JPY">JPY 日圓</option>
+              </select>
+            </label>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5 text-xs">
+            <span class="font-semibold text-slate-500">資料匯出／備份：</span>
+            <button id="exportMonthCsvBtn" type="button" class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100">📥 本月 CSV</button>
+            <button id="exportAllCsvBtn" type="button" class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100">📥 全部 CSV</button>
+            <button id="exportJsonBtn" type="button" class="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-800 hover:bg-indigo-100">💾 備份 JSON</button>
+            <label class="cursor-pointer rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800 hover:bg-emerald-100">
+              📤 還原 JSON
+              <input id="importJsonInput" type="file" accept=".json,application/json" class="sr-only" />
+            </label>
+          </div>
         </div>
       </header>
 
@@ -62,6 +74,7 @@
         <article class="rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-md shadow-emerald-900/5 transition hover:-translate-y-0.5 hover:shadow-lg">
           <p class="text-sm font-semibold text-emerald-800">🌱 本月收入</p>
           <p id="incomeTotal" class="mt-2 text-2xl font-extrabold text-emerald-700">—</p>
+          <p id="incomeBreakdownHint" class="mt-1 text-xs text-emerald-700/80"></p>
         </article>
         <article class="rounded-2xl border border-rose-100 bg-gradient-to-br from-white to-rose-50 p-4 shadow-md shadow-rose-900/5 transition hover:-translate-y-0.5 hover:shadow-lg">
           <p class="text-sm font-semibold text-rose-800">🛍️ 本月支出</p>
@@ -79,41 +92,97 @@
         </article>
       </section>
 
-      <!-- 開支統計圖面板 -->
+      <!-- 統計與趨勢圖面板 -->
       <section id="chartSection" class="hidden rounded-3xl border border-emerald-200 bg-white/95 p-5 shadow-xl shadow-emerald-900/5 sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div class="flex flex-wrap items-center gap-3">
-            <h2 class="text-xl font-extrabold text-slate-800">📊 開支統計分析</h2>
+            <h2 class="text-xl font-extrabold text-slate-800">📊 財務統計與趨勢分析</h2>
             <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
-              <button id="chartScopeMonth" type="button" class="rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm transition">按月份</button>
-              <button id="chartScopeYear" type="button" class="rounded-md px-3 py-1.5 text-slate-600 transition hover:text-slate-900">按年份</button>
+              <button id="chartTabCategory" type="button" class="rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm transition">分類佔比</button>
+              <button id="chartTabTrend" type="button" class="rounded-md px-3 py-1.5 text-slate-600 transition hover:text-slate-900">跨月收支趨勢</button>
             </div>
           </div>
           <button id="closeChartBtn" type="button" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">關閉圖表</button>
         </div>
-        <p id="chartScopeLabel" class="mt-2 text-xs text-slate-500">顯示所選期間開支分類佔比與總額</p>
-        <div class="mt-4 grid items-center gap-6 md:grid-cols-2">
-          <div class="flex flex-col items-center justify-center p-2">
-            <svg id="pieSvg" viewBox="0 0 240 240" class="h-56 w-56 -rotate-90 transform"></svg>
-            <div id="chartCenterInfo" class="mt-3 text-center">
-              <span id="chartPeriodText" class="text-xs text-slate-400">總開支</span>
-              <p id="chartTotalExpense" class="text-xl font-black text-rose-600">—</p>
+
+        <!-- 分頁一：分類開支佔比 -->
+        <div id="categoryChartPanel" class="mt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <p id="chartScopeLabel" class="text-xs text-slate-500">顯示所選期間開支分類佔比與總額</p>
+            <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+              <button id="chartScopeMonth" type="button" class="rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm transition">按月份</button>
+              <button id="chartScopeYear" type="button" class="rounded-md px-3 py-1 text-slate-600 transition hover:text-slate-900">按年份</button>
             </div>
           </div>
-          <div class="space-y-3">
-            <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">分類開支排行</h3>
-            <div id="chartBars" class="max-h-64 space-y-2.5 overflow-y-auto pr-1"></div>
+          <div class="mt-4 grid items-center gap-6 md:grid-cols-2">
+            <div class="flex flex-col items-center justify-center p-2">
+              <svg id="pieSvg" viewBox="0 0 240 240" class="h-56 w-56 -rotate-90 transform"></svg>
+              <div id="chartCenterInfo" class="mt-3 text-center">
+                <span id="chartPeriodText" class="text-xs text-slate-400">總開支</span>
+                <p id="chartTotalExpense" class="text-xl font-black text-rose-600">—</p>
+              </div>
+            </div>
+            <div class="space-y-3">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">分類開支排行</h3>
+              <div id="chartBars" class="max-h-64 space-y-2.5 overflow-y-auto pr-1"></div>
+            </div>
           </div>
+        </div>
+
+        <!-- 分頁二：跨月收支與累積結餘趨勢 -->
+        <div id="trendChartPanel" class="mt-4 hidden space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex flex-wrap items-center gap-4 text-xs font-semibold">
+              <span class="inline-flex items-center gap-1.5 text-emerald-700"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-500"></span>本月新增收入</span>
+              <span class="inline-flex items-center gap-1.5 text-rose-700"><span class="h-2.5 w-2.5 rounded-sm bg-rose-500"></span>本月支出</span>
+              <span class="inline-flex items-center gap-1.5 text-sky-700"><span class="h-2.5 w-2.5 rounded-full bg-sky-600"></span>累積結餘走勢</span>
+            </div>
+            <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
+              <button id="trendMonths6" type="button" class="rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm transition">近 6 個月</button>
+              <button id="trendMonths12" type="button" class="rounded-md px-3 py-1 text-slate-600 transition hover:text-slate-900">近 12 個月</button>
+            </div>
+          </div>
+          <div class="overflow-x-auto rounded-2xl border border-slate-100 bg-slate-50/60 p-3">
+            <svg id="trendSvg" viewBox="0 0 720 260" class="h-64 w-full min-w-[540px]"></svg>
+          </div>
+          <div id="trendSummaryStats" class="grid gap-3 sm:grid-cols-3"></div>
         </div>
       </section>
 
-      <div class="grid items-start gap-6 lg:grid-cols-[0.9fr_1.1fr]">
+      <div class="grid items-start gap-6 lg:grid-cols-[0.95fr_1.05fr]">
         <div class="space-y-6">
+          <!-- 新增收支 -->
           <section class="rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-lg shadow-emerald-900/5 sm:p-6">
-            <div class="mb-5">
+            <div class="mb-4">
               <h2 class="text-lg font-extrabold">✍️ 新增收支</h2>
-              <p class="mt-1 text-sm text-slate-500">記下一筆收入或支出，讓每一分錢都有跡可循。</p>
+              <p class="mt-1 text-sm text-slate-500">支援快捷標籤一鍵記帳與外幣自動匯率換算。</p>
             </div>
+
+            <!-- 自訂快捷記帳區 -->
+            <div class="mb-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-xs font-bold text-emerald-950">⚡ 快捷記帳標籤（點擊立即入帳）</span>
+                <button id="toggleQuickChipManager" type="button" class="rounded-md bg-white px-2 py-1 text-xs font-semibold text-emerald-800 shadow-sm hover:bg-emerald-100">+ 自訂標籤</button>
+              </div>
+              <div id="quickChipsContainer" class="mt-2.5 flex flex-wrap gap-2"></div>
+
+              <div id="quickChipManager" class="mt-3 hidden rounded-xl border border-emerald-200 bg-white p-3">
+                <p class="text-xs font-bold text-slate-700">新增自訂快捷標籤</p>
+                <div class="mt-2 grid gap-2 sm:grid-cols-2">
+                  <select id="qcType" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
+                    <option value="expense">支出</option>
+                    <option value="income">收入</option>
+                  </select>
+                  <select id="qcCategory" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"></select>
+                  <input id="qcAmount" type="number" min="0.01" step="0.01" placeholder="金額（例如 35）" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+                  <input id="qcLabel" type="text" maxlength="20" placeholder="標籤名稱（例如 早餐）" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+                </div>
+                <div class="mt-2 flex justify-end gap-2">
+                  <button id="addQuickChipBtn" type="button" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">儲存快捷標籤</button>
+                </div>
+              </div>
+            </div>
+
             <form id="transactionForm" class="space-y-4">
               <div class="grid gap-4 sm:grid-cols-2">
                 <label class="text-sm font-medium">類型
@@ -126,18 +195,41 @@
                   <input id="transactionDate" type="date" required class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
                 </label>
               </div>
-              <div class="grid gap-4 sm:grid-cols-2">
+              <div class="grid gap-4 sm:grid-cols-[1fr_7.5rem]">
                 <label class="text-sm font-medium">金額
                   <input id="transactionAmount" type="number" min="0.01" step="0.01" required placeholder="例如 250" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
                 </label>
-                <label class="text-sm font-medium">分類
-                  <select id="transactionCategory" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"></select>
+                <label class="text-sm font-medium">交易幣別
+                  <select id="txCurrency" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+                    <option value="HKD" selected>HKD</option>
+                    <option value="TWD">TWD</option>
+                    <option value="USD">USD</option>
+                    <option value="CNY">CNY</option>
+                    <option value="JPY">JPY</option>
+                    <option value="EUR">EUR</option>
+                    <option value="GBP">GBP</option>
+                    <option value="KRW">KRW</option>
+                    <option value="SGD">SGD</option>
+                  </select>
                 </label>
               </div>
-              <label class="flex cursor-pointer items-start gap-2 rounded-xl border border-emerald-200 bg-emerald-50/70 p-3 text-sm text-emerald-950">
-                <input id="batchExpenseMode" type="checkbox" class="mt-0.5 h-4 w-4 accent-emerald-700" />
-                <span><strong>勾選後立即新增 4 筆支出</strong><span class="mt-0.5 block text-xs text-emerald-800">金額：3.6、4.5、6、6；沿用所選日期、分類及備註，使用目前幣別，無須再按「新增紀錄」。</span></span>
+
+              <!-- 外幣匯率換算面板 -->
+              <div id="fxRateWrap" class="hidden rounded-xl border border-cyan-200 bg-cyan-50/80 p-3.5 text-sm">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label id="fxRateLabel" for="fxRateInput" class="font-semibold text-cyan-950">匯率換算</label>
+                  <span id="fxConvertedPreview" class="rounded-md bg-white px-2.5 py-1 text-xs font-extrabold text-cyan-900 shadow-sm">折合主幣別：—</span>
+                </div>
+                <div class="mt-2 flex items-center gap-2">
+                  <input id="fxRateInput" type="number" min="0.000001" step="any" class="w-36 rounded-lg border border-cyan-300 bg-white px-3 py-1.5 text-sm font-semibold focus:border-cyan-600 focus:outline-none" />
+                  <span class="text-xs text-cyan-800">入帳時會自動換算為主幣別，並在備註保留原幣金額。</span>
+                </div>
+              </div>
+
+              <label class="block text-sm font-medium">分類
+                <select id="transactionCategory" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"></select>
               </label>
+
               <div id="repeatSuggestion" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3" role="status" aria-live="polite">
                 <p id="repeatSuggestionText" class="text-sm font-semibold text-amber-950"></p>
                 <label class="mt-2 flex cursor-pointer items-start gap-2 text-sm text-amber-900">
@@ -145,11 +237,13 @@
                   <span>套用最近一筆紀錄的分類、備註及用途（日期保留目前選擇；取消勾選可還原）</span>
                 </label>
               </div>
+
               <div id="incomeAllocationWrap" class="hidden rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
                 <label for="incomeAllocation" class="block text-sm font-semibold text-emerald-900">收入用途／薪金去向（選填）</label>
                 <p class="mt-1 text-xs text-emerald-800">記下這筆收入預計如何分配，例如：儲蓄 30%、房租 40%、生活費 30%。</p>
                 <input id="incomeAllocation" maxlength="180" placeholder="例如：儲蓄 30%、房租 40%、生活費 30%" class="mt-2 block w-full rounded-lg border border-emerald-200 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
               </div>
+
               <label class="block text-sm font-medium">備註（選填）
                 <input id="transactionNote" maxlength="120" placeholder="例如：午餐、薪資" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
               </label>
@@ -157,27 +251,57 @@
             </form>
           </section>
 
+          <!-- 每月固定收支範本 -->
+          <section class="rounded-3xl border border-teal-100 bg-white/95 p-5 shadow-lg shadow-teal-900/5 sm:p-6">
+            <div class="flex flex-wrap items-start justify-between gap-2">
+              <div>
+                <h2 class="text-lg font-extrabold">📅 每月固定收支範本</h2>
+                <p class="mt-1 text-sm text-slate-500">設定薪資、房租、保險或訂閱等每月固定項目，一鍵匯入所選月份。</p>
+              </div>
+              <button id="toggleRecurringFormBtn" type="button" class="rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-900 hover:bg-teal-100">+ 新增範本</button>
+            </div>
+
+            <form id="recurringForm" class="mt-4 hidden space-y-3 rounded-2xl border border-teal-200 bg-teal-50/50 p-4">
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label class="text-xs font-semibold text-slate-700">類型
+                  <select id="recType" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm">
+                    <option value="expense">固定支出</option>
+                    <option value="income">固定收入</option>
+                  </select>
+                </label>
+                <label class="text-xs font-semibold text-slate-700">分類
+                  <select id="recCategory" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"></select>
+                </label>
+              </div>
+              <div class="grid gap-3 sm:grid-cols-2">
+                <label class="text-xs font-semibold text-slate-700">金額（主幣別）
+                  <input id="recAmount" type="number" min="0.01" step="0.01" required placeholder="例如 8500" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" />
+                </label>
+                <label class="text-xs font-semibold text-slate-700">每月入帳日（1–31）
+                  <input id="recDay" type="number" min="1" max="31" value="1" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" />
+                </label>
+              </div>
+              <label class="block text-xs font-semibold text-slate-700">項目名稱／備註
+                <input id="recNote" type="text" maxlength="80" required placeholder="例如：月薪、房租、電話費" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" />
+              </label>
+              <button type="submit" class="w-full rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800">儲存固定項目範本</button>
+            </form>
+
+            <div id="recurringList" class="mt-4 space-y-2"></div>
+            <button id="applyAllRecurringBtn" type="button" class="mt-4 hidden w-full rounded-lg border border-teal-300 bg-teal-50 px-4 py-2.5 text-sm font-bold text-teal-900 transition hover:bg-teal-100">⚡ 一鍵匯入本月全部固定項目</button>
+          </section>
+
+          <!-- 設定每月預算 -->
           <section class="rounded-3xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/80 p-5 shadow-lg shadow-indigo-900/5 sm:p-6">
             <div class="mb-5">
               <h2 class="text-lg font-extrabold">🎯 設定每月預算</h2>
-              <p class="mt-1 text-sm text-slate-500">預算由所選月份起沿用至之後月份；每月未用完的金額會按分類結轉到下月，每月累積的金錢結餘也可自動計入下月可用預算。</p>
+              <p class="mt-1 text-sm text-slate-500">預算由所選月份起沿用至之後月份；一般支出未用完或超出預算皆會結轉到下月，「存錢」多存則會正向累積到下月。</p>
             </div>
-
-            <div class="mb-4 rounded-2xl border border-indigo-200/80 bg-white/90 p-3.5">
-              <label class="flex cursor-pointer items-start gap-2.5 text-sm text-indigo-950">
-                <input id="includeAccumulatedToggle" type="checkbox" checked class="mt-0.5 h-4 w-4 accent-indigo-700" />
-                <span>
-                  <strong>將每月累積結餘計入下月可用預算</strong>
-                  <span id="accumulatedRolloverDetail" class="mt-0.5 block text-xs text-indigo-700">計算中…</span>
-                </span>
-              </label>
-            </div>
-
             <form id="budgetForm" class="space-y-4">
-              <label class="block text-sm font-medium">支出分類
+              <label class="block text-sm font-medium">支出／儲蓄分類
                 <select id="budgetCategory" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"></select>
               </label>
-              <label class="block text-sm font-medium">預算金額
+              <label class="block text-sm font-medium">預算／目標金額
                 <input id="budgetAmount" type="number" min="0.01" step="0.01" required placeholder="例如 8000" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
               </label>
               <p id="budgetMonthLabel" class="text-sm text-slate-500"></p>
@@ -187,17 +311,19 @@
         </div>
 
         <div class="space-y-6">
+          <!-- 預算使用情況 -->
           <section class="rounded-3xl border border-amber-100 bg-white/95 p-5 shadow-lg shadow-amber-900/5 sm:p-6">
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h2 class="text-lg font-extrabold">📊 預算使用情況</h2>
-                <p class="mt-1 text-sm text-slate-500">每月累積結餘與各分類未用完的預算皆會自動結轉；下方顯示整體可用預算與各分類使用進度。</p>
+                <p class="mt-1 text-sm text-slate-500">含剩餘天數「每日可用額度」與 80% 警戒提示；「存錢」多存金額以正數累積至下月。</p>
               </div>
               <p id="budgetRemaining" class="text-sm font-semibold text-slate-600"></p>
             </div>
             <div id="budgetList" class="mt-5 space-y-4"></div>
           </section>
 
+          <!-- 近期紀錄 -->
           <section class="rounded-3xl border border-cyan-100 bg-white/95 p-5 shadow-lg shadow-cyan-900/5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -244,14 +370,38 @@
       const PB_AUTH_KEY = 'financePocketBaseSession';
       const LOCAL_TX_KEY = 'financeLocalTransactions';
       const LOCAL_BUDGET_KEY = 'financeLocalBudgets';
-      const INCLUDE_ACCUMULATED_KEY = 'financeIncludeAccumulatedBudget';
+      const QUICK_CHIPS_KEY = 'financeQuickChips';
+      const RECURRING_KEY = 'financeRecurringTemplates';
+      const FX_RATES_KEY = 'financeCustomFxRates';
 
-      let includeAccumulatedInBudget = localStorage.getItem(INCLUDE_ACCUMULATED_KEY) !== 'false';
-      $('includeAccumulatedToggle').checked = includeAccumulatedInBudget;
+      const defaultQuickChips = [
+        { id: 'qc-1', type: 'expense', category: '餐飲', amount: 35, label: '早餐' },
+        { id: 'qc-2', type: 'expense', category: '餐飲', amount: 65, label: '午餐' },
+        { id: 'qc-3', type: 'expense', category: '交通', amount: 12, label: '車資' },
+        { id: 'qc-4', type: 'expense', category: '餐飲', amount: 38, label: '咖啡' }
+      ];
+
+      const baseRatesPerHKD = {
+        HKD: 1,
+        TWD: 4.15,
+        USD: 0.128,
+        CNY: 0.92,
+        JPY: 19.5,
+        EUR: 0.118,
+        GBP: 0.101,
+        KRW: 176,
+        SGD: 0.172
+      };
+
+      let quickChips = [];
+      let recurringTemplates = [];
+      let customFxRates = {};
 
       let pbToken = '', pbUserId = '', pbCollection = 'users';
       let isChartOpen = false;
+      let chartTab = 'category';
       let chartScope = 'month';
+      let trendRange = 6;
       const palette = ['#10b981', '#06b6d4', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f43f5e', '#3b82f6', '#84cc16', '#64748b'];
 
       function showStatus(message, kind = 'info') {
@@ -264,11 +414,15 @@
         $('statusMessage').classList.add('hidden');
       }
 
-      function formatMoney(value) {
+      function formatMoney(value, overrideCurrency = currency) {
         try {
-          return new Intl.NumberFormat('zh-TW', { style: 'currency', currency, maximumFractionDigits: currency === 'JPY' ? 0 : 2 }).format(Number(value) || 0);
+          return new Intl.NumberFormat('zh-TW', {
+            style: 'currency',
+            currency: overrideCurrency,
+            maximumFractionDigits: overrideCurrency === 'JPY' || overrideCurrency === 'KRW' ? 0 : 2
+          }).format(Number(value) || 0);
         } catch {
-          return `${currency} ${(Number(value) || 0).toLocaleString()}`;
+          return `${overrideCurrency} ${(Number(value) || 0).toLocaleString()}`;
         }
       }
 
@@ -297,6 +451,240 @@
         addOptions(select, items);
         if (items.includes(previous)) select.value = previous;
         $('incomeAllocationWrap').classList.toggle('hidden', !isIncome);
+      }
+
+      function loadUserPreferences() {
+        try {
+          const savedChips = JSON.parse(localStorage.getItem(QUICK_CHIPS_KEY) || 'null');
+          quickChips = Array.isArray(savedChips) ? savedChips : [...defaultQuickChips];
+        } catch {
+          quickChips = [...defaultQuickChips];
+        }
+        try {
+          const savedRec = JSON.parse(localStorage.getItem(RECURRING_KEY) || '[]');
+          recurringTemplates = Array.isArray(savedRec) ? savedRec : [];
+        } catch {
+          recurringTemplates = [];
+        }
+        try {
+          customFxRates = JSON.parse(localStorage.getItem(FX_RATES_KEY) || '{}') || {};
+        } catch {
+          customFxRates = {};
+        }
+      }
+
+      function saveQuickChips() {
+        try { localStorage.setItem(QUICK_CHIPS_KEY, JSON.stringify(quickChips)); } catch {}
+      }
+
+      function saveRecurringTemplates() {
+        try { localStorage.setItem(RECURRING_KEY, JSON.stringify(recurringTemplates)); } catch {}
+      }
+
+      function saveCustomFxRates() {
+        try { localStorage.setItem(FX_RATES_KEY, JSON.stringify(customFxRates)); } catch {}
+      }
+
+      function renderQuickChips() {
+        const wrap = $('quickChipsContainer');
+        wrap.replaceChildren();
+        if (!quickChips.length) {
+          const empty = document.createElement('span');
+          empty.className = 'text-xs text-emerald-800/70';
+          empty.textContent = '尚無快捷標籤，點擊右上角「+ 自訂標籤」建立常用項目。';
+          wrap.appendChild(empty);
+          return;
+        }
+        quickChips.forEach(chip => {
+          const group = document.createElement('div');
+          group.className = 'inline-flex items-center overflow-hidden rounded-full border border-emerald-300 bg-white shadow-sm';
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'px-3 py-1 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100';
+          const prefix = chip.type === 'income' ? '+' : '';
+          btn.textContent = `${chip.label || chip.category} ${prefix}${formatMoney(chip.amount)}`;
+          btn.title = `立即新增：${chip.category} ${formatMoney(chip.amount)}`;
+          btn.addEventListener('click', async () => {
+            const date = $('transactionDate').value || today;
+            btn.disabled = true;
+            try {
+              await createTransactionRecord({
+                type: chip.type,
+                date,
+                month: date.slice(0, 7),
+                amount: Number(chip.amount),
+                category: chip.category,
+                note: chip.label || '',
+                allocation: '',
+                currency
+              });
+              if (!showAllTransactions) $('monthFilter').value = date.slice(0, 7);
+              renderAll();
+              showStatus(`快捷入帳成功：${chip.category}（${chip.label}）${formatMoney(chip.amount)}`, 'success');
+            } catch (err) {
+              showStatus(pbErrorMessage(err), 'error');
+            } finally {
+              btn.disabled = false;
+            }
+          });
+
+          const del = document.createElement('button');
+          del.type = 'button';
+          del.textContent = '×';
+          del.setAttribute('aria-label', `移除快捷標籤 ${chip.label}`);
+          del.className = 'border-l border-emerald-100 px-2 py-1 text-xs font-bold text-slate-400 hover:bg-rose-50 hover:text-rose-600';
+          del.addEventListener('click', () => {
+            quickChips = quickChips.filter(item => item.id !== chip.id);
+            saveQuickChips();
+            renderQuickChips();
+          });
+
+          group.append(btn, del);
+          wrap.appendChild(group);
+        });
+      }
+
+      function getDefaultRate(fromCurr, toCurr) {
+        const pairKey = `${fromCurr}_${toCurr}`;
+        if (customFxRates[pairKey]) return customFxRates[pairKey];
+        const fromPerHkd = baseRatesPerHKD[fromCurr] || 1;
+        const toPerHkd = baseRatesPerHKD[toCurr] || 1;
+        const raw = toPerHkd / fromPerHkd;
+        return Number(raw.toFixed(raw < 0.1 ? 5 : 4));
+      }
+
+      function updateFxRateUI(resetRate = false) {
+        const txCurr = $('txCurrency').value;
+        const wrap = $('fxRateWrap');
+        if (txCurr === currency) {
+          wrap.classList.add('hidden');
+          return;
+        }
+        wrap.classList.remove('hidden');
+        $('fxRateLabel').textContent = `匯率（1 ${txCurr} = ? ${currency}）`;
+        if (resetRate || !$('fxRateInput').value) {
+          $('fxRateInput').value = getDefaultRate(txCurr, currency);
+        }
+        updateFxPreview();
+      }
+
+      function updateFxPreview() {
+        const txCurr = $('txCurrency').value;
+        if (txCurr === currency) return;
+        const rawAmt = Number($('transactionAmount').value) || 0;
+        const rate = Number($('fxRateInput').value) || 0;
+        const converted = rawAmt * rate;
+        $('fxConvertedPreview').textContent = `折合主幣別：${formatMoney(converted, currency)}`;
+      }
+
+      function renderRecurringTemplates() {
+        const list = $('recurringList');
+        const applyAllBtn = $('applyAllRecurringBtn');
+        list.replaceChildren();
+        const targetMonth = $('monthFilter').value || monthNow;
+
+        if (!recurringTemplates.length) {
+          applyAllBtn.classList.add('hidden');
+          const empty = document.createElement('p');
+          empty.className = 'rounded-xl bg-slate-50 p-3 text-xs text-slate-500';
+          empty.textContent = '尚未設定固定項目。可點擊右上角「+ 新增範本」加入每月薪資、房租或訂閱費用。';
+          list.appendChild(empty);
+          return;
+        }
+
+        applyAllBtn.classList.remove('hidden');
+        applyAllBtn.textContent = `⚡ 一鍵匯入 ${targetMonth} 全部固定項目（${recurringTemplates.length} 筆）`;
+
+        recurringTemplates.forEach(tpl => {
+          const isIncome = tpl.type === 'income';
+          const alreadyExists = transactions.some(tx =>
+            (tx.month || String(tx.date || '').slice(0, 7)) === targetMonth &&
+            tx.type === tpl.type &&
+            tx.category === tpl.category &&
+            Math.round(Number(tx.amount) * 100) === Math.round(Number(tpl.amount) * 100) &&
+            String(tx.note || '').includes(tpl.note)
+          );
+
+          const row = document.createElement('div');
+          row.className = 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/80 p-3';
+
+          const info = document.createElement('div');
+          info.className = 'min-w-0 flex-1';
+          const top = document.createElement('div');
+          top.className = 'flex flex-wrap items-center gap-1.5';
+
+          const badge = document.createElement('span');
+          badge.className = `rounded px-1.5 py-0.5 text-[11px] font-bold ${isIncome ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
+          badge.textContent = tpl.category;
+
+          const title = document.createElement('span');
+          title.className = 'text-xs font-bold text-slate-800';
+          title.textContent = tpl.note;
+
+          const dayTag = document.createElement('span');
+          dayTag.className = 'text-[11px] text-slate-500';
+          dayTag.textContent = `每月 ${tpl.day} 日`;
+
+          top.append(badge, title, dayTag);
+
+          const amt = document.createElement('p');
+          amt.className = `mt-0.5 text-xs font-extrabold ${isIncome ? 'text-emerald-700' : 'text-rose-700'}`;
+          amt.textContent = `${isIncome ? '+' : '-'}${formatMoney(tpl.amount)}${alreadyExists ? '（本月已匯入）' : ''}`;
+
+          info.append(top, amt);
+
+          const actions = document.createElement('div');
+          actions.className = 'flex items-center gap-1.5';
+
+          const importOneBtn = document.createElement('button');
+          importOneBtn.type = 'button';
+          importOneBtn.textContent = alreadyExists ? '再記一筆' : '入帳';
+          importOneBtn.className = 'rounded-md bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-800';
+          importOneBtn.addEventListener('click', async () => {
+            importOneBtn.disabled = true;
+            try {
+              await applySingleRecurringTemplate(tpl, targetMonth);
+              renderAll();
+              showStatus(`已匯入固定項目：${tpl.note} ${formatMoney(tpl.amount)}`, 'success');
+            } catch (err) {
+              showStatus(pbErrorMessage(err), 'error');
+            } finally {
+              importOneBtn.disabled = false;
+            }
+          });
+
+          const delBtn = document.createElement('button');
+          delBtn.type = 'button';
+          delBtn.textContent = '刪除';
+          delBtn.className = 'rounded-md bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100';
+          delBtn.addEventListener('click', () => {
+            recurringTemplates = recurringTemplates.filter(item => item.id !== tpl.id);
+            saveRecurringTemplates();
+            renderRecurringTemplates();
+          });
+
+          actions.append(importOneBtn, delBtn);
+          row.append(info, actions);
+          list.appendChild(row);
+        });
+      }
+
+      async function applySingleRecurringTemplate(tpl, targetMonth) {
+        const [y, m] = targetMonth.split('-').map(Number);
+        const maxDay = new Date(y, m, 0).getDate();
+        const clampedDay = Math.min(Math.max(1, Number(tpl.day) || 1), maxDay);
+        const dateStr = `${targetMonth}-${String(clampedDay).padStart(2, '0')}`;
+        await createTransactionRecord({
+          type: tpl.type,
+          date: dateStr,
+          month: targetMonth,
+          amount: Number(tpl.amount),
+          category: tpl.category,
+          note: `${tpl.note}（固定項目）`,
+          allocation: '',
+          currency
+        });
       }
 
       function readTransactionForm() {
@@ -385,12 +773,20 @@
           const nextCarried = new Map();
           const current = activeBudgets.map(item => {
             const category = String(item.category || '其他');
+            const isSavings = category === '存錢';
             const baseAmount = Number(item.amount) || 0;
             const carryOver = carried.get(category) || 0;
-            const availableAmount = baseAmount + carryOver;
             const spentAmount = spending.get(category) || 0;
-            nextCarried.set(category, Math.max(0, availableAmount - spentAmount));
-            return { ...item, baseAmount, carryOver, availableAmount, spentAmount };
+
+            if (isSavings) {
+              const availableAmount = carryOver < 0 ? baseAmount + Math.abs(carryOver) : baseAmount;
+              nextCarried.set(category, carryOver + spentAmount - baseAmount);
+              return { ...item, isSavings: true, baseAmount, carryOver, availableAmount, spentAmount };
+            }
+
+            const availableAmount = baseAmount + carryOver;
+            nextCarried.set(category, availableAmount - spentAmount);
+            return { ...item, isSavings: false, baseAmount, carryOver, availableAmount, spentAmount };
           });
           if (month === targetMonth) targetBudgets = current;
           carried = nextCarried;
@@ -417,16 +813,12 @@
           const monthTxs = transactions.filter(tx => (tx.month || String(tx.date || '').slice(0, 7)) === month);
           const mIncome = monthTxs.filter(tx => tx.type === 'income').reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
           const mExpense = monthTxs.filter(tx => tx.type === 'expense').reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
-          accumulated = Math.max(0, accumulated + (mIncome - mExpense));
+          accumulated = accumulated + (mIncome - mExpense);
           lastProcessedMonth = month;
           month = nextMonthKey(month);
         }
 
-        return {
-          total: accumulated,
-          startMonth,
-          endMonth: lastProcessedMonth
-        };
+        return { total: accumulated, startMonth, endMonth: lastProcessedMonth };
       }
 
       function pbErrorMessage(error) {
@@ -551,76 +943,151 @@
         return button;
       }
 
-      function makeDateEditButton(item, row) {
+      function makeEditButton(item, row) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.textContent = '修改日期';
-        button.className = 'mt-1 rounded-md px-2 py-1 text-xs font-semibold text-cyan-800 hover:bg-cyan-50 focus:outline-none focus:ring-2 focus:ring-cyan-300';
-        button.setAttribute('aria-label', `修改 ${item.date || ''} 的收支日期`);
+        button.textContent = '編輯';
+        button.className = 'mt-1 rounded-md bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-800 hover:bg-cyan-100 focus:outline-none focus:ring-2 focus:ring-cyan-300';
+        button.setAttribute('aria-label', `編輯 ${item.date || ''} ${item.category || ''} 紀錄`);
         button.addEventListener('click', () => {
           const next = row.nextElementSibling;
-          if (next?.dataset.dateEditor === 'true') { next.remove(); return; }
+          if (next?.dataset.txEditor === 'true') { next.remove(); return; }
+
           const editor = document.createElement('form');
-          editor.dataset.dateEditor = 'true';
-          editor.className = 'my-2 flex flex-wrap items-end gap-2 rounded-xl bg-cyan-50 p-3';
-          const label = document.createElement('label');
-          label.className = 'text-xs font-semibold text-slate-700';
-          label.textContent = '收支日期';
-          const input = document.createElement('input');
-          input.type = 'date';
-          input.required = true;
-          input.value = item.date || '';
-          input.className = 'mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-cyan-600 focus:outline-none focus:ring-2 focus:ring-cyan-100';
-          label.appendChild(input);
-          const save = document.createElement('button');
-          save.type = 'submit';
-          save.textContent = '儲存日期';
-          save.className = 'rounded-lg bg-cyan-700 px-3 py-2 text-xs font-semibold text-white hover:bg-cyan-800 disabled:opacity-60';
+          editor.dataset.txEditor = 'true';
+          editor.className = 'my-2 space-y-3 rounded-2xl border border-cyan-200 bg-cyan-50/80 p-3.5';
+
+          const grid1 = document.createElement('div');
+          grid1.className = 'grid gap-2.5 sm:grid-cols-4';
+
+          const typeSelect = document.createElement('select');
+          typeSelect.className = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold';
+          typeSelect.innerHTML = '<option value="expense">支出</option><option value="income">收入</option>';
+          typeSelect.value = item.type || 'expense';
+
+          const dateInput = document.createElement('input');
+          dateInput.type = 'date';
+          dateInput.required = true;
+          dateInput.value = item.date || '';
+          dateInput.className = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs';
+
+          const amountInput = document.createElement('input');
+          amountInput.type = 'number';
+          amountInput.min = '0.01';
+          amountInput.step = '0.01';
+          amountInput.required = true;
+          amountInput.value = String(item.amount || '');
+          amountInput.className = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold';
+
+          const catSelect = document.createElement('select');
+          catSelect.className = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs';
+          addOptions(catSelect, categoriesFor(typeSelect.value));
+          if (categoriesFor(typeSelect.value).includes(item.category)) catSelect.value = item.category;
+
+          grid1.append(typeSelect, dateInput, amountInput, catSelect);
+
+          const grid2 = document.createElement('div');
+          grid2.className = 'grid gap-2.5 sm:grid-cols-2';
+
+          const noteInput = document.createElement('input');
+          noteInput.type = 'text';
+          noteInput.maxLength = 120;
+          noteInput.placeholder = '備註（選填）';
+          noteInput.value = item.note || '';
+          noteInput.className = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs';
+
+          const allocInput = document.createElement('input');
+          allocInput.type = 'text';
+          allocInput.maxLength = 180;
+          allocInput.placeholder = '收入用途分配（選填）';
+          allocInput.value = item.allocation || '';
+          allocInput.className = `rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs ${typeSelect.value === 'income' ? '' : 'hidden'}`;
+
+          typeSelect.addEventListener('change', () => {
+            const list = categoriesFor(typeSelect.value);
+            addOptions(catSelect, list);
+            allocInput.classList.toggle('hidden', typeSelect.value !== 'income');
+          });
+
+          grid2.append(noteInput, allocInput);
+
+          const btnBar = document.createElement('div');
+          btnBar.className = 'flex items-center justify-end gap-2';
+
           const cancel = document.createElement('button');
           cancel.type = 'button';
           cancel.textContent = '取消';
-          cancel.className = 'rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold hover:bg-slate-50';
+          cancel.className = 'rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50';
           cancel.addEventListener('click', () => editor.remove());
-          editor.append(label, save, cancel);
+
+          const save = document.createElement('button');
+          save.type = 'submit';
+          save.textContent = '儲存修改';
+          save.className = 'rounded-lg bg-cyan-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-cyan-800 disabled:opacity-60';
+
+          btnBar.append(cancel, save);
+          editor.append(grid1, grid2, btnBar);
+
           editor.addEventListener('submit', async event => {
             event.preventDefault();
-            const newDate = input.value;
-            if (!newDate) { showStatus('請選擇有效日期。', 'error'); return; }
-            if (newDate === item.date) { editor.remove(); return; }
+            const newType = typeSelect.value;
+            const newDate = dateInput.value;
+            const newAmount = Number(amountInput.value);
+            const newCategory = catSelect.value;
+            const newNote = noteInput.value.trim();
+            const newAllocation = newType === 'income' ? allocInput.value.trim() : '';
+
+            if (!newDate || !Number.isFinite(newAmount) || newAmount <= 0) {
+              showStatus('請輸入有效的日期與大於 0 的金額。', 'error');
+              return;
+            }
             const newMonth = newDate.slice(0, 7);
+            const patchPayload = {
+              type: newType,
+              date: newDate,
+              month: newMonth,
+              amount: newAmount,
+              category: newCategory,
+              note: newNote,
+              allocation: newAllocation
+            };
 
             if (browserStorageMode) {
-              transactions = transactions.map(tx => tx.id === item.id ? { ...tx, date: newDate, month: newMonth } : tx);
+              transactions = transactions.map(tx => tx.id === item.id ? { ...tx, ...patchPayload } : tx);
               saveLocalData();
               if (!showAllTransactions) $('monthFilter').value = newMonth;
               renderAll();
-              showStatus(`日期已更新為：${newDate}`, 'success');
+              renderRepeatSuggestion();
+              showStatus(`已更新收支紀錄：${newCategory} ${formatMoney(newAmount)}`, 'success');
               return;
             }
 
-            if (!item.id || !pbToken) { showStatus('找不到交易資料或登入已失效，請重新登入後再試。', 'error'); return; }
-            save.disabled = true; cancel.disabled = true; save.textContent = '儲存並確認中…';
+            if (!item.id || !pbToken) {
+              showStatus('找不到交易資料或登入已失效，請重新登入後再試。', 'error');
+              return;
+            }
+            save.disabled = true; cancel.disabled = true; save.textContent = '儲存中…';
             try {
-              await pbRequest(`/api/collections/transactions/records/${encodeURIComponent(item.id)}`, {
+              const updated = await pbRequest(`/api/collections/transactions/records/${encodeURIComponent(item.id)}`, {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ date: newDate, month: newMonth })
+                body: JSON.stringify(patchPayload)
               });
-              const verified = await pbRequest(`/api/collections/transactions/records/${encodeURIComponent(item.id)}`);
-              if (verified?.date !== newDate || verified?.month !== newMonth) throw new Error('伺服器讀回的日期與新日期不符，資料未確認更新。');
-              const freshItem = { ...verified, createdAt: verified.createdAt || verified.created || '' };
+              const freshItem = { ...updated, month: updated.month || newMonth, createdAt: updated.createdAt || updated.created || '' };
               transactions = transactions.map(tx => tx.id === item.id ? freshItem : tx);
               if (!showAllTransactions) $('monthFilter').value = newMonth;
               renderAll();
-              showStatus(`日期已保存至 PocketBase：${newDate}`, 'success');
+              renderRepeatSuggestion();
+              showStatus(`已保存修改至 PocketBase：${newCategory} ${formatMoney(newAmount)}`, 'success');
             } catch (error) {
-              console.error('更新或確認收支日期失敗', error);
+              console.error('更新收支失敗', error);
               showStatus(pbErrorMessage(error), 'error');
-              save.disabled = false; cancel.disabled = false; save.textContent = '儲存日期';
+              save.disabled = false; cancel.disabled = false; save.textContent = '儲存修改';
             }
           });
+
           row.after(editor);
-          input.focus();
+          amountInput.focus();
         });
         return button;
       }
@@ -667,7 +1134,7 @@
         }
       }
 
-      function renderChart() {
+      function renderCategoryChart() {
         const month = $('monthFilter').value || monthNow;
         const year = month.slice(0, 4);
         const filteredExpenses = transactions.filter(item => {
@@ -775,130 +1242,337 @@
         });
       }
 
+      function renderTrendChart() {
+        const anchorMonth = $('monthFilter').value || monthNow;
+        const [endY, endM] = anchorMonth.split('-').map(Number);
+        const months = [];
+        for (let i = trendRange - 1; i >= 0; i--) {
+          const d = new Date(Date.UTC(endY, endM - 1 - i, 1));
+          months.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
+        }
+
+        const series = months.map(m => {
+          const txs = transactions.filter(tx => (tx.month || String(tx.date || '').slice(0, 7)) === m);
+          const inc = txs.filter(tx => tx.type === 'income').reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
+          const exp = txs.filter(tx => tx.type === 'expense').reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
+          const accBefore = accumulatedMoneyBeforeMonth(m).total;
+          const accEnd = accBefore + inc - exp;
+          return { month: m, income: inc, expense: exp, accumulated: accEnd };
+        });
+
+        const svg = $('trendSvg');
+        svg.replaceChildren();
+        const svgNS = 'http://www.w3.org/2000/svg';
+
+        const W = 720, H = 260;
+        const padL = 62, padR = 24, padT = 24, padB = 38;
+        const plotW = W - padL - padR;
+        const plotH = H - padT - padB;
+
+        const allValues = [0, ...series.flatMap(s => [s.income, s.expense, s.accumulated])];
+        let maxVal = Math.max(...allValues, 100);
+        let minVal = Math.min(...allValues, 0);
+        if (maxVal === minVal) maxVal += 100;
+        const span = maxVal - minVal;
+        const yOf = val => padT + ((maxVal - val) / span) * plotH;
+        const yZero = yOf(0);
+
+        for (let g = 0; g <= 4; g++) {
+          const val = maxVal - (span * g) / 4;
+          const y = yOf(val);
+          const line = document.createElementNS(svgNS, 'line');
+          line.setAttribute('x1', String(padL));
+          line.setAttribute('x2', String(W - padR));
+          line.setAttribute('y1', String(y));
+          line.setAttribute('y2', String(y));
+          line.setAttribute('stroke', g === 4 ? '#cbd5e1' : '#e2e8f0');
+          line.setAttribute('stroke-dasharray', g === 4 ? '' : '3 3');
+          svg.appendChild(line);
+
+          const label = document.createElementNS(svgNS, 'text');
+          label.setAttribute('x', String(padL - 8));
+          label.setAttribute('y', String(y + 4));
+          label.setAttribute('text-anchor', 'end');
+          label.setAttribute('font-size', '10');
+          label.setAttribute('fill', '#64748b');
+          label.textContent = Math.abs(val) >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(Math.round(val));
+          svg.appendChild(label);
+        }
+
+        const zeroLine = document.createElementNS(svgNS, 'line');
+        zeroLine.setAttribute('x1', String(padL));
+        zeroLine.setAttribute('x2', String(W - padR));
+        zeroLine.setAttribute('y1', String(yZero));
+        zeroLine.setAttribute('y2', String(yZero));
+        zeroLine.setAttribute('stroke', '#94a3b8');
+        zeroLine.setAttribute('stroke-width', '1.2');
+        svg.appendChild(zeroLine);
+
+        const step = plotW / series.length;
+        const barW = Math.min(20, step * 0.28);
+        const linePoints = [];
+
+        series.forEach((pt, idx) => {
+          const cx = padL + step * (idx + 0.5);
+
+          const incH = Math.max(0, yZero - yOf(pt.income));
+          const incRect = document.createElementNS(svgNS, 'rect');
+          incRect.setAttribute('x', String(cx - barW - 2));
+          incRect.setAttribute('y', String(yZero - incH));
+          incRect.setAttribute('width', String(barW));
+          incRect.setAttribute('height', String(incH));
+          incRect.setAttribute('rx', '3');
+          incRect.setAttribute('fill', '#10b981');
+          const incTitle = document.createElementNS(svgNS, 'title');
+          incTitle.textContent = `${pt.month} 新增收入：${formatMoney(pt.income)}`;
+          incRect.appendChild(incTitle);
+          svg.appendChild(incRect);
+
+          const expH = Math.max(0, yZero - yOf(pt.expense));
+          const expRect = document.createElementNS(svgNS, 'rect');
+          expRect.setAttribute('x', String(cx + 2));
+          expRect.setAttribute('y', String(yZero - expH));
+          expRect.setAttribute('width', String(barW));
+          expRect.setAttribute('height', String(expH));
+          expRect.setAttribute('rx', '3');
+          expRect.setAttribute('fill', '#f43f5e');
+          const expTitle = document.createElementNS(svgNS, 'title');
+          expTitle.textContent = `${pt.month} 支出：${formatMoney(pt.expense)}`;
+          expRect.appendChild(expTitle);
+          svg.appendChild(expRect);
+
+          const xText = document.createElementNS(svgNS, 'text');
+          xText.setAttribute('x', String(cx));
+          xText.setAttribute('y', String(H - 12));
+          xText.setAttribute('text-anchor', 'middle');
+          xText.setAttribute('font-size', '11');
+          xText.setAttribute('fill', '#475569');
+          xText.textContent = pt.month.slice(2);
+          svg.appendChild(xText);
+
+          linePoints.push({ x: cx, y: yOf(pt.accumulated), data: pt });
+        });
+
+        if (linePoints.length > 1) {
+          const poly = document.createElementNS(svgNS, 'polyline');
+          poly.setAttribute('fill', 'none');
+          poly.setAttribute('stroke', '#0284c7');
+          poly.setAttribute('stroke-width', '2.5');
+          poly.setAttribute('points', linePoints.map(p => `${p.x},${p.y}`).join(' '));
+          svg.appendChild(poly);
+        }
+
+        linePoints.forEach(p => {
+          const dot = document.createElementNS(svgNS, 'circle');
+          dot.setAttribute('cx', String(p.x));
+          dot.setAttribute('cy', String(p.y));
+          dot.setAttribute('r', '4.5');
+          dot.setAttribute('fill', p.data.accumulated < 0 ? '#e11d48' : '#0284c7');
+          dot.setAttribute('stroke', '#ffffff');
+          dot.setAttribute('stroke-width', '1.5');
+          const t = document.createElementNS(svgNS, 'title');
+          t.textContent = `${p.data.month} 月底累積結餘：${formatMoney(p.data.accumulated)}`;
+          dot.appendChild(t);
+          svg.appendChild(dot);
+        });
+
+        const avgInc = series.reduce((s, x) => s + x.income, 0) / series.length;
+        const avgExp = series.reduce((s, x) => s + x.expense, 0) / series.length;
+        const latestAcc = series[series.length - 1]?.accumulated || 0;
+
+        const statsWrap = $('trendSummaryStats');
+        statsWrap.replaceChildren();
+        [
+          { label: `近 ${trendRange} 個月平均新增收入`, val: formatMoney(avgInc), cls: 'text-emerald-700' },
+          { label: `近 ${trendRange} 個月平均月支出`, val: formatMoney(avgExp), cls: 'text-rose-700' },
+          { label: `${anchorMonth} 月底累積結餘`, val: formatMoney(latestAcc), cls: latestAcc < 0 ? 'text-rose-700' : 'text-sky-700' }
+        ].forEach(st => {
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-100 bg-slate-50/80 p-3';
+          const p1 = document.createElement('p');
+          p1.className = 'text-xs text-slate-500';
+          p1.textContent = st.label;
+          const p2 = document.createElement('p');
+          p2.className = `mt-1 text-base font-extrabold ${st.cls}`;
+          p2.textContent = st.val;
+          card.append(p1, p2);
+          statsWrap.appendChild(card);
+        });
+      }
+
+      function renderCharts() {
+        if (!isChartOpen) return;
+        if (chartTab === 'category') {
+          $('categoryChartPanel').classList.remove('hidden');
+          $('trendChartPanel').classList.add('hidden');
+          renderCategoryChart();
+        } else {
+          $('categoryChartPanel').classList.add('hidden');
+          $('trendChartPanel').classList.remove('hidden');
+          renderTrendChart();
+        }
+      }
+
+      function getRemainingDaysInMonth(targetMonth) {
+        const [y, m] = targetMonth.split('-').map(Number);
+        const daysInMonth = new Date(y, m, 0).getDate();
+        if (targetMonth < monthNow) return 0;
+        if (targetMonth > monthNow) return daysInMonth;
+        return Math.max(1, daysInMonth - now.getDate() + 1);
+      }
+
       function renderAll() {
         const month = $('monthFilter').value || monthNow;
         $('budgetMonthLabel').textContent = `預算月份：${month}（可用上方月份切換）`;
         const monthTransactions = transactions.filter(item => item.month === month);
-        const income = monthTransactions.filter(item => item.type === 'income').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
+        const newIncome = monthTransactions.filter(item => item.type === 'income').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
         const expenses = monthTransactions.filter(item => item.type === 'expense').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-        const monthNet = income - expenses;
 
+        // 1. 本月收入 = 本月新增收入 + 前期累積結餘
         const accumulatedInfo = accumulatedMoneyBeforeMonth(month);
-        const accumulatedBonus = includeAccumulatedInBudget ? accumulatedInfo.total : 0;
+        const totalIncomeWithCarryover = newIncome + accumulatedInfo.total;
+        const balance = totalIncomeWithCarryover - expenses;
 
+        // 2. 本月可用預算 = 僅計算各分類預算（不計入累積結餘）
         const monthBudgets = budgetsWithCarryoverForMonth(month);
-        const categoryBudgetTotal = monthBudgets.reduce((sum, item) => sum + (Number(item.availableAmount) || 0), 0);
-        const combinedBudgetTotal = categoryBudgetTotal + accumulatedBonus;
+        const budgetTotal = monthBudgets.reduce((sum, item) => sum + (Number(item.availableAmount) || 0), 0);
 
-        $('incomeTotal').textContent = formatMoney(income);
-        $('expenseTotal').textContent = formatMoney(expenses);
-        $('balanceTotal').textContent = formatMoney(monthNet);
-        $('balanceTotal').className = `mt-2 text-2xl font-bold ${monthNet < 0 ? 'text-rose-700' : 'text-slate-900'}`;
-
-        const projectedNextAccumulated = Math.max(0, accumulatedInfo.total + monthNet);
-        $('accumulatedSummaryHint').textContent = `下月預計累積結餘：${formatMoney(projectedNextAccumulated)}`;
-
-        $('budgetTotal').textContent = formatMoney(combinedBudgetTotal);
+        $('incomeTotal').textContent = formatMoney(totalIncomeWithCarryover);
+        $('incomeTotal').className = `mt-2 text-2xl font-extrabold ${totalIncomeWithCarryover < 0 ? 'text-rose-700' : 'text-emerald-700'}`;
         if (accumulatedInfo.total > 0) {
-          $('budgetTotalBreakdown').textContent = includeAccumulatedInBudget
-            ? `分類預算 ${formatMoney(categoryBudgetTotal)} ＋ 累積結餘 ${formatMoney(accumulatedInfo.total)}`
-            : `分類預算 ${formatMoney(categoryBudgetTotal)}（未計入累積結餘 ${formatMoney(accumulatedInfo.total)}）`;
+          $('incomeBreakdownHint').textContent = `本月新增 ${formatMoney(newIncome)} ＋ 前期累積結餘 ${formatMoney(accumulatedInfo.total)}`;
+        } else if (accumulatedInfo.total < 0) {
+          $('incomeBreakdownHint').textContent = `本月新增 ${formatMoney(newIncome)} − 前期累積超支 ${formatMoney(Math.abs(accumulatedInfo.total))}`;
         } else {
-          $('budgetTotalBreakdown').textContent = categoryBudgetTotal > 0 ? `分類預算 ${formatMoney(categoryBudgetTotal)}（尚無前期累積結餘）` : '';
+          $('incomeBreakdownHint').textContent = '本月新增收入（尚無前期累積結餘）';
         }
 
-        $('accumulatedRolloverDetail').textContent = accumulatedInfo.total > 0
-          ? `前期累積結餘 ${formatMoney(accumulatedInfo.total)}（${accumulatedInfo.startMonth} 至 ${accumulatedInfo.endMonth}），${includeAccumulatedInBudget ? '已計入' : '目前未計入'}本月可用預算`
-          : '目前尚無前期累積結餘（當月收入大於支出時，結餘將自動滾存至下月）';
+        $('expenseTotal').textContent = formatMoney(expenses);
 
-        $('budgetRemaining').textContent = combinedBudgetTotal ? `總預算餘額 ${formatMoney(combinedBudgetTotal - expenses)}` : '尚未設定預算';
+        $('balanceTotal').textContent = formatMoney(balance);
+        $('balanceTotal').className = `mt-2 text-2xl font-bold ${balance < 0 ? 'text-rose-700' : 'text-slate-900'}`;
+        $('accumulatedSummaryHint').textContent = `將結轉至下月累積結餘：${formatMoney(balance)}`;
+
+        $('budgetTotal').textContent = formatMoney(budgetTotal);
+        $('budgetTotal').className = `mt-2 text-2xl font-extrabold ${budgetTotal < 0 ? 'text-rose-700' : 'text-indigo-700'}`;
+        $('budgetTotalBreakdown').textContent = monthBudgets.length ? '僅計算分類預算（不計入累積結餘）' : '';
+        $('budgetRemaining').textContent = monthBudgets.length ? `預算餘額 ${formatMoney(budgetTotal - expenses)}` : '尚未設定預算';
 
         const budgetList = $('budgetList');
         budgetList.replaceChildren();
-
-        if (accumulatedInfo.total > 0 || monthBudgets.length > 0) {
-          const overallCard = document.createElement('div');
-          overallCard.className = 'rounded-2xl border border-indigo-200/80 bg-gradient-to-r from-indigo-50/80 via-sky-50/70 to-emerald-50/70 p-4';
-
-          const overallTop = document.createElement('div');
-          overallTop.className = 'flex flex-wrap items-center justify-between gap-2';
-
-          const overallTitle = document.createElement('span');
-          overallTitle.className = 'text-sm font-extrabold text-indigo-950';
-          overallTitle.textContent = '💰 本月總可用預算（含累積結餘）';
-
-          const overallNumbers = document.createElement('span');
-          overallNumbers.className = `text-sm font-bold ${expenses > combinedBudgetTotal ? 'text-rose-700' : 'text-indigo-900'}`;
-          overallNumbers.textContent = `${formatMoney(expenses)} / ${formatMoney(combinedBudgetTotal)}`;
-          overallTop.append(overallTitle, overallNumbers);
-
-          const overallSub = document.createElement('p');
-          overallSub.className = 'mt-1 text-xs text-slate-600';
-          overallSub.textContent = includeAccumulatedInBudget
-            ? `分類可用預算 ${formatMoney(categoryBudgetTotal)} ＋ 前期累積結餘 ${formatMoney(accumulatedInfo.total)}`
-            : `分類可用預算 ${formatMoney(categoryBudgetTotal)}（前期累積結餘 ${formatMoney(accumulatedInfo.total)} 已暫停計入）`;
-
-          const overallTrack = document.createElement('div');
-          overallTrack.className = 'mt-2.5 h-2.5 overflow-hidden rounded-full bg-white/90 ring-1 ring-indigo-100';
-          const overallBar = document.createElement('div');
-          const overallPercent = combinedBudgetTotal > 0 ? Math.min(100, (expenses / combinedBudgetTotal) * 100) : 0;
-          overallBar.className = `h-full rounded-full transition-all ${expenses > combinedBudgetTotal ? 'bg-rose-500' : 'bg-indigo-600'}`;
-          overallBar.style.width = `${overallPercent}%`;
-          overallTrack.appendChild(overallBar);
-
-          const overallBottom = document.createElement('div');
-          overallBottom.className = 'mt-1.5 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600';
-          const leftStatus = document.createElement('span');
-          leftStatus.textContent = combinedBudgetTotal > 0
-            ? (expenses > combinedBudgetTotal ? `超出總預算 ${formatMoney(expenses - combinedBudgetTotal)}` : `總預算已使用 ${Math.round((expenses / combinedBudgetTotal) * 100)}%`)
-            : '尚未設定分類預算';
-          const rightStatus = document.createElement('span');
-          rightStatus.className = 'font-semibold text-emerald-800';
-          rightStatus.textContent = `下月預計結轉：${formatMoney(projectedNextAccumulated)}`;
-          overallBottom.append(leftStatus, rightStatus);
-
-          overallCard.append(overallTop, overallSub, overallTrack, overallBottom);
-          budgetList.appendChild(overallCard);
-        }
+        const remainingDays = getRemainingDaysInMonth(month);
 
         if (!monthBudgets.length) {
           const empty = document.createElement('p');
           empty.className = 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500';
-          empty.textContent = '這個月還沒有設定分類預算。先新增分類預算，就能追蹤各分類使用情況。';
+          empty.textContent = '這個月還沒有預算。先新增分類預算，就能追蹤使用情況。';
           budgetList.appendChild(empty);
         } else {
           monthBudgets.sort((a, b) => String(a.category).localeCompare(String(b.category), 'zh-TW')).forEach(item => {
             const spent = monthTransactions.filter(tx => tx.type === 'expense' && tx.category === item.category).reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
-            const cap = Number(item.availableAmount) || 0, baseAmount = Number(item.baseAmount) || 0, carryOver = Number(item.carryOver) || 0, percent = cap > 0 ? Math.min(100, spent / cap * 100) : 0;
+            const cap = Number(item.availableAmount) || 0;
+            const baseAmount = Number(item.baseAmount) || 0;
+            const carryOver = Number(item.carryOver) || 0;
+
             const row = document.createElement('div');
             const top = document.createElement('div');
             top.className = 'flex items-center justify-between gap-3';
             const name = document.createElement('span');
             name.className = 'font-semibold';
             name.textContent = String(item.category || '其他');
+
             const amounts = document.createElement('span');
-            amounts.className = `text-sm ${spent > cap ? 'font-semibold text-rose-700' : 'text-slate-600'}`;
-            amounts.textContent = `${formatMoney(spent)} / ${formatMoney(cap)}`;
-            top.append(name, amounts);
             const detail = document.createElement('p');
-            detail.className = 'mt-1 text-xs text-slate-500';
-            detail.textContent = carryOver > 0 ? `本月預算 ${formatMoney(baseAmount)} ＋ 上月分類結轉 ${formatMoney(carryOver)}` : `本月預算 ${formatMoney(baseAmount)}（無上月分類結轉）`;
             const track = document.createElement('div');
             track.className = 'mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100';
             const bar = document.createElement('div');
-            bar.className = `h-full rounded-full ${spent > cap ? 'bg-rose-500' : 'bg-emerald-500'}`;
-            bar.style.width = `${percent}%`;
-            track.appendChild(bar);
             const bottom = document.createElement('div');
-            bottom.className = 'mt-1 flex items-center justify-between text-xs text-slate-500';
+            bottom.className = 'mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500';
             const status = document.createElement('span');
-            status.textContent = spent > cap ? `超出 ${formatMoney(spent - cap)}` : `已使用 ${Math.round(cap ? spent / cap * 100 : 0)}%`;
+
+            if (item.isSavings) {
+              // 計算實際已存進度：若上月多存結轉超過本月目標基準，扣抵基準後淨存與本月新增合併計算
+              const carriedSavedTowardGoal = carryOver > baseAmount
+                ? carryOver - baseAmount
+                : Math.max(0, carryOver);
+              const totalSaved = spent + carriedSavedTowardGoal;
+              const isGoalMet = totalSaved >= cap;
+              const percent = cap > 0 ? Math.min(100, (totalSaved / cap) * 100) : 100;
+
+              amounts.className = `text-sm ${isGoalMet ? 'font-semibold text-emerald-700' : 'text-slate-600'}`;
+              amounts.textContent = `已存 ${formatMoney(totalSaved)} / 目標 ${formatMoney(cap)}`;
+
+              if (carryOver > baseAmount) {
+                detail.className = 'mt-1 text-xs font-medium text-emerald-700';
+                detail.textContent = `本月目標 ${formatMoney(baseAmount)}（上月多存結轉 ${formatMoney(carryOver)}，扣抵基準後淨存 ${formatMoney(carriedSavedTowardGoal)} ＋ 本月新增 ${formatMoney(spent)}）`;
+              } else if (carryOver > 0) {
+                detail.className = 'mt-1 text-xs font-medium text-emerald-700';
+                detail.textContent = `本月目標 ${formatMoney(baseAmount)}（含上月多存結轉 ${formatMoney(carryOver)} ＋ 本月新增 ${formatMoney(spent)}）`;
+              } else if (carryOver < 0) {
+                detail.className = 'mt-1 text-xs font-medium text-amber-700';
+                detail.textContent = `本月目標 ${formatMoney(baseAmount)} ＋ 上月待補存差額 ${formatMoney(Math.abs(carryOver))}`;
+              } else {
+                detail.className = 'mt-1 text-xs text-slate-500';
+                detail.textContent = `本月目標 ${formatMoney(baseAmount)}（無上月結轉）`;
+              }
+
+              bar.className = 'h-full rounded-full bg-emerald-500';
+              bar.style.width = `${percent}%`;
+
+              if (isGoalMet) {
+                status.className = 'font-semibold text-emerald-700';
+                status.textContent = totalSaved > cap
+                  ? `已達成目標！多存 ${formatMoney(totalSaved - cap)}（將結轉至下月）`
+                  : '已達成本月儲蓄目標';
+              } else {
+                status.textContent = `已存 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%（尚差 ${formatMoney(cap - totalSaved)} 達成目標）`;
+              }
+            } else {
+              const isOver = spent > cap || cap <= 0;
+              const ratio = cap > 0 ? spent / cap : 1;
+              const isNearLimit = !isOver && ratio >= 0.8;
+              const percent = cap > 0 ? Math.min(100, ratio * 100) : 100;
+
+              amounts.className = `text-sm ${isOver ? 'font-semibold text-rose-700' : isNearLimit ? 'font-semibold text-amber-700' : 'text-slate-600'}`;
+              amounts.textContent = `${formatMoney(spent)} / ${formatMoney(cap)}`;
+
+              detail.className = `mt-1 text-xs ${carryOver < 0 ? 'font-medium text-rose-700' : 'text-slate-500'}`;
+              if (carryOver > 0) {
+                detail.textContent = `本月預算 ${formatMoney(baseAmount)} ＋ 上月結轉 ${formatMoney(carryOver)}`;
+              } else if (carryOver < 0) {
+                detail.textContent = `本月預算 ${formatMoney(baseAmount)} − 上月超支結轉 ${formatMoney(Math.abs(carryOver))}`;
+              } else {
+                detail.textContent = `本月預算 ${formatMoney(baseAmount)}（無上月結轉）`;
+              }
+
+              bar.className = `h-full rounded-full ${isOver ? 'bg-rose-500' : isNearLimit ? 'bg-amber-500' : 'bg-emerald-500'}`;
+              bar.style.width = `${percent}%`;
+
+              if (isOver) {
+                status.className = 'font-semibold text-rose-700';
+                status.textContent = `超出 ${formatMoney(spent - cap)}（將繼續從下月扣除）`;
+              } else {
+                const remAmount = cap - spent;
+                const dailyText = remainingDays > 0 ? `・剩 ${remainingDays} 天，每日可用 ${formatMoney(remAmount / remainingDays)}` : '';
+                if (isNearLimit) {
+                  status.className = 'font-semibold text-amber-700';
+                  status.textContent = `⚠️ 已達 ${Math.round(ratio * 100)}% 警戒線（餘 ${formatMoney(remAmount)}${dailyText}）`;
+                } else {
+                  status.textContent = `已使用 ${Math.round(ratio * 100)}%${dailyText}`;
+                }
+              }
+            }
+
+            top.append(name, amounts);
+            track.appendChild(bar);
             bottom.appendChild(status);
             if (isOwner) bottom.appendChild(makeDeleteButton('此分類預算', () => deleteBudget(item)));
             row.append(top, detail, track, bottom);
             budgetList.appendChild(row);
           });
         }
+
+        renderRecurringTemplates();
 
         const list = $('recentList');
         list.replaceChildren();
@@ -964,7 +1638,7 @@
             }
 
             if (isOwner) {
-              left.appendChild(makeDateEditButton(item, row));
+              left.appendChild(makeEditButton(item, row));
             }
 
             const right = document.createElement('div');
@@ -984,7 +1658,7 @@
           });
         }
 
-        if (isChartOpen) renderChart();
+        renderCharts();
       }
 
       async function createTransactionRecord(payload) {
@@ -1004,18 +1678,163 @@
         return freshItem;
       }
 
+      function downloadFile(content, filename, mimeType) {
+        const blob = new Blob([content], { type: mimeType });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      }
+
+      function escapeCsvCell(val) {
+        const str = String(val ?? '');
+        return `"${str.replace(/"/g, '""')}"`;
+      }
+
+      function exportTransactionsCsv(scope) {
+        const month = $('monthFilter').value || monthNow;
+        const rows = scope === 'month'
+          ? transactions.filter(tx => (tx.month || String(tx.date || '').slice(0, 7)) === month)
+          : transactions;
+
+        if (!rows.length) {
+          showStatus('目前沒有可匯出的收支紀錄。', 'info');
+          return;
+        }
+        const headers = ['日期', '月份', '類型', '分類', '金額', '主幣別', '備註', '收入用途'];
+        const lines = [headers.map(escapeCsvCell).join(',')];
+        rows
+          .slice()
+          .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
+          .forEach(tx => {
+            lines.push([
+              tx.date || '',
+              tx.month || String(tx.date || '').slice(0, 7),
+              tx.type === 'income' ? '收入' : '支出',
+              tx.category || '',
+              Number(tx.amount) || 0,
+              tx.currency || currency,
+              tx.note || '',
+              tx.allocation || ''
+            ].map(escapeCsvCell).join(','));
+          });
+
+        const filename = scope === 'month' ? `收支明細_${month}.csv` : `全部收支明細_${today}.csv`;
+        downloadFile('\uFEFF' + lines.join('\r\n'), filename, 'text/csv;charset=utf-8;');
+        showStatus(`已匯出 ${rows.length} 筆紀錄至 ${filename}`, 'success');
+      }
+
+      function exportFullBackupJson() {
+        const backup = {
+          version: 1,
+          exportedAt: new Date().toISOString(),
+          currency,
+          transactions,
+          budgets,
+          quickChips,
+          recurringTemplates,
+          customFxRates
+        };
+        const filename = `財務小天地備份_${today}.json`;
+        downloadFile(JSON.stringify(backup, null, 2), filename, 'application/json;charset=utf-8;');
+        showStatus(`已匯出完整備份檔：${filename}`, 'success');
+      }
+
+      $('importJsonInput').addEventListener('change', async event => {
+        const file = event.target.files?.[0];
+        event.target.value = '';
+        if (!file) return;
+        try {
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          if (!Array.isArray(parsed?.transactions) || !Array.isArray(parsed?.budgets)) {
+            showStatus('備份檔格式不正確，找不到 transactions 或 budgets 資料。', 'error');
+            return;
+          }
+          if (Array.isArray(parsed.quickChips)) { quickChips = parsed.quickChips; saveQuickChips(); renderQuickChips(); }
+          if (Array.isArray(parsed.recurringTemplates)) { recurringTemplates = parsed.recurringTemplates; saveRecurringTemplates(); }
+          if (parsed.customFxRates && typeof parsed.customFxRates === 'object') { customFxRates = parsed.customFxRates; saveCustomFxRates(); }
+
+          if (browserStorageMode) {
+            transactions = parsed.transactions;
+            budgets = parsed.budgets;
+            saveLocalData();
+            renderAll();
+            showStatus(`已成功還原 ${transactions.length} 筆收支與 ${budgets.length} 筆預算設定。`, 'success');
+          } else {
+            showStatus(`正在將 ${parsed.transactions.length} 筆收支與 ${parsed.budgets.length} 筆預算匯入 PocketBase…`, 'info');
+            for (const tx of parsed.transactions) {
+              await pbRequest('/api/collections/transactions/records', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  type: tx.type || 'expense',
+                  date: tx.date || today,
+                  month: tx.month || String(tx.date || today).slice(0, 7),
+                  amount: Number(tx.amount) || 0,
+                  category: tx.category || '其他',
+                  note: tx.note || '',
+                  allocation: tx.allocation || '',
+                  currency: tx.currency || currency,
+                  user: pbUserId,
+                  owner: pbUserId
+                })
+              });
+            }
+            for (const b of parsed.budgets) {
+              await pbRequest('/api/collections/budgets/records', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                  category: b.category || '其他',
+                  amount: Number(b.amount) || 0,
+                  month: b.month || monthNow,
+                  currency: b.currency || currency,
+                  user: pbUserId,
+                  owner: pbUserId
+                })
+              });
+            }
+            await loadAccountData();
+            showStatus('備份資料已全部匯入並同步至 PocketBase！', 'success');
+          }
+        } catch (error) {
+          console.error('還原 JSON 失敗', error);
+          showStatus(`還原失敗：${error.message || '請確認檔案格式'}`, 'error');
+        }
+      });
+
       $('transactionForm').addEventListener('submit', async event => {
         event.preventDefault();
         const type = $('transactionType').value;
         const date = $('transactionDate').value;
-        const amount = Number($('transactionAmount').value);
+        const rawAmount = Number($('transactionAmount').value);
+        const txCurr = $('txCurrency').value;
         const category = $('transactionCategory').value;
-        const note = $('transactionNote').value.trim();
+        let note = $('transactionNote').value.trim();
         const allocation = type === 'income' ? $('incomeAllocation').value.trim() : '';
 
-        if (!date || !Number.isFinite(amount) || amount <= 0) {
+        if (!date || !Number.isFinite(rawAmount) || rawAmount <= 0) {
           showStatus('請填寫有效的日期與大於 0 的金額。', 'error');
           return;
+        }
+
+        let finalAmount = rawAmount;
+        if (txCurr !== currency) {
+          const rate = Number($('fxRateInput').value);
+          if (!Number.isFinite(rate) || rate <= 0) {
+            showStatus('請輸入大於 0 的有效匯率。', 'error');
+            return;
+          }
+          customFxRates[`${txCurr}_${currency}`] = rate;
+          saveCustomFxRates();
+          finalAmount = Math.round(rawAmount * rate * 100) / 100;
+          const fxTag = `[${txCurr} ${rawAmount.toLocaleString()} @ ${rate}]`;
+          note = note ? `${fxTag} ${note}` : fxTag;
         }
 
         const btn = $('transactionSubmit');
@@ -1026,7 +1845,7 @@
             type,
             date,
             month: date.slice(0, 7),
-            amount,
+            amount: finalAmount,
             category,
             note,
             allocation,
@@ -1035,13 +1854,15 @@
           $('transactionAmount').value = '';
           $('transactionNote').value = '';
           $('incomeAllocation').value = '';
+          $('txCurrency').value = currency;
+          updateFxRateUI();
           $('repeatApply').checked = false;
           repeatCandidate = null;
           repeatFormSnapshot = null;
           $('repeatSuggestion').classList.add('hidden');
           if (!showAllTransactions) $('monthFilter').value = date.slice(0, 7);
           renderAll();
-          showStatus(`已新增${type === 'income' ? '收入' : '支出'}：${category} ${formatMoney(amount)}`, 'success');
+          showStatus(`已新增${type === 'income' ? '收入' : '支出'}：${category} ${formatMoney(finalAmount)}`, 'success');
         } catch (error) {
           console.error('新增收支失敗', error);
           showStatus(pbErrorMessage(error), 'error');
@@ -1051,44 +1872,75 @@
         }
       });
 
-      $('batchExpenseMode').addEventListener('change', async event => {
-        if (!event.target.checked) return;
-        event.target.checked = false;
+      $('toggleQuickChipManager').addEventListener('click', () => {
+        $('quickChipManager').classList.toggle('hidden');
+      });
 
-        if ($('transactionType').value !== 'expense') {
-          $('transactionType').value = 'expense';
-          updateTransactionCategories();
+      $('qcType').addEventListener('change', () => {
+        addOptions($('qcCategory'), categoriesFor($('qcType').value));
+      });
+
+      $('addQuickChipBtn').addEventListener('click', () => {
+        const type = $('qcType').value;
+        const category = $('qcCategory').value;
+        const amount = Number($('qcAmount').value);
+        const label = $('qcLabel').value.trim() || category;
+        if (!Number.isFinite(amount) || amount <= 0) {
+          showStatus('請輸入大於 0 的快捷金額。', 'error');
+          return;
         }
-        const date = $('transactionDate').value || today;
-        const category = $('transactionCategory').value || expenseCategories[0];
-        const note = $('transactionNote').value.trim();
-        const batchAmounts = [3.6, 4.5, 6, 6];
+        quickChips.push({ id: makeId(), type, category, amount, label });
+        saveQuickChips();
+        renderQuickChips();
+        $('qcAmount').value = '';
+        $('qcLabel').value = '';
+        $('quickChipManager').classList.add('hidden');
+        showStatus(`已新增快捷標籤：「${label} ${formatMoney(amount)}」`, 'success');
+      });
 
-        const btn = $('transactionSubmit');
+      $('toggleRecurringFormBtn').addEventListener('click', () => {
+        $('recurringForm').classList.toggle('hidden');
+      });
+
+      $('recType').addEventListener('change', () => {
+        addOptions($('recCategory'), categoriesFor($('recType').value));
+      });
+
+      $('recurringForm').addEventListener('submit', event => {
+        event.preventDefault();
+        const type = $('recType').value;
+        const category = $('recCategory').value;
+        const amount = Number($('recAmount').value);
+        const day = Math.min(31, Math.max(1, Number($('recDay').value) || 1));
+        const note = $('recNote').value.trim();
+        if (!Number.isFinite(amount) || amount <= 0 || !note) return;
+
+        recurringTemplates.push({ id: makeId(), type, category, amount, day, note });
+        saveRecurringTemplates();
+        $('recAmount').value = '';
+        $('recNote').value = '';
+        $('recurringForm').classList.add('hidden');
+        renderRecurringTemplates();
+        showStatus(`已新增每月固定項目範本：「${note}」`, 'success');
+      });
+
+      $('applyAllRecurringBtn').addEventListener('click', async () => {
+        if (!recurringTemplates.length) return;
+        const targetMonth = $('monthFilter').value || monthNow;
+        const btn = $('applyAllRecurringBtn');
         btn.disabled = true;
-        btn.textContent = '批次新增中…';
+        btn.textContent = '批次匯入中…';
         try {
-          for (const amt of batchAmounts) {
-            await createTransactionRecord({
-              type: 'expense',
-              date,
-              month: date.slice(0, 7),
-              amount: amt,
-              category,
-              note,
-              allocation: '',
-              currency
-            });
+          for (const tpl of recurringTemplates) {
+            await applySingleRecurringTemplate(tpl, targetMonth);
           }
-          if (!showAllTransactions) $('monthFilter').value = date.slice(0, 7);
           renderAll();
-          showStatus(`已立即新增 4 筆「${category}」支出（${batchAmounts.map(a => formatMoney(a)).join('、')}）。`, 'success');
+          showStatus(`已將 ${recurringTemplates.length} 筆固定收支項目匯入 ${targetMonth}！`, 'success');
         } catch (error) {
-          console.error('批次新增支出失敗', error);
           showStatus(pbErrorMessage(error), 'error');
         } finally {
           btn.disabled = false;
-          btn.textContent = '新增紀錄';
+          renderRecurringTemplates();
         }
       });
 
@@ -1111,12 +1963,6 @@
           fillTransactionForm(repeatFormSnapshot);
           repeatFormSnapshot = null;
         }
-      });
-
-      $('includeAccumulatedToggle').addEventListener('change', event => {
-        includeAccumulatedInBudget = event.target.checked;
-        localStorage.setItem(INCLUDE_ACCUMULATED_KEY, String(includeAccumulatedInBudget));
-        renderAll();
       });
 
       $('budgetForm').addEventListener('submit', async event => {
@@ -1213,11 +2059,14 @@
       });
 
       $('retryLoadButton').addEventListener('click', () => loadAccountData());
+      $('exportMonthCsvBtn').addEventListener('click', () => exportTransactionsCsv('month'));
+      $('exportAllCsvBtn').addEventListener('click', () => exportTransactionsCsv('all'));
+      $('exportJsonBtn').addEventListener('click', () => exportFullBackupJson());
 
       $('toggleChartBtn').addEventListener('click', () => {
         isChartOpen = !isChartOpen;
         $('chartSection').classList.toggle('hidden', !isChartOpen);
-        if (isChartOpen) renderChart();
+        renderCharts();
       });
 
       $('closeChartBtn').addEventListener('click', () => {
@@ -1225,32 +2074,68 @@
         $('chartSection').classList.add('hidden');
       });
 
+      $('chartTabCategory').addEventListener('click', () => {
+        chartTab = 'category';
+        $('chartTabCategory').className = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm transition';
+        $('chartTabTrend').className = 'rounded-md px-3 py-1.5 text-slate-600 transition hover:text-slate-900';
+        renderCharts();
+      });
+
+      $('chartTabTrend').addEventListener('click', () => {
+        chartTab = 'trend';
+        $('chartTabTrend').className = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm transition';
+        $('chartTabCategory').className = 'rounded-md px-3 py-1.5 text-slate-600 transition hover:text-slate-900';
+        renderCharts();
+      });
+
       $('chartScopeMonth').addEventListener('click', () => {
         chartScope = 'month';
-        $('chartScopeMonth').className = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm transition';
-        $('chartScopeYear').className = 'rounded-md px-3 py-1.5 text-slate-600 transition hover:text-slate-900';
-        renderChart();
+        $('chartScopeMonth').className = 'rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm transition';
+        $('chartScopeYear').className = 'rounded-md px-3 py-1 text-slate-600 transition hover:text-slate-900';
+        renderCategoryChart();
       });
 
       $('chartScopeYear').addEventListener('click', () => {
         chartScope = 'year';
-        $('chartScopeYear').className = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm transition';
-        $('chartScopeMonth').className = 'rounded-md px-3 py-1.5 text-slate-600 transition hover:text-slate-900';
-        renderChart();
+        $('chartScopeYear').className = 'rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm transition';
+        $('chartScopeMonth').className = 'rounded-md px-3 py-1 text-slate-600 transition hover:text-slate-900';
+        renderCategoryChart();
+      });
+
+      $('trendMonths6').addEventListener('click', () => {
+        trendRange = 6;
+        $('trendMonths6').className = 'rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm transition';
+        $('trendMonths12').className = 'rounded-md px-3 py-1 text-slate-600 transition hover:text-slate-900';
+        renderTrendChart();
+      });
+
+      $('trendMonths12').addEventListener('click', () => {
+        trendRange = 12;
+        $('trendMonths12').className = 'rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm transition';
+        $('trendMonths6').className = 'rounded-md px-3 py-1 text-slate-600 transition hover:text-slate-900';
+        renderTrendChart();
       });
 
       $('monthFilter').addEventListener('change', () => renderAll());
       $('currencySelect').addEventListener('change', event => {
         currency = event.target.value;
+        $('txCurrency').value = currency;
+        updateFxRateUI(true);
+        renderQuickChips();
         renderAll();
         renderRepeatSuggestion();
       });
+      $('txCurrency').addEventListener('change', () => updateFxRateUI(true));
+      $('fxRateInput').addEventListener('input', () => updateFxPreview());
       $('transactionType').addEventListener('change', () => {
         updateTransactionCategories();
         renderRepeatSuggestion();
       });
       $('transactionDate').addEventListener('change', () => renderRepeatSuggestion());
-      $('transactionAmount').addEventListener('input', () => renderRepeatSuggestion());
+      $('transactionAmount').addEventListener('input', () => {
+        updateFxPreview();
+        renderRepeatSuggestion();
+      });
       $('toggleAllRecords').addEventListener('click', () => {
         showAllTransactions = !showAllTransactions;
         renderAll();
@@ -1259,7 +2144,11 @@
       $('recordTypeFilter').addEventListener('change', () => renderAll());
 
       addOptions($('budgetCategory'), expenseCategories);
+      addOptions($('qcCategory'), expenseCategories);
+      addOptions($('recCategory'), expenseCategories);
       updateTransactionCategories();
+      loadUserPreferences();
+      renderQuickChips();
 
       (async function init() {
         try {
