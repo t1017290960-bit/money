@@ -3,36 +3,52 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https:; img-src 'self' data:; object-src 'none'; base-uri 'self';" />
     <title>我的財務小天地｜收支與預算</title>
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+      @keyframes floatCelebrate {
+        0% { transform: translateY(0) scale(0.7) rotate(0deg); opacity: 1; }
+        100% { transform: translateY(-130px) scale(1.35) rotate(24deg); opacity: 0; }
+      }
+      .confetti-pop {
+        position: fixed;
+        pointer-events: none;
+        z-index: 50;
+        font-size: 1.5rem;
+        animation: floatCelebrate 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      }
+    </style>
   </head>
   <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-indigo-50 text-slate-900">
-    <main class="mx-auto max-w-6xl space-y-6 p-4 sm:p-6 lg:p-8">
+    <main class="mx-auto max-w-6xl space-y-5 p-4 sm:p-6 lg:p-8">
+      <!-- 頂部橫幅與控制列 -->
       <header class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
-        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-500 to-cyan-500 p-6 text-white shadow-xl shadow-emerald-900/10 sm:p-8 lg:flex-1">
-          <div class="pointer-events-none absolute -right-4 -top-10 text-8xl opacity-20 sm:text-9xl">💰</div>
-          <p class="text-sm font-bold uppercase tracking-[0.18em] text-emerald-50">✨ 個人財務小天地</p>
-          <h1 class="mt-2 text-3xl font-extrabold tracking-tight sm:text-4xl">收支與預算</h1>
-          <p class="mt-2 max-w-lg text-emerald-50">每一筆都有記錄，讓理財進度看得見！</p>
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-500 to-cyan-500 p-6 text-white shadow-xl shadow-emerald-900/10 sm:p-7 lg:flex-1">
+          <div class="pointer-events-none absolute -right-3 -top-6 text-8xl opacity-20">💰</div>
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-emerald-100">✨ 個人財務小天地</p>
+          <h1 class="mt-1.5 text-3xl font-extrabold tracking-tight sm:text-4xl">收支與預算</h1>
+          <p id="coachBannerText" class="mt-2 text-sm font-medium text-emerald-50">每一筆都有記錄，讓理財進度看得見！</p>
         </div>
+
         <div class="flex flex-col gap-3 rounded-2xl border border-white/80 bg-white/90 p-4 shadow-lg shadow-slate-900/5 backdrop-blur">
           <div class="flex flex-wrap items-end gap-3">
-            <button id="toggleChartBtn" type="button" class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-800">📊 統計與趨勢圖</button>
-            <label class="text-sm font-medium">檢視月份
-              <input id="monthFilter" type="month" class="mt-1 block rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+            <button id="toggleChartBtn" type="button" class="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-800">📊 統計與趨勢圖</button>
+            <label class="text-xs font-bold text-slate-600">檢視月份
+              <input id="monthFilter" type="month" class="mt-1 block rounded-lg border border-slate-300 px-3 py-1.5 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
             </label>
-            <label class="text-sm font-medium">主幣別
-              <select id="currencySelect" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+            <label class="text-xs font-bold text-slate-600">主幣別
+              <select id="currencySelect" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+                <option value="HKD" selected>HKD 港幣</option>
                 <option value="TWD">TWD 新台幣</option>
                 <option value="USD">USD 美元</option>
-                <option value="HKD" selected>HKD 港幣</option>
                 <option value="CNY">CNY 人民幣</option>
                 <option value="JPY">JPY 日圓</option>
               </select>
             </label>
           </div>
           <div class="flex flex-wrap items-center gap-2 border-t border-slate-100 pt-2.5 text-xs">
-            <span class="font-semibold text-slate-500">資料匯出／備份：</span>
+            <span class="font-semibold text-slate-500">匯出／備份：</span>
             <button id="exportMonthCsvBtn" type="button" class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100">📥 本月 CSV</button>
             <button id="exportAllCsvBtn" type="button" class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100">📥 全部 CSV</button>
             <button id="exportJsonBtn" type="button" class="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-800 hover:bg-indigo-100">💾 備份 JSON</button>
@@ -44,48 +60,68 @@
         </div>
       </header>
 
+      <!-- 記帳動力與等級儀表板 -->
+      <section class="grid gap-3 rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-emerald-50/90 p-4 shadow-sm sm:grid-cols-[auto_1fr_auto] sm:items-center">
+        <div class="flex items-center gap-3">
+          <div id="streakBadge" class="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-2xl shadow-inner">🔥</div>
+          <div>
+            <p class="text-xs font-bold text-amber-800">連續記帳動力</p>
+            <p id="streakCountText" class="text-lg font-black text-slate-900">0 天</p>
+          </div>
+        </div>
+        <div class="space-y-1.5 sm:px-4">
+          <div class="flex items-center justify-between text-xs font-bold">
+            <span id="levelTitle" class="text-emerald-800">🌱 Lv.1 記帳萌新</span>
+            <span id="levelProgressText" class="text-slate-500">0 / 10 筆升級</span>
+          </div>
+          <div class="h-2.5 overflow-hidden rounded-full bg-slate-200/80">
+            <div id="levelProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-500 to-teal-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+        <p id="dailyMotivationTip" class="rounded-xl bg-white/90 px-3 py-2 text-xs font-semibold text-teal-900 shadow-sm">💡 今天記一筆，離財務自由更近一步！</p>
+      </section>
+
+      <!-- PocketBase 帳戶同步 -->
       <section class="rounded-2xl border border-emerald-200 bg-white/95 p-4 shadow-sm">
         <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
           <div class="sm:max-w-sm">
             <h2 class="font-bold">🔐 PocketBase 帳戶同步</h2>
-            <p class="mt-1 text-xs leading-relaxed text-slate-600">登入後讀寫帳戶紀錄，不會在頁面保存密碼。請在 PocketBase 設定收支與預算資料規則，限制使用者只能存取自己的紀錄。</p>
+            <p class="mt-1 text-xs leading-relaxed text-slate-600">登入後讀寫帳戶紀錄，不保存密碼。請在 PocketBase 設定 API 規則限制使用者僅存取個人資料。</p>
           </div>
           <form id="pbLoginForm" class="grid w-full gap-2 sm:max-w-2xl sm:grid-cols-[1fr_1fr_auto]">
-            <label class="sr-only" for="pbAuthCollection">登入認證集合名稱</label>
-            <input id="pbAuthCollection" type="text" value="users" maxlength="80" autocomplete="off" placeholder="認證集合（預設 users）" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100 sm:col-span-3" />
-            <label class="sr-only" for="pbIdentity">PocketBase 帳戶</label>
-            <input id="pbIdentity" type="text" required autocomplete="username" placeholder="帳戶電郵或用戶名稱" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
-            <label class="sr-only" for="pbPassword">密碼</label>
-            <input id="pbPassword" type="password" required autocomplete="current-password" placeholder="PocketBase 密碼" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+            <input id="pbAuthCollection" type="text" value="users" maxlength="64" pattern="[a-zA-Z0-9_-]+" autocomplete="off" placeholder="認證集合（預設 users）" aria-label="認證集合" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-3" />
+            <input id="pbIdentity" type="text" required autocomplete="username" placeholder="帳戶電郵或用戶名稱" aria-label="PocketBase 帳戶" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none" />
+            <input id="pbPassword" type="password" required autocomplete="current-password" placeholder="PocketBase 密碼" aria-label="密碼" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none" />
             <button id="pbLoginButton" type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">登入</button>
           </form>
           <div id="pbAccountPanel" class="hidden shrink-0 items-center gap-3">
             <span class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-800">
-              <span id="pbConnectionDot" aria-hidden="true" class="h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-100"></span>已連接 PocketBase
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-100"></span>已連接 PocketBase
             </span>
             <button id="pbLogoutButton" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold hover:bg-slate-50">登出</button>
           </div>
         </div>
-        <p id="statusMessage" role="status" aria-live="polite" class="hidden mt-3 rounded-xl px-4 py-3 text-sm"></p>
+        <p id="statusMessage" role="status" aria-live="polite" class="mt-3 hidden rounded-xl px-4 py-3 text-sm"></p>
       </section>
-      <button id="retryLoadButton" type="button" class="hidden rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-800 shadow-sm hover:bg-rose-50 disabled:opacity-60">↻ 重新載入紀錄</button>
+      <button id="retryLoadButton" type="button" class="hidden rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-800 shadow-sm hover:bg-rose-50">↻ 重新載入紀錄</button>
 
+      <!-- 本月摘要卡片 -->
       <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="本月摘要">
-        <article class="rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-md shadow-emerald-900/5 transition hover:-translate-y-0.5 hover:shadow-lg">
+        <article class="rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-md shadow-emerald-900/5 transition hover:-translate-y-0.5">
           <p class="text-sm font-semibold text-emerald-800">🌱 本月收入</p>
           <p id="incomeTotal" class="mt-2 text-2xl font-extrabold text-emerald-700">—</p>
           <p id="incomeBreakdownHint" class="mt-1 text-xs text-emerald-700/80"></p>
         </article>
-        <article class="rounded-2xl border border-rose-100 bg-gradient-to-br from-white to-rose-50 p-4 shadow-md shadow-rose-900/5 transition hover:-translate-y-0.5 hover:shadow-lg">
+        <article class="rounded-2xl border border-rose-100 bg-gradient-to-br from-white to-rose-50 p-4 shadow-md shadow-rose-900/5 transition hover:-translate-y-0.5">
           <p class="text-sm font-semibold text-rose-800">🛍️ 本月支出</p>
           <p id="expenseTotal" class="mt-2 text-2xl font-extrabold text-rose-700">—</p>
         </article>
-        <article class="rounded-2xl border border-sky-100 bg-gradient-to-br from-white to-sky-50 p-4 shadow-md shadow-sky-900/5 transition hover:-translate-y-0.5 hover:shadow-lg">
+        <article class="rounded-2xl border border-sky-100 bg-gradient-to-br from-white to-sky-50 p-4 shadow-md shadow-sky-900/5 transition hover:-translate-y-0.5">
           <p class="text-sm font-semibold text-sky-800">🌈 本月結餘</p>
           <p id="balanceTotal" class="mt-2 text-2xl font-extrabold">—</p>
           <p id="accumulatedSummaryHint" class="mt-1 text-xs text-sky-700/80"></p>
         </article>
-        <article class="rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50 p-4 shadow-md shadow-indigo-900/5 transition hover:-translate-y-0.5 hover:shadow-lg">
+        <article class="rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50 p-4 shadow-md shadow-indigo-900/5 transition hover:-translate-y-0.5">
           <p class="text-sm font-semibold text-indigo-800">🎯 本月可用預算</p>
           <p id="budgetTotal" class="mt-2 text-2xl font-extrabold text-indigo-700">—</p>
           <p id="budgetTotalBreakdown" class="mt-1 text-xs text-indigo-700/80"></p>
@@ -93,31 +129,30 @@
       </section>
 
       <!-- 統計與趨勢圖面板 -->
-      <section id="chartSection" class="hidden rounded-3xl border border-emerald-200 bg-white/95 p-5 shadow-xl shadow-emerald-900/5 sm:p-6">
+      <section id="chartSection" class="hidden rounded-3xl border border-emerald-200 bg-white/95 p-5 shadow-xl sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div class="flex flex-wrap items-center gap-3">
             <h2 class="text-xl font-extrabold text-slate-800">📊 財務統計與趨勢分析</h2>
             <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
-              <button id="chartTabCategory" type="button" class="rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm transition">分類佔比</button>
-              <button id="chartTabTrend" type="button" class="rounded-md px-3 py-1.5 text-slate-600 transition hover:text-slate-900">跨月收支趨勢</button>
+              <button id="chartTabCategory" type="button" class="rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm">分類佔比</button>
+              <button id="chartTabTrend" type="button" class="rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900">跨月收支趨勢</button>
             </div>
           </div>
           <button id="closeChartBtn" type="button" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">關閉圖表</button>
         </div>
 
-        <!-- 分頁一：分類開支佔比 -->
         <div id="categoryChartPanel" class="mt-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p id="chartScopeLabel" class="text-xs text-slate-500">顯示所選期間開支分類佔比與總額</p>
             <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
-              <button id="chartScopeMonth" type="button" class="rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm transition">按月份</button>
-              <button id="chartScopeYear" type="button" class="rounded-md px-3 py-1 text-slate-600 transition hover:text-slate-900">按年份</button>
+              <button id="chartScopeMonth" type="button" class="rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm">按月份</button>
+              <button id="chartScopeYear" type="button" class="rounded-md px-3 py-1 text-slate-600 hover:text-slate-900">按年份</button>
             </div>
           </div>
           <div class="mt-4 grid items-center gap-6 md:grid-cols-2">
             <div class="flex flex-col items-center justify-center p-2">
               <svg id="pieSvg" viewBox="0 0 240 240" class="h-56 w-56 -rotate-90 transform"></svg>
-              <div id="chartCenterInfo" class="mt-3 text-center">
+              <div class="mt-3 text-center">
                 <span id="chartPeriodText" class="text-xs text-slate-400">總開支</span>
                 <p id="chartTotalExpense" class="text-xl font-black text-rose-600">—</p>
               </div>
@@ -129,17 +164,16 @@
           </div>
         </div>
 
-        <!-- 分頁二：跨月收支與累積結餘趨勢 -->
         <div id="trendChartPanel" class="mt-4 hidden space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-4 text-xs font-semibold">
-              <span class="inline-flex items-center gap-1.5 text-emerald-700"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-500"></span>本月新增收入</span>
+              <span class="inline-flex items-center gap-1.5 text-emerald-700"><span class="h-2.5 w-2.5 rounded-sm bg-emerald-500"></span>新增收入</span>
               <span class="inline-flex items-center gap-1.5 text-rose-700"><span class="h-2.5 w-2.5 rounded-sm bg-rose-500"></span>本月支出</span>
-              <span class="inline-flex items-center gap-1.5 text-sky-700"><span class="h-2.5 w-2.5 rounded-full bg-sky-600"></span>累積結餘走勢</span>
+              <span class="inline-flex items-center gap-1.5 text-sky-700"><span class="h-2.5 w-2.5 rounded-full bg-sky-600"></span>累積結餘</span>
             </div>
             <div class="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-0.5 text-xs font-semibold">
-              <button id="trendMonths6" type="button" class="rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm transition">近 6 個月</button>
-              <button id="trendMonths12" type="button" class="rounded-md px-3 py-1 text-slate-600 transition hover:text-slate-900">近 12 個月</button>
+              <button id="trendMonths6" type="button" class="rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm">近 6 個月</button>
+              <button id="trendMonths12" type="button" class="rounded-md px-3 py-1 text-slate-600 hover:text-slate-900">近 12 個月</button>
             </div>
           </div>
           <div class="overflow-x-auto rounded-2xl border border-slate-100 bg-slate-50/60 p-3">
@@ -149,35 +183,30 @@
         </div>
       </section>
 
+      <!-- 主操作區 -->
       <div class="grid items-start gap-6 lg:grid-cols-[0.95fr_1.05fr]">
         <div class="space-y-6">
           <!-- 新增收支 -->
           <section class="rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-lg shadow-emerald-900/5 sm:p-6">
             <div class="mb-4">
               <h2 class="text-lg font-extrabold">✍️ 新增收支</h2>
-              <p class="mt-1 text-sm text-slate-500">支援快捷標籤一鍵記帳與外幣自動匯率換算。</p>
+              <p class="mt-1 text-sm text-slate-500">點選快捷標籤一秒入帳，亦支援多幣別自動換算。</p>
             </div>
 
-            <!-- 自訂快捷記帳區 -->
             <div class="mb-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
-                <span class="text-xs font-bold text-emerald-950">⚡ 快捷記帳標籤（點擊立即入帳）</span>
+                <span class="text-xs font-bold text-emerald-950">⚡ 快捷記帳標籤（點選立即入帳）</span>
                 <button id="toggleQuickChipManager" type="button" class="rounded-md bg-white px-2 py-1 text-xs font-semibold text-emerald-800 shadow-sm hover:bg-emerald-100">+ 自訂標籤</button>
               </div>
               <div id="quickChipsContainer" class="mt-2.5 flex flex-wrap gap-2"></div>
-
               <div id="quickChipManager" class="mt-3 hidden rounded-xl border border-emerald-200 bg-white p-3">
-                <p class="text-xs font-bold text-slate-700">新增自訂快捷標籤</p>
-                <div class="mt-2 grid gap-2 sm:grid-cols-2">
-                  <select id="qcType" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs">
-                    <option value="expense">支出</option>
-                    <option value="income">收入</option>
-                  </select>
+                <div class="grid gap-2 sm:grid-cols-2">
+                  <select id="qcType" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"><option value="expense">支出</option><option value="income">收入</option></select>
                   <select id="qcCategory" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs"></select>
-                  <input id="qcAmount" type="number" min="0.01" step="0.01" placeholder="金額（例如 35）" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
+                  <input id="qcAmount" type="number" min="0.01" max="999999999" step="0.01" placeholder="金額（例如 35）" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
                   <input id="qcLabel" type="text" maxlength="20" placeholder="標籤名稱（例如 早餐）" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
                 </div>
-                <div class="mt-2 flex justify-end gap-2">
+                <div class="mt-2 flex justify-end">
                   <button id="addQuickChipBtn" type="button" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">儲存快捷標籤</button>
                 </div>
               </div>
@@ -186,68 +215,58 @@
             <form id="transactionForm" class="space-y-4">
               <div class="grid gap-4 sm:grid-cols-2">
                 <label class="text-sm font-medium">類型
-                  <select id="transactionType" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100">
+                  <select id="transactionType" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none">
                     <option value="expense">支出</option>
                     <option value="income">收入</option>
                   </select>
                 </label>
                 <label class="text-sm font-medium">日期
-                  <input id="transactionDate" type="date" required class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+                  <input id="transactionDate" type="date" required class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none" />
                 </label>
               </div>
               <div class="grid gap-4 sm:grid-cols-[1fr_7.5rem]">
                 <label class="text-sm font-medium">金額
-                  <input id="transactionAmount" type="number" min="0.01" step="0.01" required placeholder="例如 250" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+                  <input id="transactionAmount" type="number" min="0.01" max="999999999" step="0.01" required placeholder="例如 250" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none" />
                 </label>
                 <label class="text-sm font-medium">交易幣別
-                  <select id="txCurrency" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100">
-                    <option value="HKD" selected>HKD</option>
-                    <option value="TWD">TWD</option>
-                    <option value="USD">USD</option>
-                    <option value="CNY">CNY</option>
-                    <option value="JPY">JPY</option>
-                    <option value="EUR">EUR</option>
-                    <option value="GBP">GBP</option>
-                    <option value="KRW">KRW</option>
-                    <option value="SGD">SGD</option>
+                  <select id="txCurrency" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none">
+                    <option value="HKD" selected>HKD</option><option value="TWD">TWD</option><option value="USD">USD</option><option value="CNY">CNY</option><option value="JPY">JPY</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="KRW">KRW</option><option value="SGD">SGD</option>
                   </select>
                 </label>
               </div>
 
-              <!-- 外幣匯率換算面板 -->
               <div id="fxRateWrap" class="hidden rounded-xl border border-cyan-200 bg-cyan-50/80 p-3.5 text-sm">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <label id="fxRateLabel" for="fxRateInput" class="font-semibold text-cyan-950">匯率換算</label>
                   <span id="fxConvertedPreview" class="rounded-md bg-white px-2.5 py-1 text-xs font-extrabold text-cyan-900 shadow-sm">折合主幣別：—</span>
                 </div>
                 <div class="mt-2 flex items-center gap-2">
-                  <input id="fxRateInput" type="number" min="0.000001" step="any" class="w-36 rounded-lg border border-cyan-300 bg-white px-3 py-1.5 text-sm font-semibold focus:border-cyan-600 focus:outline-none" />
-                  <span class="text-xs text-cyan-800">入帳時會自動換算為主幣別，並在備註保留原幣金額。</span>
+                  <input id="fxRateInput" type="number" min="0.000001" max="1000000" step="any" class="w-36 rounded-lg border border-cyan-300 bg-white px-3 py-1.5 text-sm font-semibold focus:border-cyan-600 focus:outline-none" />
+                  <span class="text-xs text-cyan-800">自動換算為主幣別並於備註保留原幣明細。</span>
                 </div>
               </div>
 
               <label class="block text-sm font-medium">分類
-                <select id="transactionCategory" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"></select>
+                <select id="transactionCategory" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none"></select>
               </label>
 
               <div id="repeatSuggestion" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3" role="status" aria-live="polite">
                 <p id="repeatSuggestionText" class="text-sm font-semibold text-amber-950"></p>
                 <label class="mt-2 flex cursor-pointer items-start gap-2 text-sm text-amber-900">
                   <input id="repeatApply" type="checkbox" class="mt-0.5 h-4 w-4 accent-emerald-700" />
-                  <span>套用最近一筆紀錄的分類、備註及用途（日期保留目前選擇；取消勾選可還原）</span>
+                  <span>套用最近一筆相同金額紀錄的分類、備註及用途</span>
                 </label>
               </div>
 
               <div id="incomeAllocationWrap" class="hidden rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
                 <label for="incomeAllocation" class="block text-sm font-semibold text-emerald-900">收入用途／薪金去向（選填）</label>
-                <p class="mt-1 text-xs text-emerald-800">記下這筆收入預計如何分配，例如：儲蓄 30%、房租 40%、生活費 30%。</p>
-                <input id="incomeAllocation" maxlength="180" placeholder="例如：儲蓄 30%、房租 40%、生活費 30%" class="mt-2 block w-full rounded-lg border border-emerald-200 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+                <input id="incomeAllocation" maxlength="180" placeholder="例如：儲蓄 30%、房租 40%、生活費 30%" class="mt-2 block w-full rounded-lg border border-emerald-200 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none" />
               </div>
 
               <label class="block text-sm font-medium">備註（選填）
-                <input id="transactionNote" maxlength="120" placeholder="例如：午餐、薪資" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+                <input id="transactionNote" maxlength="120" placeholder="例如：午餐、薪資" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none" />
               </label>
-              <button id="transactionSubmit" type="submit" class="w-full rounded-lg bg-emerald-700 px-4 py-2.5 font-semibold text-white transition hover:bg-emerald-800 disabled:cursor-wait disabled:opacity-60">新增紀錄</button>
+              <button id="transactionSubmit" type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 font-bold text-white shadow-md shadow-emerald-900/10 transition hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60">✨ 新增紀錄</button>
             </form>
           </section>
 
@@ -256,18 +275,14 @@
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h2 class="text-lg font-extrabold">📅 每月固定收支範本</h2>
-                <p class="mt-1 text-sm text-slate-500">設定薪資、房租、保險或訂閱等每月固定項目，一鍵匯入所選月份。</p>
+                <p class="mt-1 text-sm text-slate-500">設定月薪、房租或訂閱等固定項目，一鍵匯入所選月份。</p>
               </div>
               <button id="toggleRecurringFormBtn" type="button" class="rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-900 hover:bg-teal-100">+ 新增範本</button>
             </div>
-
             <form id="recurringForm" class="mt-4 hidden space-y-3 rounded-2xl border border-teal-200 bg-teal-50/50 p-4">
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="text-xs font-semibold text-slate-700">類型
-                  <select id="recType" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm">
-                    <option value="expense">固定支出</option>
-                    <option value="income">固定收入</option>
-                  </select>
+                  <select id="recType" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"><option value="expense">固定支出</option><option value="income">固定收入</option></select>
                 </label>
                 <label class="text-xs font-semibold text-slate-700">分類
                   <select id="recCategory" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"></select>
@@ -275,7 +290,7 @@
               </div>
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="text-xs font-semibold text-slate-700">金額（主幣別）
-                  <input id="recAmount" type="number" min="0.01" step="0.01" required placeholder="例如 8500" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" />
+                  <input id="recAmount" type="number" min="0.01" max="999999999" step="0.01" required placeholder="例如 8500" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" />
                 </label>
                 <label class="text-xs font-semibold text-slate-700">每月入帳日（1–31）
                   <input id="recDay" type="number" min="1" max="31" value="1" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" />
@@ -286,26 +301,37 @@
               </label>
               <button type="submit" class="w-full rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800">儲存固定項目範本</button>
             </form>
-
             <div id="recurringList" class="mt-4 space-y-2"></div>
-            <button id="applyAllRecurringBtn" type="button" class="mt-4 hidden w-full rounded-lg border border-teal-300 bg-teal-50 px-4 py-2.5 text-sm font-bold text-teal-900 transition hover:bg-teal-100">⚡ 一鍵匯入本月全部固定項目</button>
+            <button id="applyAllRecurringBtn" type="button" class="mt-4 hidden w-full rounded-lg border border-teal-300 bg-teal-50 px-4 py-2.5 text-sm font-bold text-teal-900 hover:bg-teal-100">⚡ 一鍵匯入本月全部固定項目</button>
           </section>
 
           <!-- 設定每月預算 -->
           <section class="rounded-3xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/80 p-5 shadow-lg shadow-indigo-900/5 sm:p-6">
-            <div class="mb-5">
+            <div class="mb-4">
               <h2 class="text-lg font-extrabold">🎯 設定每月預算</h2>
-              <p class="mt-1 text-sm text-slate-500">預算由所選月份起沿用至之後月份；一般支出未用完或超出預算皆會結轉到下月，「存錢」多存則會正向累積到下月。</p>
+              <p class="mt-1 text-sm text-slate-500">可選擇預設分類或自訂預算名稱；預算由所選月份起沿用至之後月份。</p>
             </div>
             <form id="budgetForm" class="space-y-4">
-              <label class="block text-sm font-medium">支出／儲蓄分類
-                <select id="budgetCategory" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100"></select>
-              </label>
+              <div>
+                <div class="flex items-center justify-between gap-2">
+                  <label for="budgetCategory" class="text-sm font-medium">預算分類／名稱</label>
+                  <button id="toggleCustomBudgetBtn" type="button" class="rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-semibold text-indigo-800 shadow-sm hover:bg-indigo-100">+ 自訂名稱</button>
+                </div>
+                <select id="budgetCategory" class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-indigo-600 focus:outline-none"></select>
+              </div>
+              <div id="budgetCustomNameWrap" class="hidden space-y-2.5 rounded-2xl border border-indigo-200 bg-white p-3.5">
+                <label for="budgetCustomName" class="block text-xs font-bold text-indigo-950">自訂預算名稱</label>
+                <input id="budgetCustomName" type="text" maxlength="40" placeholder="例如：寵物、日本旅行、家用、健身" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none" />
+                <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
+                  <input id="budgetIsSavings" type="checkbox" class="h-4 w-4 accent-emerald-700" />
+                  <span>作為「儲蓄目標」計算（多存金額正向累積至下月）</span>
+                </label>
+              </div>
               <label class="block text-sm font-medium">預算／目標金額
-                <input id="budgetAmount" type="number" min="0.01" step="0.01" required placeholder="例如 8000" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
+                <input id="budgetAmount" type="number" min="0.01" max="999999999" step="0.01" required placeholder="例如 8000" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-indigo-600 focus:outline-none" />
               </label>
               <p id="budgetMonthLabel" class="text-sm text-slate-500"></p>
-              <button id="budgetSubmit" type="submit" class="w-full rounded-lg bg-indigo-700 px-4 py-2.5 font-semibold text-white transition hover:bg-indigo-800 disabled:cursor-wait disabled:opacity-60">儲存此分類預算</button>
+              <button id="budgetSubmit" type="submit" class="w-full rounded-xl bg-indigo-700 px-4 py-2.5 font-bold text-white shadow-md shadow-indigo-900/10 transition hover:bg-indigo-800 disabled:opacity-60">💾 儲存此預算項目</button>
             </form>
           </section>
         </div>
@@ -316,7 +342,7 @@
             <div class="flex flex-wrap items-start justify-between gap-2">
               <div>
                 <h2 class="text-lg font-extrabold">📊 預算使用情況</h2>
-                <p class="mt-1 text-sm text-slate-500">含剩餘天數「每日可用額度」與 80% 警戒提示；「存錢」多存金額以正數累積至下月。</p>
+                <p class="mt-1 text-sm text-slate-500">含剩餘天數「每日可用額度」、80% 警戒提示與行內編輯。</p>
               </div>
               <p id="budgetRemaining" class="text-sm font-semibold text-slate-600"></p>
             </div>
@@ -336,13 +362,9 @@
               </div>
             </div>
             <div class="mt-4 grid gap-3 sm:grid-cols-[1fr_9rem]">
-              <label class="sr-only" for="recordSearch">搜尋紀錄</label>
-              <input id="recordSearch" type="search" placeholder="搜尋備註、分類或日期" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100" />
-              <label class="sr-only" for="recordTypeFilter">紀錄類型</label>
-              <select id="recordTypeFilter" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100">
-                <option value="all">全部類型</option>
-                <option value="income">收入</option>
-                <option value="expense">支出</option>
+              <input id="recordSearch" type="search" placeholder="搜尋備註、分類或日期" aria-label="搜尋紀錄" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none" />
+              <select id="recordTypeFilter" aria-label="紀錄類型" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none">
+                <option value="all">全部類型</option><option value="income">收入</option><option value="expense">支出</option>
               </select>
             </div>
             <div id="recentList" class="mt-3 divide-y divide-slate-100"></div>
@@ -350,12 +372,36 @@
         </div>
       </div>
 
-      <footer class="pb-2 text-center text-xs text-slate-500">資料透過 HTTPS 傳送至 PocketBase。不要在前端放置管理員密碼或管理員權杖；跨裝置使用時請以個人帳戶登入。</footer>
+      <footer class="pb-2 text-center text-xs text-slate-500">資料透過 HTTPS 傳送至 PocketBase；已啟用 CSP 安全策略、CSV 公式防注入與 JSON 結構清洗。</footer>
     </main>
 
     <script>
-      const expenseCategories = ['餐飲', '交通', '居住', '購物', '娛樂', '醫療', '教育', '帳單', '存錢', '投資', '其他'];
-      const incomeCategories = ['薪資', '兼職', '獎金', '投資', '津貼', '其他'];
+      const EXPENSE_CATS = ['餐飲', '交通', '居住', '購物', '娛樂', '醫療', '教育', '帳單', '存錢', '投資', '其他'];
+      const INCOME_CATS = ['薪資', '兼職', '獎金', '投資', '津貼', '其他'];
+      const CAT_ICONS = {
+        餐飲: '🍜', 交通: '🚇', 居住: '🏠', 購物: '🛍️', 娛樂: '🎮', 醫療: '💊',
+        教育: '📚', 帳單: '🧾', 存錢: '🐷', 投資: '📈', 薪資: '💼', 兼職: '⚡',
+        獎金: '🎁', 津貼: '🧧', 其他: '✨'
+      };
+      const CUSTOM_OPT = '__custom__';
+      const PB_URL = 'https://equally-states-transmission-gate.trycloudflare.com';
+      const KEYS = {
+        auth: 'financePocketBaseSession',
+        tx: 'financeLocalTransactions',
+        budget: 'financeLocalBudgets',
+        chips: 'financeQuickChips',
+        rec: 'financeRecurringTemplates',
+        fx: 'financeCustomFxRates'
+      };
+      const BASE_RATES_HKD = { HKD: 1, TWD: 4.15, USD: 0.128, CNY: 0.92, JPY: 19.5, EUR: 0.118, GBP: 0.101, KRW: 176, SGD: 0.172 };
+      const PALETTE = ['#10b981', '#06b6d4', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f43f5e', '#3b82f6', '#84cc16', '#64748b'];
+      const DEFAULT_CHIPS = [
+        { id: 'qc-1', type: 'expense', category: '餐飲', amount: 35, label: '早餐' },
+        { id: 'qc-2', type: 'expense', category: '餐飲', amount: 65, label: '午餐' },
+        { id: 'qc-3', type: 'expense', category: '交通', amount: 12, label: '車資' },
+        { id: 'qc-4', type: 'expense', category: '餐飲', amount: 38, label: '咖啡' }
+      ];
+
       const $ = id => document.getElementById(id);
       const now = new Date();
       const monthNow = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
@@ -363,1817 +409,1139 @@
       $('monthFilter').value = monthNow;
       $('transactionDate').value = today;
 
-      let transactions = [], budgets = [], isOwner = false, currency = 'HKD', browserStorageMode = false, showAllTransactions = false;
-      let repeatCandidate = null, repeatFormSnapshot = null;
-
-      const PB_URL = 'https://equally-states-transmission-gate.trycloudflare.com';
-      const PB_AUTH_KEY = 'financePocketBaseSession';
-      const LOCAL_TX_KEY = 'financeLocalTransactions';
-      const LOCAL_BUDGET_KEY = 'financeLocalBudgets';
-      const QUICK_CHIPS_KEY = 'financeQuickChips';
-      const RECURRING_KEY = 'financeRecurringTemplates';
-      const FX_RATES_KEY = 'financeCustomFxRates';
-
-      const defaultQuickChips = [
-        { id: 'qc-1', type: 'expense', category: '餐飲', amount: 35, label: '早餐' },
-        { id: 'qc-2', type: 'expense', category: '餐飲', amount: 65, label: '午餐' },
-        { id: 'qc-3', type: 'expense', category: '交通', amount: 12, label: '車資' },
-        { id: 'qc-4', type: 'expense', category: '餐飲', amount: 38, label: '咖啡' }
-      ];
-
-      const baseRatesPerHKD = {
-        HKD: 1,
-        TWD: 4.15,
-        USD: 0.128,
-        CNY: 0.92,
-        JPY: 19.5,
-        EUR: 0.118,
-        GBP: 0.101,
-        KRW: 176,
-        SGD: 0.172
-      };
-
-      let quickChips = [];
-      let recurringTemplates = [];
-      let customFxRates = {};
-
+      let transactions = [], budgets = [], quickChips = [], recurringTemplates = [], customFxRates = {};
+      let isOwner = false, currency = 'HKD', browserStorageMode = false, showAllTransactions = false;
+      let repeatCandidate = null, repeatSnapshot = null;
       let pbToken = '', pbUserId = '', pbCollection = 'users';
-      let isChartOpen = false;
-      let chartTab = 'category';
-      let chartScope = 'month';
-      let trendRange = 6;
-      const palette = ['#10b981', '#06b6d4', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f43f5e', '#3b82f6', '#84cc16', '#64748b'];
+      let isChartOpen = false, chartTab = 'category', chartScope = 'month', trendRange = 6;
 
-      function showStatus(message, kind = 'info') {
-        const el = $('statusMessage');
-        el.textContent = message;
-        el.className = `mt-3 rounded-xl px-4 py-3 text-sm ${kind === 'error' ? 'bg-rose-50 text-rose-800' : kind === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`;
+      // 安全 DOM 建構器（杜絕 innerHTML XSS）
+      function el(tag, opts = {}, ...children) {
+        const node = document.createElement(tag);
+        if (typeof opts === 'string') {
+          node.className = opts;
+        } else if (opts && typeof opts === 'object') {
+          Object.entries(opts).forEach(([k, v]) => {
+            if (v == null || v === false) return;
+            if (k === 'className') node.className = v;
+            else if (k === 'text') node.textContent = v;
+            else if (k === 'dataset') Object.assign(node.dataset, v);
+            else if (k.startsWith('on') && typeof v === 'function') node.addEventListener(k.slice(2).toLowerCase(), v);
+            else if (k in node && k !== 'list' && k !== 'type') node[k] = v;
+            else node.setAttribute(k, String(v));
+          });
+        }
+        children.flat().forEach(c => {
+          if (c != null && c !== false) node.appendChild(typeof c === 'string' || typeof c === 'number' ? document.createTextNode(String(c)) : c);
+        });
+        return node;
       }
 
-      function hideStatus() {
-        $('statusMessage').classList.add('hidden');
-      }
+      const catIcon = c => CAT_ICONS[c] || (/存|儲/.test(c) ? '🐷' : /旅|飛/.test(c) ? '✈️' : /寵/.test(c) ? '🐾' : '✨');
+      const makeId = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const safeNum = (v, max = 999999999) => { const n = Number(v); return Number.isFinite(n) && n > 0 && n <= max ? n : 0; };
+      const clampStr = (v, max = 120) => String(v ?? '').trim().slice(0, max);
 
-      function formatMoney(value, overrideCurrency = currency) {
+      function formatMoney(val, curr = currency) {
         try {
           return new Intl.NumberFormat('zh-TW', {
-            style: 'currency',
-            currency: overrideCurrency,
-            maximumFractionDigits: overrideCurrency === 'JPY' || overrideCurrency === 'KRW' ? 0 : 2
-          }).format(Number(value) || 0);
+            style: 'currency', currency: curr,
+            maximumFractionDigits: curr === 'JPY' || curr === 'KRW' ? 0 : 2
+          }).format(Number(val) || 0);
         } catch {
-          return `${overrideCurrency} ${(Number(value) || 0).toLocaleString()}`;
+          return `${curr} ${(Number(val) || 0).toLocaleString()}`;
         }
       }
 
-      function makeId() {
-        return crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      function showStatus(msg, kind = 'info') {
+        const box = $('statusMessage');
+        box.textContent = msg;
+        box.className = `mt-3 rounded-xl px-4 py-3 text-sm font-medium ${kind === 'error' ? 'bg-rose-50 text-rose-800' : kind === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`;
+      }
+      const hideStatus = () => $('statusMessage').classList.add('hidden');
+
+      // 慶祝微動畫
+      function celebrate(emojis = ['🎉', '✨', '💰', '🌟']) {
+        for (let i = 0; i < 12; i++) {
+          const span = el('span', {
+            className: 'confetti-pop',
+            text: emojis[i % emojis.length]
+          });
+          span.style.left = `${15 + Math.random() * 70}vw`;
+          span.style.top = `${45 + Math.random() * 30}vh`;
+          span.style.animationDelay = `${Math.random() * 0.2}s`;
+          document.body.appendChild(span);
+          setTimeout(() => span.remove(), 1400);
+        }
       }
 
-      function addOptions(select, items) {
-        select.replaceChildren();
-        items.forEach(value => {
-          const option = document.createElement('option');
-          option.value = value;
-          option.textContent = value;
-          select.appendChild(option);
-        });
+      // 激勵系統：連續天數與等級計算
+      function updateMotivationBoard(monthBalance, monthBudgets) {
+        const dateSet = new Set(transactions.map(t => t.date).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)));
+        let streak = 0;
+        const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        if (!dateSet.has(fmt(cursor))) cursor.setDate(cursor.getDate() - 1);
+        while (dateSet.has(fmt(cursor)) && streak < 3650) {
+          streak++;
+          cursor.setDate(cursor.getDate() - 1);
+        }
+
+        $('streakCountText').textContent = `${streak} 天`;
+        $('streakBadge').textContent = streak >= 7 ? '🔥' : streak >= 3 ? '⚡' : '✨';
+
+        const count = transactions.length;
+        const tiers = [
+          { min: 0, max: 10, title: '🌱 Lv.1 記帳萌新' },
+          { min: 10, max: 30, title: '🌿 Lv.2 精明管家' },
+          { min: 30, max: 80, title: '💎 Lv.3 理財達人' },
+          { min: 80, max: 200, title: '🏆 Lv.4 儲蓄大師' },
+          { min: 200, max: 500, title: '👑 Lv.5 財富領航員' }
+        ];
+        const tier = [...tiers].reverse().find(t => count >= t.min) || tiers[0];
+        const pct = Math.min(100, Math.round(((count - tier.min) / Math.max(1, tier.max - tier.min)) * 100));
+        $('levelTitle').textContent = `${tier.title}（累計 ${count} 筆）`;
+        $('levelProgressText').textContent = count >= 200 ? '已達最高殿堂！' : `再記 ${tier.max - count} 筆升級`;
+        $('levelProgressBar').style.width = `${pct}%`;
+
+        const savingsItem = monthBudgets.find(b => b.isSavings);
+        let tip = '💡 隨手記下一筆，掌控每一分錢的去向！';
+        if (streak >= 7) tip = `🔥 太強了！已連續記帳 ${streak} 天，財務習慣正在發光！`;
+        else if (savingsItem && savingsItem.spentAmount > 0) tip = `🐷 本月已存入 ${formatMoney(savingsItem.spentAmount)}，離夢想又近一步！`;
+        else if (monthBalance > 0) tip = `🌈 本月目前結餘為正數 ${formatMoney(monthBalance)}，繼續保持！`;
+        $('dailyMotivationTip').textContent = tip;
       }
 
-      function categoriesFor(type) {
-        return type === 'income' ? incomeCategories : expenseCategories;
+      // 分類與預算輔助
+      function getAllExpenseCats() {
+        const set = new Set(EXPENSE_CATS);
+        budgets.forEach(b => { const c = clampStr(b.category, 40); if (c) set.add(c); });
+        transactions.forEach(t => { if (t.type === 'expense') { const c = clampStr(t.category, 40); if (c) set.add(c); } });
+        return [...set];
+      }
+      const categoriesFor = type => type === 'income' ? INCOME_CATS : getAllExpenseCats();
+      const isBudgetSavings = item => Boolean(item?.isSavings) || /存錢|儲蓄/.test(String(item?.category || ''));
+
+      function fillSelect(select, items, keepPrev = true) {
+        const prev = select.value;
+        select.replaceChildren(...items.map(v => el('option', { value: v, text: `${catIcon(v)} ${v}` })));
+        if (keepPrev && items.includes(prev)) select.value = prev;
       }
 
-      function updateTransactionCategories() {
-        const isIncome = $('transactionType').value === 'income';
-        const select = $('transactionCategory'), previous = select.value;
-        const items = categoriesFor(isIncome ? 'income' : 'expense');
-        addOptions(select, items);
-        if (items.includes(previous)) select.value = previous;
-        $('incomeAllocationWrap').classList.toggle('hidden', !isIncome);
+      function populateBudgetSelect(preferred = '') {
+        const select = $('budgetCategory');
+        const prev = preferred || select.value;
+        const cats = getAllExpenseCats();
+        select.replaceChildren(
+          ...cats.map(c => el('option', { value: c, text: `${catIcon(c)} ${c}` })),
+          el('option', { value: CUSTOM_OPT, text: '✏️ 自訂預算名稱…' })
+        );
+        if (prev === CUSTOM_OPT || cats.includes(prev)) select.value = prev;
+        syncCustomBudgetUI();
       }
 
-      function loadUserPreferences() {
+      function syncCustomBudgetUI() {
+        const isCustom = $('budgetCategory').value === CUSTOM_OPT;
+        $('budgetCustomNameWrap').classList.toggle('hidden', !isCustom);
+        $('toggleCustomBudgetBtn').textContent = isCustom ? '返回預設分類' : '+ 自訂名稱';
+      }
+
+      function refreshSelects() {
+        const isInc = $('transactionType').value === 'income';
+        fillSelect($('transactionCategory'), categoriesFor(isInc ? 'income' : 'expense'));
+        $('incomeAllocationWrap').classList.toggle('hidden', !isInc);
+        populateBudgetSelect();
+        fillSelect($('qcCategory'), categoriesFor($('qcType').value));
+        fillSelect($('recCategory'), categoriesFor($('recType').value));
+      }
+
+      // 偏好設定存取
+      const loadPrefs = () => {
+        try { quickChips = JSON.parse(localStorage.getItem(KEYS.chips)) || [...DEFAULT_CHIPS]; } catch { quickChips = [...DEFAULT_CHIPS]; }
+        try { recurringTemplates = JSON.parse(localStorage.getItem(KEYS.rec)) || []; } catch { recurringTemplates = []; }
+        try { customFxRates = JSON.parse(localStorage.getItem(KEYS.fx)) || {}; } catch { customFxRates = {}; }
+      };
+      const savePrefs = () => {
         try {
-          const savedChips = JSON.parse(localStorage.getItem(QUICK_CHIPS_KEY) || 'null');
-          quickChips = Array.isArray(savedChips) ? savedChips : [...defaultQuickChips];
-        } catch {
-          quickChips = [...defaultQuickChips];
-        }
-        try {
-          const savedRec = JSON.parse(localStorage.getItem(RECURRING_KEY) || '[]');
-          recurringTemplates = Array.isArray(savedRec) ? savedRec : [];
-        } catch {
-          recurringTemplates = [];
-        }
-        try {
-          customFxRates = JSON.parse(localStorage.getItem(FX_RATES_KEY) || '{}') || {};
-        } catch {
-          customFxRates = {};
-        }
-      }
-
-      function saveQuickChips() {
-        try { localStorage.setItem(QUICK_CHIPS_KEY, JSON.stringify(quickChips)); } catch {}
-      }
-
-      function saveRecurringTemplates() {
-        try { localStorage.setItem(RECURRING_KEY, JSON.stringify(recurringTemplates)); } catch {}
-      }
-
-      function saveCustomFxRates() {
-        try { localStorage.setItem(FX_RATES_KEY, JSON.stringify(customFxRates)); } catch {}
-      }
+          localStorage.setItem(KEYS.chips, JSON.stringify(quickChips));
+          localStorage.setItem(KEYS.rec, JSON.stringify(recurringTemplates));
+          localStorage.setItem(KEYS.fx, JSON.stringify(customFxRates));
+        } catch {}
+      };
 
       function renderQuickChips() {
         const wrap = $('quickChipsContainer');
-        wrap.replaceChildren();
         if (!quickChips.length) {
-          const empty = document.createElement('span');
-          empty.className = 'text-xs text-emerald-800/70';
-          empty.textContent = '尚無快捷標籤，點擊右上角「+ 自訂標籤」建立常用項目。';
-          wrap.appendChild(empty);
+          wrap.replaceChildren(el('span', { className: 'text-xs text-emerald-800/70', text: '尚無快捷標籤，點擊右上角「+ 自訂標籤」建立常用項目。' }));
           return;
         }
-        quickChips.forEach(chip => {
-          const group = document.createElement('div');
-          group.className = 'inline-flex items-center overflow-hidden rounded-full border border-emerald-300 bg-white shadow-sm';
-
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'px-3 py-1 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100';
-          const prefix = chip.type === 'income' ? '+' : '';
-          btn.textContent = `${chip.label || chip.category} ${prefix}${formatMoney(chip.amount)}`;
-          btn.title = `立即新增：${chip.category} ${formatMoney(chip.amount)}`;
-          btn.addEventListener('click', async () => {
-            const date = $('transactionDate').value || today;
-            btn.disabled = true;
-            try {
-              await createTransactionRecord({
-                type: chip.type,
-                date,
-                month: date.slice(0, 7),
-                amount: Number(chip.amount),
-                category: chip.category,
-                note: chip.label || '',
-                allocation: '',
-                currency
-              });
-              if (!showAllTransactions) $('monthFilter').value = date.slice(0, 7);
-              renderAll();
-              showStatus(`快捷入帳成功：${chip.category}（${chip.label}）${formatMoney(chip.amount)}`, 'success');
-            } catch (err) {
-              showStatus(pbErrorMessage(err), 'error');
-            } finally {
-              btn.disabled = false;
+        wrap.replaceChildren(...quickChips.map(chip => {
+          const btn = el('button', {
+            type: 'button',
+            className: 'px-3 py-1 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100',
+            text: `${catIcon(chip.category)} ${chip.label || chip.category} ${chip.type === 'income' ? '+' : ''}${formatMoney(chip.amount)}`,
+            onClick: async () => {
+              const date = $('transactionDate').value || today;
+              btn.disabled = true;
+              try {
+                await createTx({ type: chip.type, date, month: date.slice(0, 7), amount: safeNum(chip.amount), category: chip.category, note: chip.label || '', allocation: '', currency });
+                if (!showAllTransactions) $('monthFilter').value = date.slice(0, 7);
+                renderAll();
+                celebrate(['⚡', '✨', '💰']);
+                showStatus(`快捷入帳成功：${chip.category}（${chip.label}）${formatMoney(chip.amount)}`, 'success');
+              } catch (e) { showStatus(pbError(e), 'error'); }
+              finally { btn.disabled = false; }
             }
           });
-
-          const del = document.createElement('button');
-          del.type = 'button';
-          del.textContent = '×';
-          del.setAttribute('aria-label', `移除快捷標籤 ${chip.label}`);
-          del.className = 'border-l border-emerald-100 px-2 py-1 text-xs font-bold text-slate-400 hover:bg-rose-50 hover:text-rose-600';
-          del.addEventListener('click', () => {
-            quickChips = quickChips.filter(item => item.id !== chip.id);
-            saveQuickChips();
-            renderQuickChips();
+          const del = el('button', {
+            type: 'button', text: '×', 'aria-label': `移除 ${chip.label}`,
+            className: 'border-l border-emerald-100 px-2 py-1 text-xs font-bold text-slate-400 hover:bg-rose-50 hover:text-rose-600',
+            onClick: () => { quickChips = quickChips.filter(c => c.id !== chip.id); savePrefs(); renderQuickChips(); }
           });
-
-          group.append(btn, del);
-          wrap.appendChild(group);
-        });
+          return el('div', 'inline-flex items-center overflow-hidden rounded-full border border-emerald-300 bg-white shadow-sm', btn, del);
+        }));
       }
 
-      function getDefaultRate(fromCurr, toCurr) {
-        const pairKey = `${fromCurr}_${toCurr}`;
-        if (customFxRates[pairKey]) return customFxRates[pairKey];
-        const fromPerHkd = baseRatesPerHKD[fromCurr] || 1;
-        const toPerHkd = baseRatesPerHKD[toCurr] || 1;
-        const raw = toPerHkd / fromPerHkd;
+      // 外幣匯率換算
+      function getRate(from, to) {
+        const k = `${from}_${to}`;
+        if (customFxRates[k]) return customFxRates[k];
+        const raw = (BASE_RATES_HKD[to] || 1) / (BASE_RATES_HKD[from] || 1);
         return Number(raw.toFixed(raw < 0.1 ? 5 : 4));
       }
-
-      function updateFxRateUI(resetRate = false) {
+      function updateFxUI(reset = false) {
         const txCurr = $('txCurrency').value;
-        const wrap = $('fxRateWrap');
-        if (txCurr === currency) {
-          wrap.classList.add('hidden');
-          return;
-        }
-        wrap.classList.remove('hidden');
+        const hidden = txCurr === currency;
+        $('fxRateWrap').classList.toggle('hidden', hidden);
+        if (hidden) return;
         $('fxRateLabel').textContent = `匯率（1 ${txCurr} = ? ${currency}）`;
-        if (resetRate || !$('fxRateInput').value) {
-          $('fxRateInput').value = getDefaultRate(txCurr, currency);
-        }
+        if (reset || !$('fxRateInput').value) $('fxRateInput').value = getRate(txCurr, currency);
         updateFxPreview();
       }
-
       function updateFxPreview() {
-        const txCurr = $('txCurrency').value;
-        if (txCurr === currency) return;
-        const rawAmt = Number($('transactionAmount').value) || 0;
-        const rate = Number($('fxRateInput').value) || 0;
-        const converted = rawAmt * rate;
-        $('fxConvertedPreview').textContent = `折合主幣別：${formatMoney(converted, currency)}`;
+        if ($('txCurrency').value === currency) return;
+        const val = (Number($('transactionAmount').value) || 0) * (Number($('fxRateInput').value) || 0);
+        $('fxConvertedPreview').textContent = `折合主幣別：${formatMoney(val, currency)}`;
       }
 
-      function renderRecurringTemplates() {
+      // 固定收支範本
+      function renderRecurring() {
         const list = $('recurringList');
-        const applyAllBtn = $('applyAllRecurringBtn');
-        list.replaceChildren();
+        const applyBtn = $('applyAllRecurringBtn');
         const targetMonth = $('monthFilter').value || monthNow;
-
         if (!recurringTemplates.length) {
-          applyAllBtn.classList.add('hidden');
-          const empty = document.createElement('p');
-          empty.className = 'rounded-xl bg-slate-50 p-3 text-xs text-slate-500';
-          empty.textContent = '尚未設定固定項目。可點擊右上角「+ 新增範本」加入每月薪資、房租或訂閱費用。';
-          list.appendChild(empty);
+          applyBtn.classList.add('hidden');
+          list.replaceChildren(el('p', { className: 'rounded-xl bg-slate-50 p-3 text-xs text-slate-500', text: '尚未設定固定項目，可點擊右上角「+ 新增範本」建立每月薪資或房租。' }));
           return;
         }
-
-        applyAllBtn.classList.remove('hidden');
-        applyAllBtn.textContent = `⚡ 一鍵匯入 ${targetMonth} 全部固定項目（${recurringTemplates.length} 筆）`;
-
-        recurringTemplates.forEach(tpl => {
-          const isIncome = tpl.type === 'income';
-          const alreadyExists = transactions.some(tx =>
-            (tx.month || String(tx.date || '').slice(0, 7)) === targetMonth &&
-            tx.type === tpl.type &&
-            tx.category === tpl.category &&
-            Math.round(Number(tx.amount) * 100) === Math.round(Number(tpl.amount) * 100) &&
-            String(tx.note || '').includes(tpl.note)
-          );
-
-          const row = document.createElement('div');
-          row.className = 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/80 p-3';
-
-          const info = document.createElement('div');
-          info.className = 'min-w-0 flex-1';
-          const top = document.createElement('div');
-          top.className = 'flex flex-wrap items-center gap-1.5';
-
-          const badge = document.createElement('span');
-          badge.className = `rounded px-1.5 py-0.5 text-[11px] font-bold ${isIncome ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
-          badge.textContent = tpl.category;
-
-          const title = document.createElement('span');
-          title.className = 'text-xs font-bold text-slate-800';
-          title.textContent = tpl.note;
-
-          const dayTag = document.createElement('span');
-          dayTag.className = 'text-[11px] text-slate-500';
-          dayTag.textContent = `每月 ${tpl.day} 日`;
-
-          top.append(badge, title, dayTag);
-
-          const amt = document.createElement('p');
-          amt.className = `mt-0.5 text-xs font-extrabold ${isIncome ? 'text-emerald-700' : 'text-rose-700'}`;
-          amt.textContent = `${isIncome ? '+' : '-'}${formatMoney(tpl.amount)}${alreadyExists ? '（本月已匯入）' : ''}`;
-
-          info.append(top, amt);
-
-          const actions = document.createElement('div');
-          actions.className = 'flex items-center gap-1.5';
-
-          const importOneBtn = document.createElement('button');
-          importOneBtn.type = 'button';
-          importOneBtn.textContent = alreadyExists ? '再記一筆' : '入帳';
-          importOneBtn.className = 'rounded-md bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-800';
-          importOneBtn.addEventListener('click', async () => {
-            importOneBtn.disabled = true;
-            try {
-              await applySingleRecurringTemplate(tpl, targetMonth);
-              renderAll();
-              showStatus(`已匯入固定項目：${tpl.note} ${formatMoney(tpl.amount)}`, 'success');
-            } catch (err) {
-              showStatus(pbErrorMessage(err), 'error');
-            } finally {
-              importOneBtn.disabled = false;
+        applyBtn.classList.remove('hidden');
+        applyBtn.textContent = `⚡ 一鍵匯入 ${targetMonth} 全部固定項目（${recurringTemplates.length} 筆）`;
+        list.replaceChildren(...recurringTemplates.map(tpl => {
+          const isInc = tpl.type === 'income';
+          const exists = transactions.some(tx => (tx.month || String(tx.date || '').slice(0, 7)) === targetMonth && tx.type === tpl.type && tx.category === tpl.category && Math.round(Number(tx.amount) * 100) === Math.round(Number(tpl.amount) * 100) && String(tx.note || '').includes(tpl.note));
+          const importBtn = el('button', {
+            type: 'button', text: exists ? '再記一筆' : '入帳',
+            className: 'rounded-md bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-800',
+            onClick: async () => {
+              importBtn.disabled = true;
+              try {
+                await applyRecurringOne(tpl, targetMonth);
+                renderAll();
+                celebrate(['📅', '✨', '💰']);
+                showStatus(`已匯入固定項目：${tpl.note} ${formatMoney(tpl.amount)}`, 'success');
+              } catch (e) { showStatus(pbError(e), 'error'); }
+              finally { importBtn.disabled = false; }
             }
           });
-
-          const delBtn = document.createElement('button');
-          delBtn.type = 'button';
-          delBtn.textContent = '刪除';
-          delBtn.className = 'rounded-md bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100';
-          delBtn.addEventListener('click', () => {
-            recurringTemplates = recurringTemplates.filter(item => item.id !== tpl.id);
-            saveRecurringTemplates();
-            renderRecurringTemplates();
+          const delBtn = el('button', {
+            type: 'button', text: '刪除',
+            className: 'rounded-md bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100',
+            onClick: () => { recurringTemplates = recurringTemplates.filter(i => i.id !== tpl.id); savePrefs(); renderRecurring(); }
           });
-
-          actions.append(importOneBtn, delBtn);
-          row.append(info, actions);
-          list.appendChild(row);
-        });
+          return el('div', 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/80 p-3',
+            el('div', 'min-w-0 flex-1',
+              el('div', 'flex flex-wrap items-center gap-1.5',
+                el('span', { className: `rounded px-1.5 py-0.5 text-[11px] font-bold ${isInc ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`, text: `${catIcon(tpl.category)} ${tpl.category}` }),
+                el('span', { className: 'text-xs font-bold text-slate-800', text: tpl.note }),
+                el('span', { className: 'text-[11px] text-slate-500', text: `每月 ${tpl.day} 日` })
+              ),
+              el('p', { className: `mt-0.5 text-xs font-extrabold ${isInc ? 'text-emerald-700' : 'text-rose-700'}`, text: `${isInc ? '+' : '-'}${formatMoney(tpl.amount)}${exists ? '（本月已匯入）' : ''}` })
+            ),
+            el('div', 'flex items-center gap-1.5', importBtn, delBtn)
+          );
+        }));
       }
 
-      async function applySingleRecurringTemplate(tpl, targetMonth) {
+      async function applyRecurringOne(tpl, targetMonth) {
         const [y, m] = targetMonth.split('-').map(Number);
-        const maxDay = new Date(y, m, 0).getDate();
-        const clampedDay = Math.min(Math.max(1, Number(tpl.day) || 1), maxDay);
-        const dateStr = `${targetMonth}-${String(clampedDay).padStart(2, '0')}`;
-        await createTransactionRecord({
-          type: tpl.type,
-          date: dateStr,
-          month: targetMonth,
-          amount: Number(tpl.amount),
-          category: tpl.category,
-          note: `${tpl.note}（固定項目）`,
-          allocation: '',
-          currency
+        const day = Math.min(Math.max(1, Number(tpl.day) || 1), new Date(y, m, 0).getDate());
+        await createTx({
+          type: tpl.type, date: `${targetMonth}-${String(day).padStart(2, '0')}`, month: targetMonth,
+          amount: safeNum(tpl.amount), category: tpl.category, note: `${tpl.note}（固定項目）`, allocation: '', currency
         });
       }
 
-      function readTransactionForm() {
-        return {
-          type: $('transactionType').value,
-          date: $('transactionDate').value,
-          amount: $('transactionAmount').value,
-          category: $('transactionCategory').value,
-          note: $('transactionNote').value,
-          allocation: $('incomeAllocation').value
-        };
-      }
-
-      function fillTransactionForm(values) {
-        $('transactionType').value = values.type;
-        updateTransactionCategories();
-        if (categoriesFor(values.type).includes(values.category)) $('transactionCategory').value = values.category;
-        $('transactionDate').value = values.date;
-        $('transactionAmount').value = values.amount;
-        $('transactionNote').value = values.note;
-        $('incomeAllocation').value = values.allocation;
-      }
-
-      function renderRepeatSuggestion() {
-        const box = $('repeatSuggestion'), date = $('transactionDate').value, amount = Number($('transactionAmount').value), type = $('transactionType').value;
-        if (!date || !Number.isFinite(amount) || amount <= 0) {
-          box.classList.add('hidden');
-          $('repeatApply').checked = false;
-          repeatCandidate = null;
-          repeatFormSnapshot = null;
-          return;
-        }
-        const end = Date.parse(`${date}T00:00:00Z`), start = end - 6 * 86400000;
-        const matches = transactions
-          .filter(item => item.type === type && Math.round(Number(item.amount) * 100) === Math.round(amount * 100) && item.date && Date.parse(`${item.date}T00:00:00Z`) >= start && Date.parse(`${item.date}T00:00:00Z`) <= end)
-          .sort((a, b) => `${b.date || ''}${b.createdAt || ''}`.localeCompare(`${a.date || ''}${a.createdAt || ''}`));
-        if (matches.length < 3) {
-          box.classList.add('hidden');
-          $('repeatApply').checked = false;
-          repeatCandidate = null;
-          repeatFormSnapshot = null;
-          return;
-        }
-        const next = matches[0], nextKey = next.id || `${next.date}|${next.amount}|${next.category}|${next.note}`;
-        const previousKey = repeatCandidate && (repeatCandidate.id || `${repeatCandidate.date}|${repeatCandidate.amount}|${repeatCandidate.category}|${repeatCandidate.note}`);
-        if ($('repeatApply').checked && previousKey && previousKey !== nextKey) {
-          if (repeatFormSnapshot) fillTransactionForm(repeatFormSnapshot);
-          $('repeatApply').checked = false;
-          repeatFormSnapshot = null;
-        }
-        repeatCandidate = next;
-        $('repeatSuggestionText').textContent = `最近 7 天已有 ${matches.length} 筆${type === 'income' ? '收入' : '支出'}金額為 ${formatMoney(amount)} 的紀錄。`;
-        box.classList.remove('hidden');
-      }
+      // 跨月預算與結餘計算
+      const nextMonthKey = m => {
+        const [y, mo] = m.split('-').map(Number);
+        const d = new Date(Date.UTC(y, mo, 1));
+        return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+      };
 
       function latestBudgetsForMonth(month) {
-        const latest = new Map();
-        budgets.filter(item => item.month && item.month <= month).forEach(item => {
-          const key = String(item.category || '其他');
-          const old = latest.get(key);
-          if (!old || String(item.month) > String(old.month) || (String(item.month) === String(old.month) && String(item.createdAt || '') > String(old.createdAt || ''))) latest.set(key, item);
+        const map = new Map();
+        budgets.filter(b => b.month && b.month <= month).forEach(b => {
+          const k = String(b.category || '其他');
+          const old = map.get(k);
+          if (!old || b.month > old.month || (b.month === old.month && String(b.createdAt || '') > String(old.createdAt || ''))) map.set(k, b);
         });
-        return [...latest.values()];
+        return [...map.values()];
       }
 
-      function nextMonthKey(month) {
-        const [year, monthNumber] = month.split('-').map(Number);
-        const next = new Date(Date.UTC(year, monthNumber, 1));
-        return `${next.getUTCFullYear()}-${String(next.getUTCMonth() + 1).padStart(2, '0')}`;
-      }
-
-      function budgetsWithCarryoverForMonth(targetMonth) {
-        const budgetMonths = budgets.map(item => item.month).filter(month => /^\d{4}-\d{2}$/.test(month) && month <= targetMonth);
-        if (!budgetMonths.length) return [];
-        let month = budgetMonths.sort()[0];
-        let carried = new Map();
-        let targetBudgets = [];
-        let guard = 0;
-        while (month <= targetMonth && guard++ < 1200) {
-          const activeBudgets = latestBudgetsForMonth(month);
-          const spending = new Map();
-          transactions.filter(tx => tx.type === 'expense' && (tx.month || String(tx.date || '').slice(0, 7)) === month).forEach(tx => {
-            const category = String(tx.category || '其他');
-            spending.set(category, (spending.get(category) || 0) + (Number(tx.amount) || 0));
+      function budgetsWithCarryover(targetMonth) {
+        const months = budgets.map(b => b.month).filter(m => /^\d{4}-\d{2}$/.test(m) && m <= targetMonth);
+        if (!months.length) return [];
+        let m = months.sort()[0], carried = new Map(), res = [], guard = 0;
+        while (m <= targetMonth && guard++ < 1200) {
+          const active = latestBudgetsForMonth(m);
+          const spentMap = new Map();
+          transactions.filter(t => t.type === 'expense' && (t.month || String(t.date || '').slice(0, 7)) === m).forEach(t => {
+            const c = String(t.category || '其他');
+            spentMap.set(c, (spentMap.get(c) || 0) + (Number(t.amount) || 0));
           });
           const nextCarried = new Map();
-          const current = activeBudgets.map(item => {
-            const category = String(item.category || '其他');
-            const isSavings = category === '存錢';
-            const baseAmount = Number(item.amount) || 0;
-            const carryOver = carried.get(category) || 0;
-            const spentAmount = spending.get(category) || 0;
-
-            if (isSavings) {
-              const availableAmount = carryOver < 0 ? baseAmount + Math.abs(carryOver) : baseAmount;
-              nextCarried.set(category, carryOver + spentAmount - baseAmount);
-              return { ...item, isSavings: true, baseAmount, carryOver, availableAmount, spentAmount };
+          const cur = active.map(item => {
+            const cat = String(item.category || '其他');
+            const sav = isBudgetSavings(item);
+            const base = Number(item.amount) || 0;
+            const carry = carried.get(cat) || 0;
+            const spent = spentMap.get(cat) || 0;
+            if (sav) {
+              const avail = carry < 0 ? base + Math.abs(carry) : base;
+              nextCarried.set(cat, carry + spent - base);
+              return { ...item, isSavings: true, baseAmount: base, carryOver: carry, availableAmount: avail, spentAmount: spent };
             }
-
-            const availableAmount = baseAmount + carryOver;
-            nextCarried.set(category, availableAmount - spentAmount);
-            return { ...item, isSavings: false, baseAmount, carryOver, availableAmount, spentAmount };
+            const avail = base + carry;
+            nextCarried.set(cat, avail - spent);
+            return { ...item, isSavings: false, baseAmount: base, carryOver: carry, availableAmount: avail, spentAmount: spent };
           });
-          if (month === targetMonth) targetBudgets = current;
+          if (m === targetMonth) res = cur;
           carried = nextCarried;
-          month = nextMonthKey(month);
+          m = nextMonthKey(m);
         }
-        return targetBudgets;
+        return res;
       }
 
-      function accumulatedMoneyBeforeMonth(targetMonth) {
-        const txMonths = transactions
-          .map(tx => tx.month || String(tx.date || '').slice(0, 7))
-          .filter(month => /^\d{4}-\d{2}$/.test(month) && month < targetMonth);
-        if (!txMonths.length) {
-          return { total: 0, startMonth: null, endMonth: null };
+      function accumulatedBefore(targetMonth) {
+        const months = transactions.map(t => t.month || String(t.date || '').slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m) && m < targetMonth);
+        if (!months.length) return 0;
+        let m = months.sort()[0], acc = 0, guard = 0;
+        while (m < targetMonth && guard++ < 1200) {
+          const list = transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === m);
+          const inc = list.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+          const exp = list.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+          acc += inc - exp;
+          m = nextMonthKey(m);
         }
-        const sortedMonths = txMonths.sort();
-        const startMonth = sortedMonths[0];
-        let month = startMonth;
-        let accumulated = 0;
-        let lastProcessedMonth = null;
-        let guard = 0;
-
-        while (month < targetMonth && guard++ < 1200) {
-          const monthTxs = transactions.filter(tx => (tx.month || String(tx.date || '').slice(0, 7)) === month);
-          const mIncome = monthTxs.filter(tx => tx.type === 'income').reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
-          const mExpense = monthTxs.filter(tx => tx.type === 'expense').reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
-          accumulated = accumulated + (mIncome - mExpense);
-          lastProcessedMonth = month;
-          month = nextMonthKey(month);
-        }
-
-        return { total: accumulated, startMonth, endMonth: lastProcessedMonth };
+        return acc;
       }
 
-      function pbErrorMessage(error) {
-        if (!error) return '操作失敗，請稍後再試。';
-        const fieldErrors = error.data?.data && typeof error.data.data === 'object'
-          ? Object.entries(error.data.data).map(([k, v]) => `${k}: ${v?.message || v}`).join('；')
-          : '';
-        const detail = fieldErrors || error.data?.message || '';
-        if (error.status === 400) {
-          return detail ? `請求錯誤（400）：${detail}` : '請求資料或帳戶密碼格式不正確，請檢查後重試。';
-        }
-        if (error.status === 401 || error.status === 403) return '登入憑證已過期或權限不足，請重新登入 PocketBase。';
-        if (error.status === 404) return '找不到 PocketBase 資料集合（transactions / budgets），請確認後端設定。';
-        if (error.name === 'TypeError') return '無法連線至 PocketBase 伺服器，請檢查網路或伺服器狀態。';
-        return detail || '伺服器發生錯誤，請稍後再試。';
+      // PocketBase 網路層（含逾時保護與安全錯誤訊息）
+      function pbError(err) {
+        if (!err) return '操作失敗，請稍後再試。';
+        if (err.name === 'AbortError') return '連線逾時，請檢查網路或 PocketBase 伺服器狀態。';
+        if (err.status === 400) return '請求資料或帳戶密碼格式不正確，請檢查後重試。';
+        if (err.status === 401 || err.status === 403) return '登入憑證已過期或權限不足，請重新登入。';
+        if (err.status === 404) return '找不到資料集合（transactions / budgets）。';
+        if (err.name === 'TypeError') return '無法連線至 PocketBase 伺服器。';
+        return '伺服器發生錯誤，請稍後再試。';
       }
 
       async function pbRequest(path, options = {}) {
-        const headers = { ...(options.headers || {}) };
-        if (pbToken) headers.Authorization = `Bearer ${pbToken}`;
-        const response = await fetch(`${PB_URL}${path}`, { ...options, headers });
-        const text = await response.text();
-        let data = null;
-        if (text) {
-          try { data = JSON.parse(text); } catch { data = { message: text }; }
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 15000);
+        try {
+          const headers = { ...(options.headers || {}) };
+          if (pbToken) headers.Authorization = `Bearer ${pbToken}`;
+          const res = await fetch(`${PB_URL}${path}`, { ...options, headers, signal: ctrl.signal });
+          const text = await res.text();
+          let data = null;
+          if (text) { try { data = JSON.parse(text); } catch { data = { message: text }; } }
+          if (!res.ok) { const e = new Error(data?.message || `HTTP ${res.status}`); e.status = res.status; throw e; }
+          return data;
+        } finally {
+          clearTimeout(timer);
         }
-        if (!response.ok) {
-          const err = new Error(data?.message || `HTTP ${response.status}`);
-          err.status = response.status;
-          err.data = data;
-          throw err;
-        }
-        return data;
       }
 
       async function pbListAll(collection) {
-        const records = [];
-        let page = 1;
-        while (page <= 50) {
-          const query = new URLSearchParams({ page: String(page), perPage: '200' });
-          const data = await pbRequest(`/api/collections/${encodeURIComponent(collection)}/records?${query.toString()}`);
-          const items = Array.isArray(data?.items) ? data.items : [];
-          items.forEach(item => {
-            if (pbUserId) {
-              if (typeof item.user === 'string' && item.user && item.user !== pbUserId) return;
-              if (typeof item.owner === 'string' && item.owner && item.owner !== pbUserId) return;
-            }
-            records.push({
-              ...item,
-              month: item.month || String(item.date || '').slice(0, 7),
-              createdAt: item.createdAt || item.created || ''
-            });
+        const out = [];
+        for (let page = 1; page <= 50; page++) {
+          const data = await pbRequest(`/api/collections/${encodeURIComponent(collection)}/records?page=${page}&perPage=200`);
+          (data?.items || []).forEach(item => {
+            if (pbUserId && ((item.user && item.user !== pbUserId) || (item.owner && item.owner !== pbUserId))) return;
+            out.push({ ...item, month: item.month || String(item.date || '').slice(0, 7), createdAt: item.createdAt || item.created || '' });
           });
           if (!data?.totalPages || page >= data.totalPages) break;
-          page += 1;
         }
-        return records;
+        return out;
       }
 
-      function saveLocalData() {
+      function saveLocal() {
         try {
-          localStorage.setItem(LOCAL_TX_KEY, JSON.stringify(transactions));
-          localStorage.setItem(LOCAL_BUDGET_KEY, JSON.stringify(budgets));
-        } catch (err) {
-          console.warn('無法寫入瀏覽器本地儲存', err);
-        }
+          localStorage.setItem(KEYS.tx, JSON.stringify(transactions));
+          localStorage.setItem(KEYS.budget, JSON.stringify(budgets));
+        } catch {}
       }
 
-      function loadLocalData() {
+      function loadLocal() {
         browserStorageMode = true;
         isOwner = true;
-        try {
-          transactions = JSON.parse(localStorage.getItem(LOCAL_TX_KEY) || '[]');
-          budgets = JSON.parse(localStorage.getItem(LOCAL_BUDGET_KEY) || '[]');
-        } catch {
-          transactions = [];
-          budgets = [];
-        }
+        try { transactions = JSON.parse(localStorage.getItem(KEYS.tx) || '[]'); } catch { transactions = []; }
+        try { budgets = JSON.parse(localStorage.getItem(KEYS.budget) || '[]'); } catch { budgets = []; }
         renderAll();
       }
 
-      function setAuthUI(authenticated) {
-        $('pbLoginForm').classList.toggle('hidden', authenticated);
-        $('pbAccountPanel').classList.toggle('hidden', !authenticated);
-        $('pbAccountPanel').classList.toggle('flex', authenticated);
-        if (authenticated) $('retryLoadButton').classList.add('hidden');
-      }
-
       async function loadAccountData() {
-        if (!pbToken) {
-          loadLocalData();
-          return;
-        }
+        if (!pbToken) return loadLocal();
         $('retryLoadButton').classList.add('hidden');
         try {
-          const [txList, budgetList] = await Promise.all([
-            pbListAll('transactions'),
-            pbListAll('budgets')
-          ]);
-          transactions = txList;
-          budgets = budgetList;
-          browserStorageMode = false;
-          isOwner = true;
+          const [txList, bList] = await Promise.all([pbListAll('transactions'), pbListAll('budgets')]);
+          transactions = txList; budgets = bList; browserStorageMode = false; isOwner = true;
           hideStatus();
           renderAll();
           renderRepeatSuggestion();
-        } catch (error) {
-          console.error('載入 PocketBase 資料失敗', error);
-          showStatus(pbErrorMessage(error), 'error');
+        } catch (e) {
+          showStatus(pbError(e), 'error');
           $('retryLoadButton').classList.remove('hidden');
         }
       }
 
-      function makeDeleteButton(label, handler) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = '刪除';
-        button.setAttribute('aria-label', `刪除${label}`);
-        button.title = `刪除${label}`;
-        button.className = 'ml-2 shrink-0 rounded-md bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100 focus:outline-none focus:ring-2 focus:ring-rose-300';
-        button.addEventListener('click', handler);
-        return button;
-      }
-
-      function makeEditButton(item, row) {
-        const button = document.createElement('button');
-        button.type = 'button';
-        button.textContent = '編輯';
-        button.className = 'mt-1 rounded-md bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-800 hover:bg-cyan-100 focus:outline-none focus:ring-2 focus:ring-cyan-300';
-        button.setAttribute('aria-label', `編輯 ${item.date || ''} ${item.category || ''} 紀錄`);
-        button.addEventListener('click', () => {
-          const next = row.nextElementSibling;
-          if (next?.dataset.txEditor === 'true') { next.remove(); return; }
-
-          const editor = document.createElement('form');
-          editor.dataset.txEditor = 'true';
-          editor.className = 'my-2 space-y-3 rounded-2xl border border-cyan-200 bg-cyan-50/80 p-3.5';
-
-          const grid1 = document.createElement('div');
-          grid1.className = 'grid gap-2.5 sm:grid-cols-4';
-
-          const typeSelect = document.createElement('select');
-          typeSelect.className = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold';
-          typeSelect.innerHTML = '<option value="expense">支出</option><option value="income">收入</option>';
-          typeSelect.value = item.type || 'expense';
-
-          const dateInput = document.createElement('input');
-          dateInput.type = 'date';
-          dateInput.required = true;
-          dateInput.value = item.date || '';
-          dateInput.className = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs';
-
-          const amountInput = document.createElement('input');
-          amountInput.type = 'number';
-          amountInput.min = '0.01';
-          amountInput.step = '0.01';
-          amountInput.required = true;
-          amountInput.value = String(item.amount || '');
-          amountInput.className = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold';
-
-          const catSelect = document.createElement('select');
-          catSelect.className = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs';
-          addOptions(catSelect, categoriesFor(typeSelect.value));
-          if (categoriesFor(typeSelect.value).includes(item.category)) catSelect.value = item.category;
-
-          grid1.append(typeSelect, dateInput, amountInput, catSelect);
-
-          const grid2 = document.createElement('div');
-          grid2.className = 'grid gap-2.5 sm:grid-cols-2';
-
-          const noteInput = document.createElement('input');
-          noteInput.type = 'text';
-          noteInput.maxLength = 120;
-          noteInput.placeholder = '備註（選填）';
-          noteInput.value = item.note || '';
-          noteInput.className = 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs';
-
-          const allocInput = document.createElement('input');
-          allocInput.type = 'text';
-          allocInput.maxLength = 180;
-          allocInput.placeholder = '收入用途分配（選填）';
-          allocInput.value = item.allocation || '';
-          allocInput.className = `rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs ${typeSelect.value === 'income' ? '' : 'hidden'}`;
-
-          typeSelect.addEventListener('change', () => {
-            const list = categoriesFor(typeSelect.value);
-            addOptions(catSelect, list);
-            allocInput.classList.toggle('hidden', typeSelect.value !== 'income');
-          });
-
-          grid2.append(noteInput, allocInput);
-
-          const btnBar = document.createElement('div');
-          btnBar.className = 'flex items-center justify-end gap-2';
-
-          const cancel = document.createElement('button');
-          cancel.type = 'button';
-          cancel.textContent = '取消';
-          cancel.className = 'rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold hover:bg-slate-50';
-          cancel.addEventListener('click', () => editor.remove());
-
-          const save = document.createElement('button');
-          save.type = 'submit';
-          save.textContent = '儲存修改';
-          save.className = 'rounded-lg bg-cyan-700 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-cyan-800 disabled:opacity-60';
-
-          btnBar.append(cancel, save);
-          editor.append(grid1, grid2, btnBar);
-
-          editor.addEventListener('submit', async event => {
-            event.preventDefault();
-            const newType = typeSelect.value;
-            const newDate = dateInput.value;
-            const newAmount = Number(amountInput.value);
-            const newCategory = catSelect.value;
-            const newNote = noteInput.value.trim();
-            const newAllocation = newType === 'income' ? allocInput.value.trim() : '';
-
-            if (!newDate || !Number.isFinite(newAmount) || newAmount <= 0) {
-              showStatus('請輸入有效的日期與大於 0 的金額。', 'error');
-              return;
-            }
-            const newMonth = newDate.slice(0, 7);
-            const patchPayload = {
-              type: newType,
-              date: newDate,
-              month: newMonth,
-              amount: newAmount,
-              category: newCategory,
-              note: newNote,
-              allocation: newAllocation
-            };
-
-            if (browserStorageMode) {
-              transactions = transactions.map(tx => tx.id === item.id ? { ...tx, ...patchPayload } : tx);
-              saveLocalData();
-              if (!showAllTransactions) $('monthFilter').value = newMonth;
-              renderAll();
-              renderRepeatSuggestion();
-              showStatus(`已更新收支紀錄：${newCategory} ${formatMoney(newAmount)}`, 'success');
-              return;
-            }
-
-            if (!item.id || !pbToken) {
-              showStatus('找不到交易資料或登入已失效，請重新登入後再試。', 'error');
-              return;
-            }
-            save.disabled = true; cancel.disabled = true; save.textContent = '儲存中…';
-            try {
-              const updated = await pbRequest(`/api/collections/transactions/records/${encodeURIComponent(item.id)}`, {
-                method: 'PATCH',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(patchPayload)
-              });
-              const freshItem = { ...updated, month: updated.month || newMonth, createdAt: updated.createdAt || updated.created || '' };
-              transactions = transactions.map(tx => tx.id === item.id ? freshItem : tx);
-              if (!showAllTransactions) $('monthFilter').value = newMonth;
-              renderAll();
-              renderRepeatSuggestion();
-              showStatus(`已保存修改至 PocketBase：${newCategory} ${formatMoney(newAmount)}`, 'success');
-            } catch (error) {
-              console.error('更新收支失敗', error);
-              showStatus(pbErrorMessage(error), 'error');
-              save.disabled = false; cancel.disabled = false; save.textContent = '儲存修改';
-            }
-          });
-
-          row.after(editor);
-          amountInput.focus();
-        });
-        return button;
-      }
-
-      async function deleteBudget(item) {
-        if (browserStorageMode) {
-          budgets = budgets.filter(b => b.id !== item.id);
-          saveLocalData();
-          renderAll();
-          showStatus(`已刪除「${item.category}」預算。`, 'success');
-          return;
-        }
-        if (!item.id || !pbToken) return;
-        try {
-          await pbRequest(`/api/collections/budgets/records/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
-          budgets = budgets.filter(b => b.id !== item.id);
-          renderAll();
-          showStatus(`已刪除「${item.category}」預算。`, 'success');
-        } catch (error) {
-          console.error('刪除預算失敗', error);
-          showStatus(pbErrorMessage(error), 'error');
-        }
-      }
-
-      async function deleteTransaction(item) {
-        if (browserStorageMode) {
-          transactions = transactions.filter(tx => tx.id !== item.id);
-          saveLocalData();
-          renderAll();
-          renderRepeatSuggestion();
-          showStatus('已刪除該筆收支紀錄。', 'success');
-          return;
-        }
-        if (!item.id || !pbToken) return;
-        try {
-          await pbRequest(`/api/collections/transactions/records/${encodeURIComponent(item.id)}`, { method: 'DELETE' });
-          transactions = transactions.filter(tx => tx.id !== item.id);
-          renderAll();
-          renderRepeatSuggestion();
-          showStatus('已刪除該筆收支紀錄。', 'success');
-        } catch (error) {
-          console.error('刪除紀錄失敗', error);
-          showStatus(pbErrorMessage(error), 'error');
-        }
+      // 圖表渲染
+      function renderCharts() {
+        if (!isChartOpen) return;
+        $('categoryChartPanel').classList.toggle('hidden', chartTab !== 'category');
+        $('trendChartPanel').classList.toggle('hidden', chartTab === 'category');
+        if (chartTab === 'category') renderCategoryChart();
+        else renderTrendChart();
       }
 
       function renderCategoryChart() {
         const month = $('monthFilter').value || monthNow;
         const year = month.slice(0, 4);
-        const filteredExpenses = transactions.filter(item => {
-          if (item.type !== 'expense') return false;
-          const itemMonth = item.month || String(item.date || '').slice(0, 7);
-          return chartScope === 'month' ? itemMonth === month : itemMonth.startsWith(`${year}-`);
-        });
-
-        $('chartScopeLabel').textContent = chartScope === 'month'
-          ? `顯示 ${month} 各分類開支佔比與總額`
-          : `顯示 ${year} 全年各分類開支佔比與總額`;
+        const list = transactions.filter(t => t.type === 'expense' && (chartScope === 'month' ? (t.month || String(t.date || '').slice(0, 7)) === month : String(t.date || '').startsWith(`${year}-`)));
+        $('chartScopeLabel').textContent = chartScope === 'month' ? `顯示 ${month} 各分類開支佔比` : `顯示 ${year} 全年各分類開支佔比`;
         $('chartPeriodText').textContent = chartScope === 'month' ? `${month} 總開支` : `${year} 全年總開支`;
 
-        const totalsByCategory = new Map();
-        let totalExpense = 0;
-        filteredExpenses.forEach(item => {
-          const cat = String(item.category || '其他');
-          const amt = Number(item.amount) || 0;
-          totalsByCategory.set(cat, (totalsByCategory.get(cat) || 0) + amt);
-          totalExpense += amt;
-        });
+        const map = new Map();
+        let total = 0;
+        list.forEach(t => { const c = String(t.category || '其他'), a = Number(t.amount) || 0; map.set(c, (map.get(c) || 0) + a); total += a; });
+        $('chartTotalExpense').textContent = formatMoney(total);
 
-        $('chartTotalExpense').textContent = formatMoney(totalExpense);
+        const sorted = [...map.entries()].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount);
+        const svg = $('pieSvg'), bars = $('chartBars'), ns = 'http://www.w3.org/2000/svg';
+        svg.replaceChildren(); bars.replaceChildren();
+        const circ = 2 * Math.PI * 84;
 
-        const sorted = [...totalsByCategory.entries()]
-          .map(([category, amount]) => ({ category, amount }))
-          .sort((a, b) => b.amount - a.amount);
-
-        const svg = $('pieSvg');
-        const bars = $('chartBars');
-        svg.replaceChildren();
-        bars.replaceChildren();
-
-        const svgNS = 'http://www.w3.org/2000/svg';
-        const cx = 120, cy = 120, radius = 84;
-        const circumference = 2 * Math.PI * radius;
-
-        if (totalExpense <= 0 || !sorted.length) {
-          const bgCircle = document.createElementNS(svgNS, 'circle');
-          bgCircle.setAttribute('cx', String(cx));
-          bgCircle.setAttribute('cy', String(cy));
-          bgCircle.setAttribute('r', String(radius));
-          bgCircle.setAttribute('fill', 'none');
-          bgCircle.setAttribute('stroke', '#e2e8f0');
-          bgCircle.setAttribute('stroke-width', '34');
-          svg.appendChild(bgCircle);
-
-          const empty = document.createElement('p');
-          empty.className = 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500';
-          empty.textContent = '此期間尚無支出紀錄可統計。';
-          bars.appendChild(empty);
+        if (total <= 0 || !sorted.length) {
+          const bg = document.createElementNS(ns, 'circle');
+          Object.entries({ cx: 120, cy: 120, r: 84, fill: 'none', stroke: '#e2e8f0', 'stroke-width': 34 }).forEach(([k, v]) => bg.setAttribute(k, v));
+          svg.appendChild(bg);
+          bars.appendChild(el('p', { className: 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: '此期間尚無支出紀錄可統計。' }));
           return;
         }
 
         let offset = 0;
-        sorted.forEach((entry, index) => {
-          const color = palette[index % palette.length];
-          const ratio = entry.amount / totalExpense;
-          const dashLength = ratio * circumference;
-
-          const slice = document.createElementNS(svgNS, 'circle');
-          slice.setAttribute('cx', String(cx));
-          slice.setAttribute('cy', String(cy));
-          slice.setAttribute('r', String(radius));
-          slice.setAttribute('fill', 'none');
-          slice.setAttribute('stroke', color);
-          slice.setAttribute('stroke-width', '34');
-          slice.setAttribute('stroke-dasharray', `${dashLength} ${circumference}`);
-          slice.setAttribute('stroke-dashoffset', String(-offset));
-          const title = document.createElementNS(svgNS, 'title');
-          title.textContent = `${entry.category}: ${formatMoney(entry.amount)} (${(ratio * 100).toFixed(1)}%)`;
+        sorted.forEach((e, idx) => {
+          const color = PALETTE[idx % PALETTE.length], ratio = e.amount / total, len = ratio * circ;
+          const slice = document.createElementNS(ns, 'circle');
+          Object.entries({ cx: 120, cy: 120, r: 84, fill: 'none', stroke: color, 'stroke-width': 34, 'stroke-dasharray': `${len} ${circ}`, 'stroke-dashoffset': -offset }).forEach(([k, v]) => slice.setAttribute(k, v));
+          const title = document.createElementNS(ns, 'title');
+          title.textContent = `${e.category}: ${formatMoney(e.amount)} (${(ratio * 100).toFixed(1)}%)`;
           slice.appendChild(title);
           svg.appendChild(slice);
+          offset += len;
 
-          offset += dashLength;
-
-          const row = document.createElement('div');
-          row.className = 'rounded-xl border border-slate-100 bg-slate-50/70 p-2.5';
-
-          const header = document.createElement('div');
-          header.className = 'flex items-center justify-between text-xs font-semibold';
-
-          const left = document.createElement('span');
-          left.className = 'inline-flex items-center gap-2 text-slate-800';
-          const dot = document.createElement('span');
-          dot.className = 'h-2.5 w-2.5 shrink-0 rounded-full';
-          dot.style.backgroundColor = color;
-          left.append(dot, document.createTextNode(`${entry.category} (${(ratio * 100).toFixed(1)}%)`));
-
-          const right = document.createElement('span');
-          right.className = 'text-slate-700';
-          right.textContent = formatMoney(entry.amount);
-          header.append(left, right);
-
-          const track = document.createElement('div');
-          track.className = 'mt-1.5 h-2 overflow-hidden rounded-full bg-slate-200/70';
-          const fill = document.createElement('div');
-          fill.className = 'h-full rounded-full transition-all';
-          fill.style.width = `${Math.max(2, ratio * 100)}%`;
-          fill.style.backgroundColor = color;
-          track.appendChild(fill);
-
-          row.append(header, track);
-          bars.appendChild(row);
+          const dot = el('span', 'h-2.5 w-2.5 shrink-0 rounded-full'); dot.style.backgroundColor = color;
+          const fill = el('div', 'h-full rounded-full'); fill.style.width = `${Math.max(2, ratio * 100)}%`; fill.style.backgroundColor = color;
+          bars.appendChild(el('div', 'rounded-xl border border-slate-100 bg-slate-50/70 p-2.5',
+            el('div', 'flex items-center justify-between text-xs font-semibold',
+              el('span', 'inline-flex items-center gap-2 text-slate-800', dot, `${catIcon(e.category)} ${e.category} (${(ratio * 100).toFixed(1)}%)`),
+              el('span', { className: 'text-slate-700', text: formatMoney(e.amount) })
+            ),
+            el('div', 'mt-1.5 h-2 overflow-hidden rounded-full bg-slate-200/70', fill)
+          ));
         });
       }
 
       function renderTrendChart() {
-        const anchorMonth = $('monthFilter').value || monthNow;
-        const [endY, endM] = anchorMonth.split('-').map(Number);
-        const months = [];
-        for (let i = trendRange - 1; i >= 0; i--) {
-          const d = new Date(Date.UTC(endY, endM - 1 - i, 1));
-          months.push(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`);
-        }
-
+        const anchor = $('monthFilter').value || monthNow;
+        const [ey, em] = anchor.split('-').map(Number);
+        const months = Array.from({ length: trendRange }, (_, i) => {
+          const d = new Date(Date.UTC(ey, em - trendRange + i, 1));
+          return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
+        });
         const series = months.map(m => {
-          const txs = transactions.filter(tx => (tx.month || String(tx.date || '').slice(0, 7)) === m);
-          const inc = txs.filter(tx => tx.type === 'income').reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
-          const exp = txs.filter(tx => tx.type === 'expense').reduce((s, tx) => s + (Number(tx.amount) || 0), 0);
-          const accBefore = accumulatedMoneyBeforeMonth(m).total;
-          const accEnd = accBefore + inc - exp;
-          return { month: m, income: inc, expense: exp, accumulated: accEnd };
+          const txs = transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === m);
+          const inc = txs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+          const exp = txs.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+          return { month: m, income: inc, expense: exp, acc: accumulatedBefore(m) + inc - exp };
         });
 
-        const svg = $('trendSvg');
+        const svg = $('trendSvg'), ns = 'http://www.w3.org/2000/svg';
         svg.replaceChildren();
-        const svgNS = 'http://www.w3.org/2000/svg';
-
-        const W = 720, H = 260;
-        const padL = 62, padR = 24, padT = 24, padB = 38;
-        const plotW = W - padL - padR;
-        const plotH = H - padT - padB;
-
-        const allValues = [0, ...series.flatMap(s => [s.income, s.expense, s.accumulated])];
-        let maxVal = Math.max(...allValues, 100);
-        let minVal = Math.min(...allValues, 0);
-        if (maxVal === minVal) maxVal += 100;
-        const span = maxVal - minVal;
-        const yOf = val => padT + ((maxVal - val) / span) * plotH;
-        const yZero = yOf(0);
+        const W = 720, H = 260, pL = 62, pR = 24, pT = 24, pB = 38, pW = W - pL - pR, pH = H - pT - pB;
+        const vals = [0, ...series.flatMap(s => [s.income, s.expense, s.acc])];
+        let maxV = Math.max(...vals, 100), minV = Math.min(...vals, 0);
+        if (maxV === minV) maxV += 100;
+        const span = maxV - minV, yOf = v => pT + ((maxV - v) / span) * pH, y0 = yOf(0);
 
         for (let g = 0; g <= 4; g++) {
-          const val = maxVal - (span * g) / 4;
-          const y = yOf(val);
-          const line = document.createElementNS(svgNS, 'line');
-          line.setAttribute('x1', String(padL));
-          line.setAttribute('x2', String(W - padR));
-          line.setAttribute('y1', String(y));
-          line.setAttribute('y2', String(y));
-          line.setAttribute('stroke', g === 4 ? '#cbd5e1' : '#e2e8f0');
-          line.setAttribute('stroke-dasharray', g === 4 ? '' : '3 3');
+          const v = maxV - (span * g) / 4, y = yOf(v);
+          const line = document.createElementNS(ns, 'line');
+          Object.entries({ x1: pL, x2: W - pR, y1: y, y2: y, stroke: g === 4 ? '#cbd5e1' : '#e2e8f0', 'stroke-dasharray': g === 4 ? '' : '3 3' }).forEach(([k, val]) => line.setAttribute(k, val));
           svg.appendChild(line);
-
-          const label = document.createElementNS(svgNS, 'text');
-          label.setAttribute('x', String(padL - 8));
-          label.setAttribute('y', String(y + 4));
-          label.setAttribute('text-anchor', 'end');
-          label.setAttribute('font-size', '10');
-          label.setAttribute('fill', '#64748b');
-          label.textContent = Math.abs(val) >= 1000 ? `${(val / 1000).toFixed(1)}k` : String(Math.round(val));
-          svg.appendChild(label);
+          const lbl = document.createElementNS(ns, 'text');
+          Object.entries({ x: pL - 8, y: y + 4, 'text-anchor': 'end', 'font-size': 10, fill: '#64748b' }).forEach(([k, val]) => lbl.setAttribute(k, val));
+          lbl.textContent = Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v));
+          svg.appendChild(lbl);
         }
 
-        const zeroLine = document.createElementNS(svgNS, 'line');
-        zeroLine.setAttribute('x1', String(padL));
-        zeroLine.setAttribute('x2', String(W - padR));
-        zeroLine.setAttribute('y1', String(yZero));
-        zeroLine.setAttribute('y2', String(yZero));
-        zeroLine.setAttribute('stroke', '#94a3b8');
-        zeroLine.setAttribute('stroke-width', '1.2');
-        svg.appendChild(zeroLine);
-
-        const step = plotW / series.length;
-        const barW = Math.min(20, step * 0.28);
-        const linePoints = [];
-
-        series.forEach((pt, idx) => {
-          const cx = padL + step * (idx + 0.5);
-
-          const incH = Math.max(0, yZero - yOf(pt.income));
-          const incRect = document.createElementNS(svgNS, 'rect');
-          incRect.setAttribute('x', String(cx - barW - 2));
-          incRect.setAttribute('y', String(yZero - incH));
-          incRect.setAttribute('width', String(barW));
-          incRect.setAttribute('height', String(incH));
-          incRect.setAttribute('rx', '3');
-          incRect.setAttribute('fill', '#10b981');
-          const incTitle = document.createElementNS(svgNS, 'title');
-          incTitle.textContent = `${pt.month} 新增收入：${formatMoney(pt.income)}`;
-          incRect.appendChild(incTitle);
-          svg.appendChild(incRect);
-
-          const expH = Math.max(0, yZero - yOf(pt.expense));
-          const expRect = document.createElementNS(svgNS, 'rect');
-          expRect.setAttribute('x', String(cx + 2));
-          expRect.setAttribute('y', String(yZero - expH));
-          expRect.setAttribute('width', String(barW));
-          expRect.setAttribute('height', String(expH));
-          expRect.setAttribute('rx', '3');
-          expRect.setAttribute('fill', '#f43f5e');
-          const expTitle = document.createElementNS(svgNS, 'title');
-          expTitle.textContent = `${pt.month} 支出：${formatMoney(pt.expense)}`;
-          expRect.appendChild(expTitle);
-          svg.appendChild(expRect);
-
-          const xText = document.createElementNS(svgNS, 'text');
-          xText.setAttribute('x', String(cx));
-          xText.setAttribute('y', String(H - 12));
-          xText.setAttribute('text-anchor', 'middle');
-          xText.setAttribute('font-size', '11');
-          xText.setAttribute('fill', '#475569');
-          xText.textContent = pt.month.slice(2);
-          svg.appendChild(xText);
-
-          linePoints.push({ x: cx, y: yOf(pt.accumulated), data: pt });
+        const step = pW / series.length, barW = Math.min(20, step * 0.28), pts = [];
+        series.forEach((pt, i) => {
+          const cx = pL + step * (i + 0.5);
+          [['income', '#10b981', cx - barW - 2, '新增收入'], ['expense', '#f43f5e', cx + 2, '支出']].forEach(([key, fill, x, lbl]) => {
+            const h = Math.max(0, y0 - yOf(pt[key]));
+            const rect = document.createElementNS(ns, 'rect');
+            Object.entries({ x, y: y0 - h, width: barW, height: h, rx: 3, fill }).forEach(([k, v]) => rect.setAttribute(k, v));
+            const t = document.createElementNS(ns, 'title'); t.textContent = `${pt.month} ${lbl}：${formatMoney(pt[key])}`; rect.appendChild(t);
+            svg.appendChild(rect);
+          });
+          const xTxt = document.createElementNS(ns, 'text');
+          Object.entries({ x: cx, y: H - 12, 'text-anchor': 'middle', 'font-size': 11, fill: '#475569' }).forEach(([k, v]) => xTxt.setAttribute(k, v));
+          xTxt.textContent = pt.month.slice(2);
+          svg.appendChild(xTxt);
+          pts.push({ x: cx, y: yOf(pt.acc), pt });
         });
 
-        if (linePoints.length > 1) {
-          const poly = document.createElementNS(svgNS, 'polyline');
-          poly.setAttribute('fill', 'none');
-          poly.setAttribute('stroke', '#0284c7');
-          poly.setAttribute('stroke-width', '2.5');
-          poly.setAttribute('points', linePoints.map(p => `${p.x},${p.y}`).join(' '));
+        if (pts.length > 1) {
+          const poly = document.createElementNS(ns, 'polyline');
+          Object.entries({ fill: 'none', stroke: '#0284c7', 'stroke-width': 2.5, points: pts.map(p => `${p.x},${p.y}`).join(' ') }).forEach(([k, v]) => poly.setAttribute(k, v));
           svg.appendChild(poly);
         }
-
-        linePoints.forEach(p => {
-          const dot = document.createElementNS(svgNS, 'circle');
-          dot.setAttribute('cx', String(p.x));
-          dot.setAttribute('cy', String(p.y));
-          dot.setAttribute('r', '4.5');
-          dot.setAttribute('fill', p.data.accumulated < 0 ? '#e11d48' : '#0284c7');
-          dot.setAttribute('stroke', '#ffffff');
-          dot.setAttribute('stroke-width', '1.5');
-          const t = document.createElementNS(svgNS, 'title');
-          t.textContent = `${p.data.month} 月底累積結餘：${formatMoney(p.data.accumulated)}`;
-          dot.appendChild(t);
+        pts.forEach(p => {
+          const dot = document.createElementNS(ns, 'circle');
+          Object.entries({ cx: p.x, cy: p.y, r: 4.5, fill: p.pt.acc < 0 ? '#e11d48' : '#0284c7', stroke: '#fff', 'stroke-width': 1.5 }).forEach(([k, v]) => dot.setAttribute(k, v));
+          const t = document.createElementNS(ns, 'title'); t.textContent = `${p.pt.month} 月底累積結餘：${formatMoney(p.pt.acc)}`; dot.appendChild(t);
           svg.appendChild(dot);
         });
 
         const avgInc = series.reduce((s, x) => s + x.income, 0) / series.length;
         const avgExp = series.reduce((s, x) => s + x.expense, 0) / series.length;
-        const latestAcc = series[series.length - 1]?.accumulated || 0;
-
-        const statsWrap = $('trendSummaryStats');
-        statsWrap.replaceChildren();
-        [
-          { label: `近 ${trendRange} 個月平均新增收入`, val: formatMoney(avgInc), cls: 'text-emerald-700' },
-          { label: `近 ${trendRange} 個月平均月支出`, val: formatMoney(avgExp), cls: 'text-rose-700' },
-          { label: `${anchorMonth} 月底累積結餘`, val: formatMoney(latestAcc), cls: latestAcc < 0 ? 'text-rose-700' : 'text-sky-700' }
-        ].forEach(st => {
-          const card = document.createElement('div');
-          card.className = 'rounded-xl border border-slate-100 bg-slate-50/80 p-3';
-          const p1 = document.createElement('p');
-          p1.className = 'text-xs text-slate-500';
-          p1.textContent = st.label;
-          const p2 = document.createElement('p');
-          p2.className = `mt-1 text-base font-extrabold ${st.cls}`;
-          p2.textContent = st.val;
-          card.append(p1, p2);
-          statsWrap.appendChild(card);
-        });
+        const lastAcc = series[series.length - 1]?.acc || 0;
+        $('trendSummaryStats').replaceChildren(...[
+          [`近 ${trendRange} 個月平均新增收入`, formatMoney(avgInc), 'text-emerald-700'],
+          [`近 ${trendRange} 個月平均月支出`, formatMoney(avgExp), 'text-rose-700'],
+          [`${anchor} 月底累積結餘`, formatMoney(lastAcc), lastAcc < 0 ? 'text-rose-700' : 'text-sky-700']
+        ].map(([l, v, cls]) => el('div', 'rounded-xl border border-slate-100 bg-slate-50/80 p-3',
+          el('p', { className: 'text-xs text-slate-500', text: l }),
+          el('p', { className: `mt-1 text-base font-extrabold ${cls}`, text: v })
+        )));
       }
 
-      function renderCharts() {
-        if (!isChartOpen) return;
-        if (chartTab === 'category') {
-          $('categoryChartPanel').classList.remove('hidden');
-          $('trendChartPanel').classList.add('hidden');
-          renderCategoryChart();
-        } else {
-          $('categoryChartPanel').classList.add('hidden');
-          $('trendChartPanel').classList.remove('hidden');
-          renderTrendChart();
-        }
-      }
-
-      function getRemainingDaysInMonth(targetMonth) {
-        const [y, m] = targetMonth.split('-').map(Number);
-        const daysInMonth = new Date(y, m, 0).getDate();
-        if (targetMonth < monthNow) return 0;
-        if (targetMonth > monthNow) return daysInMonth;
-        return Math.max(1, daysInMonth - now.getDate() + 1);
-      }
-
+      // 主渲染函式
       function renderAll() {
+        refreshSelects();
         const month = $('monthFilter').value || monthNow;
         $('budgetMonthLabel').textContent = `預算月份：${month}（可用上方月份切換）`;
-        const monthTransactions = transactions.filter(item => item.month === month);
-        const newIncome = monthTransactions.filter(item => item.type === 'income').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
-        const expenses = monthTransactions.filter(item => item.type === 'expense').reduce((sum, item) => sum + (Number(item.amount) || 0), 0);
 
-        // 1. 本月收入 = 本月新增收入 + 前期累積結餘
-        const accumulatedInfo = accumulatedMoneyBeforeMonth(month);
-        const totalIncomeWithCarryover = newIncome + accumulatedInfo.total;
-        const balance = totalIncomeWithCarryover - expenses;
+        const monthTxs = transactions.filter(t => t.month === month);
+        const newInc = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const exp = monthTxs.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const accBefore = accumulatedBefore(month);
+        const totalInc = newInc + accBefore;
+        const balance = totalInc - exp;
 
-        // 2. 本月可用預算 = 僅計算各分類預算（不計入累積結餘）
-        const monthBudgets = budgetsWithCarryoverForMonth(month);
-        const budgetTotal = monthBudgets.reduce((sum, item) => sum + (Number(item.availableAmount) || 0), 0);
+        const monthBudgets = budgetsWithCarryover(month);
+        const budgetSum = monthBudgets.reduce((s, b) => s + (Number(b.availableAmount) || 0), 0);
 
-        $('incomeTotal').textContent = formatMoney(totalIncomeWithCarryover);
-        $('incomeTotal').className = `mt-2 text-2xl font-extrabold ${totalIncomeWithCarryover < 0 ? 'text-rose-700' : 'text-emerald-700'}`;
-        if (accumulatedInfo.total > 0) {
-          $('incomeBreakdownHint').textContent = `本月新增 ${formatMoney(newIncome)} ＋ 前期累積結餘 ${formatMoney(accumulatedInfo.total)}`;
-        } else if (accumulatedInfo.total < 0) {
-          $('incomeBreakdownHint').textContent = `本月新增 ${formatMoney(newIncome)} − 前期累積超支 ${formatMoney(Math.abs(accumulatedInfo.total))}`;
-        } else {
-          $('incomeBreakdownHint').textContent = '本月新增收入（尚無前期累積結餘）';
-        }
-
-        $('expenseTotal').textContent = formatMoney(expenses);
-
+        $('incomeTotal').textContent = formatMoney(totalInc);
+        $('incomeTotal').className = `mt-2 text-2xl font-extrabold ${totalInc < 0 ? 'text-rose-700' : 'text-emerald-700'}`;
+        $('incomeBreakdownHint').textContent = accBefore > 0 ? `本月新增 ${formatMoney(newInc)} ＋ 前期累積結餘 ${formatMoney(accBefore)}` : accBefore < 0 ? `本月新增 ${formatMoney(newInc)} − 前期超支 ${formatMoney(Math.abs(accBefore))}` : '本月新增收入（尚無前期累積結餘）';
+        $('expenseTotal').textContent = formatMoney(exp);
         $('balanceTotal').textContent = formatMoney(balance);
-        $('balanceTotal').className = `mt-2 text-2xl font-bold ${balance < 0 ? 'text-rose-700' : 'text-slate-900'}`;
+        $('balanceTotal').className = `mt-2 text-2xl font-extrabold ${balance < 0 ? 'text-rose-700' : 'text-slate-900'}`;
         $('accumulatedSummaryHint').textContent = `將結轉至下月累積結餘：${formatMoney(balance)}`;
-
-        $('budgetTotal').textContent = formatMoney(budgetTotal);
-        $('budgetTotal').className = `mt-2 text-2xl font-extrabold ${budgetTotal < 0 ? 'text-rose-700' : 'text-indigo-700'}`;
+        $('budgetTotal').textContent = formatMoney(budgetSum);
+        $('budgetTotal').className = `mt-2 text-2xl font-extrabold ${budgetSum < 0 ? 'text-rose-700' : 'text-indigo-700'}`;
         $('budgetTotalBreakdown').textContent = monthBudgets.length ? '僅計算分類預算（不計入累積結餘）' : '';
-        $('budgetRemaining').textContent = monthBudgets.length ? `預算餘額 ${formatMoney(budgetTotal - expenses)}` : '尚未設定預算';
+        $('budgetRemaining').textContent = monthBudgets.length ? `預算餘額 ${formatMoney(budgetSum - exp)}` : '尚未設定預算';
 
-        const budgetList = $('budgetList');
-        budgetList.replaceChildren();
-        const remainingDays = getRemainingDaysInMonth(month);
+        updateMotivationBoard(balance, monthBudgets);
+        renderBudgetList(month, monthTxs, monthBudgets);
+        renderRecurring();
+        renderTransactionList(monthTxs);
+        renderCharts();
+      }
 
+      function renderBudgetList(month, monthTxs, monthBudgets) {
+        const box = $('budgetList');
         if (!monthBudgets.length) {
-          const empty = document.createElement('p');
-          empty.className = 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500';
-          empty.textContent = '這個月還沒有預算。先新增分類預算，就能追蹤使用情況。';
-          budgetList.appendChild(empty);
-        } else {
-          monthBudgets.sort((a, b) => String(a.category).localeCompare(String(b.category), 'zh-TW')).forEach(item => {
-            const spent = monthTransactions.filter(tx => tx.type === 'expense' && tx.category === item.category).reduce((sum, tx) => sum + (Number(tx.amount) || 0), 0);
-            const cap = Number(item.availableAmount) || 0;
-            const baseAmount = Number(item.baseAmount) || 0;
-            const carryOver = Number(item.carryOver) || 0;
-
-            const row = document.createElement('div');
-            const top = document.createElement('div');
-            top.className = 'flex items-center justify-between gap-3';
-            const name = document.createElement('span');
-            name.className = 'font-semibold';
-            name.textContent = String(item.category || '其他');
-
-            const amounts = document.createElement('span');
-            const detail = document.createElement('p');
-            const track = document.createElement('div');
-            track.className = 'mt-2 h-2.5 overflow-hidden rounded-full bg-slate-100';
-            const bar = document.createElement('div');
-            const bottom = document.createElement('div');
-            bottom.className = 'mt-1 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500';
-            const status = document.createElement('span');
-
-            if (item.isSavings) {
-              // 計算實際已存進度：若上月多存結轉超過本月目標基準，扣抵基準後淨存與本月新增合併計算
-              const carriedSavedTowardGoal = carryOver > baseAmount
-                ? carryOver - baseAmount
-                : Math.max(0, carryOver);
-              const totalSaved = spent + carriedSavedTowardGoal;
-              const isGoalMet = totalSaved >= cap;
-              const percent = cap > 0 ? Math.min(100, (totalSaved / cap) * 100) : 100;
-
-              amounts.className = `text-sm ${isGoalMet ? 'font-semibold text-emerald-700' : 'text-slate-600'}`;
-              amounts.textContent = `已存 ${formatMoney(totalSaved)} / 目標 ${formatMoney(cap)}`;
-
-              if (carryOver > baseAmount) {
-                detail.className = 'mt-1 text-xs font-medium text-emerald-700';
-                detail.textContent = `本月目標 ${formatMoney(baseAmount)}（上月多存結轉 ${formatMoney(carryOver)}，扣抵基準後淨存 ${formatMoney(carriedSavedTowardGoal)} ＋ 本月新增 ${formatMoney(spent)}）`;
-              } else if (carryOver > 0) {
-                detail.className = 'mt-1 text-xs font-medium text-emerald-700';
-                detail.textContent = `本月目標 ${formatMoney(baseAmount)}（含上月多存結轉 ${formatMoney(carryOver)} ＋ 本月新增 ${formatMoney(spent)}）`;
-              } else if (carryOver < 0) {
-                detail.className = 'mt-1 text-xs font-medium text-amber-700';
-                detail.textContent = `本月目標 ${formatMoney(baseAmount)} ＋ 上月待補存差額 ${formatMoney(Math.abs(carryOver))}`;
-              } else {
-                detail.className = 'mt-1 text-xs text-slate-500';
-                detail.textContent = `本月目標 ${formatMoney(baseAmount)}（無上月結轉）`;
-              }
-
-              bar.className = 'h-full rounded-full bg-emerald-500';
-              bar.style.width = `${percent}%`;
-
-              if (isGoalMet) {
-                status.className = 'font-semibold text-emerald-700';
-                status.textContent = totalSaved > cap
-                  ? `已達成目標！多存 ${formatMoney(totalSaved - cap)}（將結轉至下月）`
-                  : '已達成本月儲蓄目標';
-              } else {
-                status.textContent = `已存 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%（尚差 ${formatMoney(cap - totalSaved)} 達成目標）`;
-              }
-            } else {
-              const isOver = spent > cap || cap <= 0;
-              const ratio = cap > 0 ? spent / cap : 1;
-              const isNearLimit = !isOver && ratio >= 0.8;
-              const percent = cap > 0 ? Math.min(100, ratio * 100) : 100;
-
-              amounts.className = `text-sm ${isOver ? 'font-semibold text-rose-700' : isNearLimit ? 'font-semibold text-amber-700' : 'text-slate-600'}`;
-              amounts.textContent = `${formatMoney(spent)} / ${formatMoney(cap)}`;
-
-              detail.className = `mt-1 text-xs ${carryOver < 0 ? 'font-medium text-rose-700' : 'text-slate-500'}`;
-              if (carryOver > 0) {
-                detail.textContent = `本月預算 ${formatMoney(baseAmount)} ＋ 上月結轉 ${formatMoney(carryOver)}`;
-              } else if (carryOver < 0) {
-                detail.textContent = `本月預算 ${formatMoney(baseAmount)} − 上月超支結轉 ${formatMoney(Math.abs(carryOver))}`;
-              } else {
-                detail.textContent = `本月預算 ${formatMoney(baseAmount)}（無上月結轉）`;
-              }
-
-              bar.className = `h-full rounded-full ${isOver ? 'bg-rose-500' : isNearLimit ? 'bg-amber-500' : 'bg-emerald-500'}`;
-              bar.style.width = `${percent}%`;
-
-              if (isOver) {
-                status.className = 'font-semibold text-rose-700';
-                status.textContent = `超出 ${formatMoney(spent - cap)}（將繼續從下月扣除）`;
-              } else {
-                const remAmount = cap - spent;
-                const dailyText = remainingDays > 0 ? `・剩 ${remainingDays} 天，每日可用 ${formatMoney(remAmount / remainingDays)}` : '';
-                if (isNearLimit) {
-                  status.className = 'font-semibold text-amber-700';
-                  status.textContent = `⚠️ 已達 ${Math.round(ratio * 100)}% 警戒線（餘 ${formatMoney(remAmount)}${dailyText}）`;
-                } else {
-                  status.textContent = `已使用 ${Math.round(ratio * 100)}%${dailyText}`;
-                }
-              }
-            }
-
-            top.append(name, amounts);
-            track.appendChild(bar);
-            bottom.appendChild(status);
-            if (isOwner) bottom.appendChild(makeDeleteButton('此分類預算', () => deleteBudget(item)));
-            row.append(top, detail, track, bottom);
-            budgetList.appendChild(row);
-          });
+          box.replaceChildren(el('p', { className: 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: '這個月還沒有預算。先新增分類或自訂名稱預算，就能追蹤使用情況。' }));
+          return;
         }
+        const [y, m] = month.split('-').map(Number);
+        const daysInM = new Date(y, m, 0).getDate();
+        const remDays = month < monthNow ? 0 : month > monthNow ? daysInM : Math.max(1, daysInM - now.getDate() + 1);
 
-        renderRecurringTemplates();
+        box.replaceChildren(...monthBudgets.sort((a, b) => String(a.category).localeCompare(String(b.category), 'zh-TW')).map(item => {
+          const spent = monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+          const cap = Number(item.availableAmount) || 0, base = Number(item.baseAmount) || 0, carry = Number(item.carryOver) || 0;
+          const bar = el('div', 'h-full rounded-full transition-all duration-500');
+          let amtTxt, amtCls, detailTxt, detailCls = 'mt-1 text-xs text-slate-500', statusTxt, statusCls = 'text-xs text-slate-500';
 
+          if (item.isSavings) {
+            const carriedSaved = carry > base ? carry - base : Math.max(0, carry);
+            const totalSaved = spent + carriedSaved;
+            const met = totalSaved >= cap;
+            amtTxt = `已存 ${formatMoney(totalSaved)} / 目標 ${formatMoney(cap)}`;
+            amtCls = `text-sm ${met ? 'font-bold text-emerald-700' : 'text-slate-600'}`;
+            detailTxt = carry > base ? `本月目標 ${formatMoney(base)}（上月結轉 ${formatMoney(carry)} 扣抵基準後淨存 ${formatMoney(carriedSaved)} ＋ 本月新增 ${formatMoney(spent)}）`
+              : carry > 0 ? `本月目標 ${formatMoney(base)}（含上月結轉 ${formatMoney(carry)} ＋ 本月新增 ${formatMoney(spent)}）`
+              : carry < 0 ? `本月目標 ${formatMoney(base)} ＋ 上月待補存差額 ${formatMoney(Math.abs(carry))}`
+              : `本月目標 ${formatMoney(base)}（無上月結轉）`;
+            if (carry !== 0) detailCls = `mt-1 text-xs font-medium ${carry > 0 ? 'text-emerald-700' : 'text-amber-700'}`;
+            bar.classList.add('bg-emerald-500');
+            bar.style.width = `${cap > 0 ? Math.min(100, (totalSaved / cap) * 100) : 100}%`;
+            if (met) {
+              statusCls = 'text-xs font-bold text-emerald-700';
+              statusTxt = totalSaved > cap ? `🎉 已達成目標！多存 ${formatMoney(totalSaved - cap)}（結轉至下月）` : '🎉 已達成本月儲蓄目標';
+            } else {
+              statusTxt = `已存 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%（尚差 ${formatMoney(cap - totalSaved)} 達成目標）`;
+            }
+          } else {
+            const over = spent > cap || cap <= 0, ratio = cap > 0 ? spent / cap : 1, warn = !over && ratio >= 0.8;
+            amtTxt = `${formatMoney(spent)} / ${formatMoney(cap)}`;
+            amtCls = `text-sm ${over ? 'font-bold text-rose-700' : warn ? 'font-bold text-amber-700' : 'text-slate-600'}`;
+            detailTxt = carry > 0 ? `本月預算 ${formatMoney(base)} ＋ 上月結轉 ${formatMoney(carry)}`
+              : carry < 0 ? `本月預算 ${formatMoney(base)} − 上月超支結轉 ${formatMoney(Math.abs(carry))}`
+              : `本月預算 ${formatMoney(base)}（無上月結轉）`;
+            if (carry < 0) detailCls = 'mt-1 text-xs font-medium text-rose-700';
+            bar.classList.add(over ? 'bg-rose-500' : warn ? 'bg-amber-500' : 'bg-emerald-500');
+            bar.style.width = `${cap > 0 ? Math.min(100, ratio * 100) : 100}%`;
+            if (over) {
+              statusCls = 'text-xs font-bold text-rose-700';
+              statusTxt = `超出 ${formatMoney(spent - cap)}（將繼續從下月扣除）`;
+            } else {
+              const rem = cap - spent;
+              const daily = remDays > 0 ? `・剩 ${remDays} 天，每日可用 ${formatMoney(rem / remDays)}` : '';
+              statusCls = warn ? 'text-xs font-bold text-amber-700' : 'text-xs text-slate-500';
+              statusTxt = warn ? `⚠️ 已達 ${Math.round(ratio * 100)}% 警戒線（餘 ${formatMoney(rem)}${daily}）` : `已使用 ${Math.round(ratio * 100)}%${daily}`;
+            }
+          }
+
+          const row = el('div', 'rounded-2xl border border-slate-100 bg-slate-50/50 p-3.5');
+          const editBtn = isOwner && el('button', {
+            type: 'button', text: '編輯',
+            className: 'rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800 hover:bg-indigo-100',
+            onClick: () => toggleBudgetEditor(item, row)
+          });
+          const delBtn = isOwner && el('button', {
+            type: 'button', text: '刪除',
+            className: 'ml-1.5 rounded-md bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100',
+            onClick: () => deleteRecord('budgets', item.id, () => { budgets = budgets.filter(b => b.id !== item.id); }, `已刪除「${item.category}」預算。`)
+          });
+
+          row.append(
+            el('div', 'flex items-center justify-between gap-2',
+              el('div', 'flex items-center gap-2',
+                el('span', { className: 'font-bold text-slate-800', text: `${catIcon(item.category)} ${item.category}` }),
+                item.isSavings && el('span', { className: 'rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800', text: '儲蓄目標' })
+              ),
+              el('span', { className: amtCls, text: amtTxt })
+            ),
+            el('p', { className: detailCls, text: detailTxt }),
+            el('div', 'mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200/70', bar),
+            el('div', 'mt-2 flex flex-wrap items-center justify-between gap-2',
+              el('span', { className: statusCls, text: statusTxt }),
+              el('div', 'flex items-center', editBtn, delBtn)
+            )
+          );
+          return row;
+        }));
+      }
+
+      function toggleBudgetEditor(item, row) {
+        const next = row.nextElementSibling;
+        if (next?.dataset.editor === 'budget') return next.remove();
+        const nameIn = el('input', { type: 'text', required: true, maxlength: 40, value: item.category, className: 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
+        const amtIn = el('input', { type: 'number', min: '0.01', max: '999999999', step: '0.01', required: true, value: String(item.baseAmount || item.amount), className: 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
+        const savChk = el('input', { type: 'checkbox', checked: Boolean(item.isSavings), className: 'h-3.5 w-3.5 accent-emerald-700' });
+        const form = el('form', {
+          dataset: { editor: 'budget' },
+          className: 'mt-2 space-y-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/80 p-3.5',
+          onSubmit: async e => {
+            e.preventDefault();
+            const newName = clampStr(nameIn.value, 40), newAmt = safeNum(amtIn.value), newSav = savChk.checked;
+            if (!newName || !newAmt) return showStatus('請輸入有效的預算名稱與金額。', 'error');
+            try {
+              await patchRecord('budgets', item.id, { category: newName, amount: newAmt, isSavings: newSav }, upd => {
+                budgets = budgets.map(b => b.id === item.id ? { ...b, ...upd, isSavings: newSav } : b);
+              });
+              renderAll();
+              showStatus(`已更新預算：「${newName}」${formatMoney(newAmt)}`, 'success');
+            } catch (err) { showStatus(pbError(err), 'error'); }
+          }
+        },
+          el('div', 'grid gap-2 sm:grid-cols-2',
+            el('label', { className: 'text-xs font-semibold text-slate-700', text: '預算名稱' }, nameIn),
+            el('label', { className: 'text-xs font-semibold text-slate-700', text: '每月基準金額' }, amtIn)
+          ),
+          el('label', 'flex cursor-pointer items-center gap-2 text-xs text-slate-700', savChk, '作為「儲蓄目標」計算'),
+          el('div', 'flex justify-end gap-2',
+            el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }),
+            el('button', { type: 'submit', text: '儲存修改', className: 'rounded-lg bg-indigo-700 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-800' })
+          )
+        );
+        row.after(form);
+      }
+
+      function renderTransactionList(monthTxs) {
         const list = $('recentList');
-        list.replaceChildren();
         $('toggleAllRecords').textContent = showAllTransactions ? '只看本月' : '展開全部交易';
         $('toggleAllRecords').setAttribute('aria-expanded', String(showAllTransactions));
         $('recordScopeText').textContent = showAllTransactions ? '顯示所有月份的交易紀錄；本月摘要維持不變。' : '顯示所選月份的收支。';
-        const query = $('recordSearch').value.trim().toLocaleLowerCase('zh-TW');
-        const typeFilter = $('recordTypeFilter').value;
-        const recordSource = showAllTransactions ? transactions : monthTransactions;
 
-        const sortedTransactions = recordSource
-          .filter(item => (typeFilter === 'all' || item.type === typeFilter) && (
-            !query ||
-            String(item.note || '').toLocaleLowerCase('zh-TW').includes(query) ||
-            String(item.category || '').toLocaleLowerCase('zh-TW').includes(query) ||
-            String(item.date || '').includes(query) ||
-            String(item.allocation || '').toLocaleLowerCase('zh-TW').includes(query)
-          ))
+        const q = $('recordSearch').value.trim().toLocaleLowerCase('zh-TW');
+        const tf = $('recordTypeFilter').value;
+        const sorted = (showAllTransactions ? transactions : monthTxs)
+          .filter(t => (tf === 'all' || t.type === tf) && (!q || [t.note, t.category, t.date, t.allocation].some(f => String(f || '').toLocaleLowerCase('zh-TW').includes(q))))
           .sort((a, b) => `${b.date || ''}${b.createdAt || ''}`.localeCompare(`${a.date || ''}${a.createdAt || ''}`));
 
-        $('transactionCount').textContent = `${sortedTransactions.length} 筆`;
-
-        if (!sortedTransactions.length) {
-          const empty = document.createElement('p');
-          empty.className = 'mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-500';
-          empty.textContent = query || typeFilter !== 'all' ? '沒有符合搜尋條件的紀錄。' : '尚無收支紀錄，從左側表單新增第一筆吧！';
-          list.appendChild(empty);
-        } else {
-          sortedTransactions.forEach(item => {
-            const isIncome = item.type === 'income';
-            const row = document.createElement('div');
-            row.className = 'flex items-start justify-between gap-3 py-3.5';
-
-            const left = document.createElement('div');
-            left.className = 'min-w-0 flex-1';
-
-            const topLine = document.createElement('div');
-            topLine.className = 'flex flex-wrap items-center gap-2';
-
-            const badge = document.createElement('span');
-            badge.className = `rounded-md px-2 py-0.5 text-xs font-bold ${isIncome ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`;
-            badge.textContent = String(item.category || '其他');
-
-            const dateText = document.createElement('span');
-            dateText.className = 'text-xs font-medium text-slate-500';
-            dateText.textContent = item.date || '';
-
-            topLine.append(badge, dateText);
-            left.appendChild(topLine);
-
-            if (item.note) {
-              const noteEl = document.createElement('p');
-              noteEl.className = 'mt-1 truncate text-sm font-medium text-slate-800';
-              noteEl.textContent = item.note;
-              left.appendChild(noteEl);
-            }
-
-            if (isIncome && item.allocation) {
-              const allocEl = document.createElement('p');
-              allocEl.className = 'mt-1 text-xs text-emerald-700';
-              allocEl.textContent = `用途分配：${item.allocation}`;
-              left.appendChild(allocEl);
-            }
-
-            if (isOwner) {
-              left.appendChild(makeEditButton(item, row));
-            }
-
-            const right = document.createElement('div');
-            right.className = 'flex shrink-0 items-center';
-
-            const amountEl = document.createElement('span');
-            amountEl.className = `text-base font-extrabold ${isIncome ? 'text-emerald-700' : 'text-rose-700'}`;
-            amountEl.textContent = `${isIncome ? '+' : '-'}${formatMoney(item.amount)}`;
-            right.appendChild(amountEl);
-
-            if (isOwner) {
-              right.appendChild(makeDeleteButton('此筆紀錄', () => deleteTransaction(item)));
-            }
-
-            row.append(left, right);
-            list.appendChild(row);
-          });
+        $('transactionCount').textContent = `${sorted.length} 筆`;
+        if (!sorted.length) {
+          list.replaceChildren(el('p', { className: 'mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: q || tf !== 'all' ? '沒有符合搜尋條件的紀錄。' : '尚無收支紀錄，從左側表單新增第一筆吧！' }));
+          return;
         }
 
-        renderCharts();
+        list.replaceChildren(...sorted.map(item => {
+          const isInc = item.type === 'income';
+          const row = el('div', 'flex items-start justify-between gap-3 py-3.5');
+          const editBtn = isOwner && el('button', {
+            type: 'button', text: '編輯',
+            className: 'mt-1.5 rounded-md bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-800 hover:bg-cyan-100',
+            onClick: () => toggleTxEditor(item, row)
+          });
+          const delBtn = isOwner && el('button', {
+            type: 'button', text: '刪除',
+            className: 'ml-2 shrink-0 rounded-md bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100',
+            onClick: () => deleteRecord('transactions', item.id, () => { transactions = transactions.filter(t => t.id !== item.id); }, '已刪除該筆收支紀錄。')
+          });
+
+          row.append(
+            el('div', 'min-w-0 flex-1',
+              el('div', 'flex flex-wrap items-center gap-2',
+                el('span', { className: `rounded-md px-2 py-0.5 text-xs font-bold ${isInc ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`, text: `${catIcon(item.category)} ${item.category || '其他'}` }),
+                el('span', { className: 'text-xs font-medium text-slate-500', text: item.date || '' })
+              ),
+              item.note && el('p', { className: 'mt-1 truncate text-sm font-medium text-slate-800', text: item.note }),
+              isInc && item.allocation && el('p', { className: 'mt-1 text-xs text-emerald-700', text: `用途分配：${item.allocation}` }),
+              editBtn
+            ),
+            el('div', 'flex shrink-0 items-center',
+              el('span', { className: `text-base font-extrabold ${isInc ? 'text-emerald-700' : 'text-rose-700'}`, text: `${isInc ? '+' : '-'}${formatMoney(item.amount)}` }),
+              delBtn
+            )
+          );
+          return row;
+        }));
       }
 
-      async function createTransactionRecord(payload) {
+      function toggleTxEditor(item, row) {
+        const next = row.nextElementSibling;
+        if (next?.dataset.editor === 'tx') return next.remove();
+        const typeSel = el('select', 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold',
+          el('option', { value: 'expense', text: '支出' }), el('option', { value: 'income', text: '收入' })
+        );
+        typeSel.value = item.type || 'expense';
+        const dateIn = el('input', { type: 'date', required: true, value: item.date || '', className: 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs' });
+        const amtIn = el('input', { type: 'number', min: '0.01', max: '999999999', step: '0.01', required: true, value: String(item.amount || ''), className: 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
+        const catSel = el('select', 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs');
+        fillSelect(catSel, categoriesFor(typeSel.value), false);
+        if (categoriesFor(typeSel.value).includes(item.category)) catSel.value = item.category;
+
+        const noteIn = el('input', { type: 'text', maxlength: 120, placeholder: '備註', value: item.note || '', className: 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs' });
+        const allocIn = el('input', { type: 'text', maxlength: 180, placeholder: '收入用途', value: item.allocation || '', className: `rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs ${typeSel.value === 'income' ? '' : 'hidden'}` });
+
+        typeSel.addEventListener('change', () => {
+          fillSelect(catSel, categoriesFor(typeSel.value), false);
+          allocIn.classList.toggle('hidden', typeSel.value !== 'income');
+        });
+
+        const form = el('form', {
+          dataset: { editor: 'tx' },
+          className: 'my-2 space-y-2.5 rounded-2xl border border-cyan-200 bg-cyan-50/80 p-3.5',
+          onSubmit: async e => {
+            e.preventDefault();
+            const newAmt = safeNum(amtIn.value), newDate = dateIn.value;
+            if (!newDate || !newAmt) return showStatus('請輸入有效的日期與金額。', 'error');
+            const patch = {
+              type: typeSel.value, date: newDate, month: newDate.slice(0, 7), amount: newAmt,
+              category: catSel.value, note: clampStr(noteIn.value, 120),
+              allocation: typeSel.value === 'income' ? clampStr(allocIn.value, 180) : ''
+            };
+            try {
+              await patchRecord('transactions', item.id, patch, upd => {
+                transactions = transactions.map(t => t.id === item.id ? { ...t, ...upd, month: upd.month || patch.month } : t);
+              });
+              if (!showAllTransactions) $('monthFilter').value = patch.month;
+              renderAll();
+              showStatus(`已更新收支紀錄：${patch.category} ${formatMoney(newAmt)}`, 'success');
+            } catch (err) { showStatus(pbError(err), 'error'); }
+          }
+        },
+          el('div', 'grid gap-2 sm:grid-cols-4', typeSel, dateIn, amtIn, catSel),
+          el('div', 'grid gap-2 sm:grid-cols-2', noteIn, allocIn),
+          el('div', 'flex justify-end gap-2',
+            el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }),
+            el('button', { type: 'submit', text: '儲存修改', className: 'rounded-lg bg-cyan-700 px-3 py-1 text-xs font-semibold text-white hover:bg-cyan-800' })
+          )
+        );
+        row.after(form);
+      }
+
+      // 統一儲存 / 更新 / 刪除抽象層
+      async function createTx(payload) {
         if (browserStorageMode) {
           const item = { ...payload, id: makeId(), createdAt: new Date().toISOString() };
           transactions.unshift(item);
-          saveLocalData();
+          saveLocal();
           return item;
         }
         const created = await pbRequest('/api/collections/transactions/records', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...payload, user: pbUserId, owner: pbUserId })
         });
-        const freshItem = { ...created, month: created.month || payload.month, createdAt: created.createdAt || created.created || '' };
-        transactions.unshift(freshItem);
-        return freshItem;
+        const item = { ...created, month: created.month || payload.month, createdAt: created.createdAt || created.created || '' };
+        transactions.unshift(item);
+        return item;
       }
 
-      function downloadFile(content, filename, mimeType) {
-        const blob = new Blob([content], { type: mimeType });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = filename;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
+      async function patchRecord(col, id, patch, applyState) {
+        if (browserStorageMode) { applyState(patch); saveLocal(); return; }
+        if (!id || !pbToken) throw { status: 401 };
+        const updated = await pbRequest(`/api/collections/${col}/records/${encodeURIComponent(id)}`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch)
+        });
+        applyState({ ...updated, ...patch });
+      }
+
+      async function deleteRecord(col, id, applyState, msg) {
+        try {
+          if (!browserStorageMode) {
+            if (!id || !pbToken) return;
+            await pbRequest(`/api/collections/${col}/records/${encodeURIComponent(id)}`, { method: 'DELETE' });
+          }
+          applyState();
+          if (browserStorageMode) saveLocal();
+          renderAll();
+          showStatus(msg, 'success');
+        } catch (e) { showStatus(pbError(e), 'error'); }
+      }
+
+      // CSV（防公式注入）與 JSON（結構清洗）匯出匯入
+      const csvCell = v => {
+        let s = String(v ?? '').replace(/\r?\n/g, ' ');
+        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
+        return `"${s.replace(/"/g, '""')}"`;
+      };
+
+      function downloadFile(content, filename, type) {
+        const url = URL.createObjectURL(new Blob([content], { type }));
+        const a = el('a', { href: url, download: filename });
+        document.body.appendChild(a); a.click(); a.remove();
         URL.revokeObjectURL(url);
       }
 
-      function escapeCsvCell(val) {
-        const str = String(val ?? '');
-        return `"${str.replace(/"/g, '""')}"`;
-      }
-
-      function exportTransactionsCsv(scope) {
+      function exportCsv(scope) {
         const month = $('monthFilter').value || monthNow;
-        const rows = scope === 'month'
-          ? transactions.filter(tx => (tx.month || String(tx.date || '').slice(0, 7)) === month)
-          : transactions;
-
-        if (!rows.length) {
-          showStatus('目前沒有可匯出的收支紀錄。', 'info');
-          return;
-        }
-        const headers = ['日期', '月份', '類型', '分類', '金額', '主幣別', '備註', '收入用途'];
-        const lines = [headers.map(escapeCsvCell).join(',')];
-        rows
-          .slice()
-          .sort((a, b) => String(a.date || '').localeCompare(String(b.date || '')))
-          .forEach(tx => {
-            lines.push([
-              tx.date || '',
-              tx.month || String(tx.date || '').slice(0, 7),
-              tx.type === 'income' ? '收入' : '支出',
-              tx.category || '',
-              Number(tx.amount) || 0,
-              tx.currency || currency,
-              tx.note || '',
-              tx.allocation || ''
-            ].map(escapeCsvCell).join(','));
-          });
-
-        const filename = scope === 'month' ? `收支明細_${month}.csv` : `全部收支明細_${today}.csv`;
-        downloadFile('\uFEFF' + lines.join('\r\n'), filename, 'text/csv;charset=utf-8;');
-        showStatus(`已匯出 ${rows.length} 筆紀錄至 ${filename}`, 'success');
+        const rows = scope === 'month' ? transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === month) : transactions;
+        if (!rows.length) return showStatus('目前沒有可匯出的收支紀錄。', 'info');
+        const lines = [
+          ['日期', '月份', '類型', '分類', '金額', '主幣別', '備註', '收入用途'].map(csvCell).join(','),
+          ...rows.slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).map(t =>
+            [t.date || '', t.month || String(t.date || '').slice(0, 7), t.type === 'income' ? '收入' : '支出', t.category || '', Number(t.amount) || 0, t.currency || currency, t.note || '', t.allocation || ''].map(csvCell).join(',')
+          )
+        ];
+        const fn = scope === 'month' ? `收支明細_${month}.csv` : `全部收支明細_${today}.csv`;
+        downloadFile('\uFEFF' + lines.join('\r\n'), fn, 'text/csv;charset=utf-8;');
+        showStatus(`已安全匯出 ${rows.length} 筆紀錄至 ${fn}`, 'success');
       }
 
-      function exportFullBackupJson() {
-        const backup = {
-          version: 1,
-          exportedAt: new Date().toISOString(),
-          currency,
-          transactions,
-          budgets,
-          quickChips,
-          recurringTemplates,
-          customFxRates
+      function sanitizeTx(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const amount = safeNum(raw.amount);
+        const date = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.date || '')) ? raw.date : today;
+        if (!amount) return null;
+        return {
+          id: makeId(),
+          type: raw.type === 'income' ? 'income' : 'expense',
+          date,
+          month: date.slice(0, 7),
+          amount,
+          category: clampStr(raw.category || '其他', 40),
+          note: clampStr(raw.note, 120),
+          allocation: raw.type === 'income' ? clampStr(raw.allocation, 180) : '',
+          currency: clampStr(raw.currency || currency, 8),
+          createdAt: new Date().toISOString()
         };
-        const filename = `財務小天地備份_${today}.json`;
-        downloadFile(JSON.stringify(backup, null, 2), filename, 'application/json;charset=utf-8;');
-        showStatus(`已匯出完整備份檔：${filename}`, 'success');
       }
 
-      $('importJsonInput').addEventListener('change', async event => {
-        const file = event.target.files?.[0];
-        event.target.value = '';
+      function sanitizeBudget(raw) {
+        if (!raw || typeof raw !== 'object') return null;
+        const amount = safeNum(raw.amount);
+        const category = clampStr(raw.category, 40);
+        if (!amount || !category) return null;
+        return {
+          id: makeId(),
+          category,
+          amount,
+          month: /^\d{4}-\d{2}$/.test(String(raw.month || '')) ? raw.month : monthNow,
+          currency: clampStr(raw.currency || currency, 8),
+          isSavings: Boolean(raw.isSavings) || /存錢|儲蓄/.test(category),
+          createdAt: new Date().toISOString()
+        };
+      }
+
+      $('importJsonInput').addEventListener('change', async e => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
         if (!file) return;
         try {
-          const text = await file.text();
-          const parsed = JSON.parse(text);
-          if (!Array.isArray(parsed?.transactions) || !Array.isArray(parsed?.budgets)) {
-            showStatus('備份檔格式不正確，找不到 transactions 或 budgets 資料。', 'error');
-            return;
-          }
-          if (Array.isArray(parsed.quickChips)) { quickChips = parsed.quickChips; saveQuickChips(); renderQuickChips(); }
-          if (Array.isArray(parsed.recurringTemplates)) { recurringTemplates = parsed.recurringTemplates; saveRecurringTemplates(); }
-          if (parsed.customFxRates && typeof parsed.customFxRates === 'object') { customFxRates = parsed.customFxRates; saveCustomFxRates(); }
+          const parsed = JSON.parse(await file.text());
+          if (!Array.isArray(parsed?.transactions) || !Array.isArray(parsed?.budgets)) return showStatus('備份檔格式不正確。', 'error');
+          const cleanTxs = parsed.transactions.slice(0, 2000).map(sanitizeTx).filter(Boolean);
+          const cleanBudgets = parsed.budgets.slice(0, 500).map(sanitizeBudget).filter(Boolean);
 
           if (browserStorageMode) {
-            transactions = parsed.transactions;
-            budgets = parsed.budgets;
-            saveLocalData();
-            renderAll();
-            showStatus(`已成功還原 ${transactions.length} 筆收支與 ${budgets.length} 筆預算設定。`, 'success');
+            transactions = cleanTxs; budgets = cleanBudgets; saveLocal(); renderAll();
+            showStatus(`已安全還原 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算。`, 'success');
           } else {
-            showStatus(`正在將 ${parsed.transactions.length} 筆收支與 ${parsed.budgets.length} 筆預算匯入 PocketBase…`, 'info');
-            for (const tx of parsed.transactions) {
-              await pbRequest('/api/collections/transactions/records', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  type: tx.type || 'expense',
-                  date: tx.date || today,
-                  month: tx.month || String(tx.date || today).slice(0, 7),
-                  amount: Number(tx.amount) || 0,
-                  category: tx.category || '其他',
-                  note: tx.note || '',
-                  allocation: tx.allocation || '',
-                  currency: tx.currency || currency,
-                  user: pbUserId,
-                  owner: pbUserId
-                })
-              });
-            }
-            for (const b of parsed.budgets) {
-              await pbRequest('/api/collections/budgets/records', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                  category: b.category || '其他',
-                  amount: Number(b.amount) || 0,
-                  month: b.month || monthNow,
-                  currency: b.currency || currency,
-                  user: pbUserId,
-                  owner: pbUserId
-                })
-              });
-            }
+            showStatus(`正在匯入 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算…`, 'info');
+            for (const tx of cleanTxs) await pbRequest('/api/collections/transactions/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...tx, user: pbUserId, owner: pbUserId }) });
+            for (const b of cleanBudgets) await pbRequest('/api/collections/budgets/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...b, user: pbUserId, owner: pbUserId }) });
             await loadAccountData();
-            showStatus('備份資料已全部匯入並同步至 PocketBase！', 'success');
+            showStatus('備份資料已全數安全同步至 PocketBase！', 'success');
           }
-        } catch (error) {
-          console.error('還原 JSON 失敗', error);
-          showStatus(`還原失敗：${error.message || '請確認檔案格式'}`, 'error');
-        }
+        } catch { showStatus('還原失敗：JSON 檔案格式無效或包含不支援內容。', 'error'); }
       });
 
-      $('transactionForm').addEventListener('submit', async event => {
-        event.preventDefault();
-        const type = $('transactionType').value;
-        const date = $('transactionDate').value;
-        const rawAmount = Number($('transactionAmount').value);
-        const txCurr = $('txCurrency').value;
-        const category = $('transactionCategory').value;
-        let note = $('transactionNote').value.trim();
-        const allocation = type === 'income' ? $('incomeAllocation').value.trim() : '';
+      // 重複金額智慧提示
+      function renderRepeatSuggestion() {
+        const box = $('repeatSuggestion'), date = $('transactionDate').value, amt = safeNum($('transactionAmount').value), type = $('transactionType').value;
+        if (!date || !amt) { box.classList.add('hidden'); $('repeatApply').checked = false; repeatCandidate = null; return; }
+        const end = Date.parse(`${date}T00:00:00Z`), start = end - 6 * 86400000;
+        const matches = transactions.filter(t => t.type === type && Math.round(Number(t.amount) * 100) === Math.round(amt * 100) && t.date && Date.parse(`${t.date}T00:00:00Z`) >= start && Date.parse(`${t.date}T00:00:00Z`) <= end);
+        if (matches.length < 3) { box.classList.add('hidden'); $('repeatApply').checked = false; repeatCandidate = null; return; }
+        repeatCandidate = matches[0];
+        $('repeatSuggestionText').textContent = `最近 7 天已有 ${matches.length} 筆金額為 ${formatMoney(amt)} 的紀錄。`;
+        box.classList.remove('hidden');
+      }
 
-        if (!date || !Number.isFinite(rawAmount) || rawAmount <= 0) {
-          showStatus('請填寫有效的日期與大於 0 的金額。', 'error');
-          return;
-        }
+      // 表單事件綁定
+      $('transactionForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const type = $('transactionType').value, date = $('transactionDate').value, rawAmt = safeNum($('transactionAmount').value), txCurr = $('txCurrency').value, category = $('transactionCategory').value;
+        let note = clampStr($('transactionNote').value, 120);
+        const allocation = type === 'income' ? clampStr($('incomeAllocation').value, 180) : '';
+        if (!date || !rawAmt) return showStatus('請填寫有效的日期與金額。', 'error');
 
-        let finalAmount = rawAmount;
+        let finalAmt = rawAmt;
         if (txCurr !== currency) {
-          const rate = Number($('fxRateInput').value);
-          if (!Number.isFinite(rate) || rate <= 0) {
-            showStatus('請輸入大於 0 的有效匯率。', 'error');
-            return;
-          }
-          customFxRates[`${txCurr}_${currency}`] = rate;
-          saveCustomFxRates();
-          finalAmount = Math.round(rawAmount * rate * 100) / 100;
-          const fxTag = `[${txCurr} ${rawAmount.toLocaleString()} @ ${rate}]`;
-          note = note ? `${fxTag} ${note}` : fxTag;
+          const rate = safeNum($('fxRateInput').value, 1000000);
+          if (!rate) return showStatus('請輸入大於 0 的有效匯率。', 'error');
+          customFxRates[`${txCurr}_${currency}`] = rate; savePrefs();
+          finalAmt = Math.round(rawAmt * rate * 100) / 100;
+          const tag = `[${txCurr} ${rawAmt.toLocaleString()} @ ${rate}]`;
+          note = clampStr(note ? `${tag} ${note}` : tag, 120);
         }
 
         const btn = $('transactionSubmit');
-        btn.disabled = true;
-        btn.textContent = '儲存中…';
+        btn.disabled = true; btn.textContent = '儲存中…';
         try {
-          await createTransactionRecord({
-            type,
-            date,
-            month: date.slice(0, 7),
-            amount: finalAmount,
-            category,
-            note,
-            allocation,
-            currency
-          });
-          $('transactionAmount').value = '';
-          $('transactionNote').value = '';
-          $('incomeAllocation').value = '';
-          $('txCurrency').value = currency;
-          updateFxRateUI();
-          $('repeatApply').checked = false;
-          repeatCandidate = null;
-          repeatFormSnapshot = null;
-          $('repeatSuggestion').classList.add('hidden');
+          await createTx({ type, date, month: date.slice(0, 7), amount: finalAmt, category, note, allocation, currency });
+          $('transactionAmount').value = ''; $('transactionNote').value = ''; $('incomeAllocation').value = '';
+          $('txCurrency').value = currency; updateFxUI();
+          $('repeatApply').checked = false; $('repeatSuggestion').classList.add('hidden');
           if (!showAllTransactions) $('monthFilter').value = date.slice(0, 7);
           renderAll();
-          showStatus(`已新增${type === 'income' ? '收入' : '支出'}：${category} ${formatMoney(finalAmount)}`, 'success');
-        } catch (error) {
-          console.error('新增收支失敗', error);
-          showStatus(pbErrorMessage(error), 'error');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = '新增紀錄';
-        }
+          celebrate(type === 'income' ? ['💰', '🌟', '🎉'] : ['✨', '👏', '🎯']);
+          showStatus(`已新增${type === 'income' ? '收入' : '支出'}：${category} ${formatMoney(finalAmt)}`, 'success');
+        } catch (err) { showStatus(pbError(err), 'error'); }
+        finally { btn.disabled = false; btn.textContent = '✨ 新增紀錄'; }
       });
 
-      $('toggleQuickChipManager').addEventListener('click', () => {
-        $('quickChipManager').classList.toggle('hidden');
-      });
-
-      $('qcType').addEventListener('change', () => {
-        addOptions($('qcCategory'), categoriesFor($('qcType').value));
-      });
-
-      $('addQuickChipBtn').addEventListener('click', () => {
-        const type = $('qcType').value;
-        const category = $('qcCategory').value;
-        const amount = Number($('qcAmount').value);
-        const label = $('qcLabel').value.trim() || category;
-        if (!Number.isFinite(amount) || amount <= 0) {
-          showStatus('請輸入大於 0 的快捷金額。', 'error');
-          return;
-        }
-        quickChips.push({ id: makeId(), type, category, amount, label });
-        saveQuickChips();
-        renderQuickChips();
-        $('qcAmount').value = '';
-        $('qcLabel').value = '';
-        $('quickChipManager').classList.add('hidden');
-        showStatus(`已新增快捷標籤：「${label} ${formatMoney(amount)}」`, 'success');
-      });
-
-      $('toggleRecurringFormBtn').addEventListener('click', () => {
-        $('recurringForm').classList.toggle('hidden');
-      });
-
-      $('recType').addEventListener('change', () => {
-        addOptions($('recCategory'), categoriesFor($('recType').value));
-      });
-
-      $('recurringForm').addEventListener('submit', event => {
-        event.preventDefault();
-        const type = $('recType').value;
-        const category = $('recCategory').value;
-        const amount = Number($('recAmount').value);
-        const day = Math.min(31, Math.max(1, Number($('recDay').value) || 1));
-        const note = $('recNote').value.trim();
-        if (!Number.isFinite(amount) || amount <= 0 || !note) return;
-
-        recurringTemplates.push({ id: makeId(), type, category, amount, day, note });
-        saveRecurringTemplates();
-        $('recAmount').value = '';
-        $('recNote').value = '';
-        $('recurringForm').classList.add('hidden');
-        renderRecurringTemplates();
-        showStatus(`已新增每月固定項目範本：「${note}」`, 'success');
-      });
-
-      $('applyAllRecurringBtn').addEventListener('click', async () => {
-        if (!recurringTemplates.length) return;
-        const targetMonth = $('monthFilter').value || monthNow;
-        const btn = $('applyAllRecurringBtn');
-        btn.disabled = true;
-        btn.textContent = '批次匯入中…';
-        try {
-          for (const tpl of recurringTemplates) {
-            await applySingleRecurringTemplate(tpl, targetMonth);
-          }
-          renderAll();
-          showStatus(`已將 ${recurringTemplates.length} 筆固定收支項目匯入 ${targetMonth}！`, 'success');
-        } catch (error) {
-          showStatus(pbErrorMessage(error), 'error');
-        } finally {
-          btn.disabled = false;
-          renderRecurringTemplates();
-        }
-      });
-
-      $('repeatApply').addEventListener('change', event => {
-        if (event.target.checked) {
-          if (!repeatCandidate) {
-            event.target.checked = false;
-            return;
-          }
-          repeatFormSnapshot = readTransactionForm();
-          fillTransactionForm({
-            type: repeatCandidate.type || $('transactionType').value,
-            date: $('transactionDate').value,
-            amount: $('transactionAmount').value,
-            category: repeatCandidate.category || $('transactionCategory').value,
-            note: repeatCandidate.note || '',
-            allocation: repeatCandidate.allocation || ''
-          });
-        } else if (repeatFormSnapshot) {
-          fillTransactionForm(repeatFormSnapshot);
-          repeatFormSnapshot = null;
-        }
-      });
-
-      $('budgetForm').addEventListener('submit', async event => {
-        event.preventDefault();
-        const category = $('budgetCategory').value;
-        const amount = Number($('budgetAmount').value);
+      $('budgetForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const isCustom = $('budgetCategory').value === CUSTOM_OPT;
+        const category = clampStr(isCustom ? $('budgetCustomName').value : $('budgetCategory').value, 40);
+        const amount = safeNum($('budgetAmount').value);
         const month = $('monthFilter').value || monthNow;
-
-        if (!Number.isFinite(amount) || amount <= 0) {
-          showStatus('請輸入大於 0 的預算金額。', 'error');
-          return;
-        }
+        const isSavings = isCustom ? $('budgetIsSavings').checked : isBudgetSavings({ category });
+        if (!category || !amount) return showStatus('請輸入有效的預算名稱與金額。', 'error');
 
         const btn = $('budgetSubmit');
-        btn.disabled = true;
-        btn.textContent = '儲存預算中…';
+        btn.disabled = true; btn.textContent = '儲存中…';
         try {
-          const existing = budgets.find(item => item.month === month && item.category === category);
+          const existing = budgets.find(b => b.month === month && b.category === category);
           if (browserStorageMode) {
-            if (existing) {
-              budgets = budgets.map(item => item.id === existing.id ? { ...item, amount, currency } : item);
-            } else {
-              budgets.push({ id: makeId(), category, amount, month, currency, createdAt: new Date().toISOString() });
-            }
-            saveLocalData();
+            if (existing) budgets = budgets.map(b => b.id === existing.id ? { ...b, amount, currency, isSavings } : b);
+            else budgets.push({ id: makeId(), category, amount, month, currency, isSavings, createdAt: new Date().toISOString() });
+            saveLocal();
           } else if (existing?.id) {
-            const updated = await pbRequest(`/api/collections/budgets/records/${encodeURIComponent(existing.id)}`, {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ amount, currency })
+            await patchRecord('budgets', existing.id, { amount, currency, isSavings }, upd => {
+              budgets = budgets.map(b => b.id === existing.id ? { ...b, ...upd } : b);
             });
-            budgets = budgets.map(item => item.id === existing.id ? { ...updated, createdAt: updated.createdAt || updated.created || '' } : item);
           } else {
             const created = await pbRequest('/api/collections/budgets/records', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ user: pbUserId, owner: pbUserId, category, amount, month, currency })
+              method: 'POST', headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ user: pbUserId, owner: pbUserId, category, amount, month, currency, isSavings })
             });
-            budgets.push({ ...created, createdAt: created.createdAt || created.created || '' });
+            budgets.push({ ...created, isSavings, createdAt: created.createdAt || created.created || '' });
           }
-
-          $('budgetAmount').value = '';
+          $('budgetAmount').value = ''; $('budgetCustomName').value = ''; $('budgetIsSavings').checked = false;
+          populateBudgetSelect(category);
           renderAll();
+          celebrate(['🎯', '✨', '💪']);
           showStatus(`已儲存 ${month}「${category}」預算：${formatMoney(amount)}`, 'success');
-        } catch (error) {
-          console.error('儲存預算失敗', error);
-          showStatus(pbErrorMessage(error), 'error');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = '儲存此分類預算';
-        }
+        } catch (err) { showStatus(pbError(err), 'error'); }
+        finally { btn.disabled = false; btn.textContent = '💾 儲存此預算項目'; }
       });
 
-      $('pbLoginForm').addEventListener('submit', async event => {
-        event.preventDefault();
-        const collection = $('pbAuthCollection').value.trim() || 'users';
-        const identity = $('pbIdentity').value.trim();
-        const password = $('pbPassword').value;
-        if (!identity || !password) return;
-
-        const btn = $('pbLoginButton');
-        btn.disabled = true;
-        btn.textContent = '登入中…';
+      $('pbLoginForm').addEventListener('submit', async e => {
+        e.preventDefault();
+        const col = $('pbAuthCollection').value.trim() || 'users';
+        if (!/^[a-zA-Z0-9_-]{1,64}$/.test(col)) return showStatus('認證集合名稱格式不合法。', 'error');
+        const identity = $('pbIdentity').value.trim(), password = $('pbPassword').value;
+        const btn = $('pbLoginButton'); btn.disabled = true; btn.textContent = '登入中…';
         try {
-          const authData = await pbRequest(`/api/collections/${encodeURIComponent(collection)}/auth-with-password`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ identity, password })
+          const auth = await pbRequest(`/api/collections/${encodeURIComponent(col)}/auth-with-password`, {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identity, password })
           });
-          pbToken = authData?.token || '';
-          pbUserId = authData?.record?.id || '';
-          pbCollection = collection;
+          pbToken = auth?.token || ''; pbUserId = auth?.record?.id || ''; pbCollection = col;
           $('pbPassword').value = '';
-          localStorage.setItem(PB_AUTH_KEY, JSON.stringify({ token: pbToken, userId: pbUserId, collection }));
-          setAuthUI(true);
-          showStatus('已登入 PocketBase，正在同步紀錄…', 'success');
+          localStorage.setItem(KEYS.auth, JSON.stringify({ token: pbToken, userId: pbUserId, collection: col }));
+          $('pbLoginForm').classList.add('hidden'); $('pbAccountPanel').classList.replace('hidden', 'flex');
           await loadAccountData();
-        } catch (error) {
-          console.error('PocketBase 登入失敗', error);
-          showStatus(pbErrorMessage(error), 'error');
-        } finally {
-          btn.disabled = false;
-          btn.textContent = '登入';
-        }
+        } catch (err) { showStatus(pbError(err), 'error'); }
+        finally { btn.disabled = false; btn.textContent = '登入'; }
       });
 
       $('pbLogoutButton').addEventListener('click', () => {
-        pbToken = '';
-        pbUserId = '';
-        localStorage.removeItem(PB_AUTH_KEY);
-        setAuthUI(false);
-        loadLocalData();
-        showStatus('已登出 PocketBase，目前切換為本機瀏覽器暫存模式。', 'info');
+        pbToken = ''; pbUserId = ''; transactions = []; budgets = [];
+        localStorage.removeItem(KEYS.auth);
+        $('pbLoginForm').classList.remove('hidden'); $('pbAccountPanel').classList.replace('flex', 'hidden');
+        loadLocal();
+        showStatus('已安全登出並切換為本機模式。', 'info');
       });
 
-      $('retryLoadButton').addEventListener('click', () => loadAccountData());
-      $('exportMonthCsvBtn').addEventListener('click', () => exportTransactionsCsv('month'));
-      $('exportAllCsvBtn').addEventListener('click', () => exportTransactionsCsv('all'));
-      $('exportJsonBtn').addEventListener('click', () => exportFullBackupJson());
-
-      $('toggleChartBtn').addEventListener('click', () => {
-        isChartOpen = !isChartOpen;
-        $('chartSection').classList.toggle('hidden', !isChartOpen);
-        renderCharts();
+      // 其余控制項事件
+      $('toggleQuickChipManager').addEventListener('click', () => $('quickChipManager').classList.toggle('hidden'));
+      $('qcType').addEventListener('change', () => fillSelect($('qcCategory'), categoriesFor($('qcType').value), false));
+      $('addQuickChipBtn').addEventListener('click', () => {
+        const amount = safeNum($('qcAmount').value), category = $('qcCategory').value, label = clampStr($('qcLabel').value || category, 20);
+        if (!amount) return showStatus('請輸入有效的快捷金額。', 'error');
+        quickChips.push({ id: makeId(), type: $('qcType').value, category, amount, label });
+        savePrefs(); renderQuickChips();
+        $('qcAmount').value = ''; $('qcLabel').value = ''; $('quickChipManager').classList.add('hidden');
       });
 
-      $('closeChartBtn').addEventListener('click', () => {
-        isChartOpen = false;
-        $('chartSection').classList.add('hidden');
+      $('toggleRecurringFormBtn').addEventListener('click', () => $('recurringForm').classList.toggle('hidden'));
+      $('recType').addEventListener('change', () => fillSelect($('recCategory'), categoriesFor($('recType').value), false));
+      $('recurringForm').addEventListener('submit', e => {
+        e.preventDefault();
+        const amount = safeNum($('recAmount').value), note = clampStr($('recNote').value, 80);
+        if (!amount || !note) return;
+        recurringTemplates.push({ id: makeId(), type: $('recType').value, category: $('recCategory').value, amount, day: Math.min(31, Math.max(1, Number($('recDay').value) || 1)), note });
+        savePrefs(); $('recAmount').value = ''; $('recNote').value = ''; $('recurringForm').classList.add('hidden'); renderRecurring();
       });
 
-      $('chartTabCategory').addEventListener('click', () => {
-        chartTab = 'category';
-        $('chartTabCategory').className = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm transition';
-        $('chartTabTrend').className = 'rounded-md px-3 py-1.5 text-slate-600 transition hover:text-slate-900';
-        renderCharts();
+      $('applyAllRecurringBtn').addEventListener('click', async () => {
+        const targetMonth = $('monthFilter').value || monthNow, btn = $('applyAllRecurringBtn');
+        btn.disabled = true; btn.textContent = '匯入中…';
+        try {
+          for (const tpl of recurringTemplates) await applyRecurringOne(tpl, targetMonth);
+          renderAll(); celebrate(['⚡', '📅', '🎉']);
+          showStatus(`已批次匯入 ${recurringTemplates.length} 筆固定項目！`, 'success');
+        } catch (err) { showStatus(pbError(err), 'error'); }
+        finally { btn.disabled = false; renderRecurring(); }
       });
 
-      $('chartTabTrend').addEventListener('click', () => {
-        chartTab = 'trend';
-        $('chartTabTrend').className = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm transition';
-        $('chartTabCategory').className = 'rounded-md px-3 py-1.5 text-slate-600 transition hover:text-slate-900';
-        renderCharts();
+      $('budgetCategory').addEventListener('change', () => { syncCustomBudgetUI(); if ($('budgetCategory').value === CUSTOM_OPT) $('budgetCustomName').focus(); });
+      $('toggleCustomBudgetBtn').addEventListener('click', () => {
+        const toCustom = $('budgetCategory').value !== CUSTOM_OPT;
+        $('budgetCategory').value = toCustom ? CUSTOM_OPT : (getAllExpenseCats()[0] || '餐飲');
+        syncCustomBudgetUI(); if (toCustom) $('budgetCustomName').focus();
+      });
+      $('budgetCustomName').addEventListener('input', e => { if (/存錢|儲蓄/.test(e.target.value)) $('budgetIsSavings').checked = true; });
+
+      $('repeatApply').addEventListener('change', e => {
+        if (e.target.checked && repeatCandidate) {
+          repeatSnapshot = { cat: $('transactionCategory').value, note: $('transactionNote').value, alloc: $('incomeAllocation').value };
+          if (categoriesFor($('transactionType').value).includes(repeatCandidate.category)) $('transactionCategory').value = repeatCandidate.category;
+          $('transactionNote').value = repeatCandidate.note || ''; $('incomeAllocation').value = repeatCandidate.allocation || '';
+        } else if (repeatSnapshot) {
+          $('transactionCategory').value = repeatSnapshot.cat; $('transactionNote').value = repeatSnapshot.note; $('incomeAllocation').value = repeatSnapshot.alloc;
+        }
       });
 
-      $('chartScopeMonth').addEventListener('click', () => {
-        chartScope = 'month';
-        $('chartScopeMonth').className = 'rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm transition';
-        $('chartScopeYear').className = 'rounded-md px-3 py-1 text-slate-600 transition hover:text-slate-900';
-        renderCategoryChart();
-      });
+      $('exportMonthCsvBtn').addEventListener('click', () => exportCsv('month'));
+      $('exportAllCsvBtn').addEventListener('click', () => exportCsv('all'));
+      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), currency, transactions, budgets, quickChips, recurringTemplates }, null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
 
-      $('chartScopeYear').addEventListener('click', () => {
-        chartScope = 'year';
-        $('chartScopeYear').className = 'rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm transition';
-        $('chartScopeMonth').className = 'rounded-md px-3 py-1 text-slate-600 transition hover:text-slate-900';
-        renderCategoryChart();
-      });
+      const setTabStyle = (activeBtn, otherBtn) => {
+        activeBtn.className = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm';
+        otherBtn.className = 'rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900';
+      };
+      $('toggleChartBtn').addEventListener('click', () => { isChartOpen = !isChartOpen; $('chartSection').classList.toggle('hidden', !isChartOpen); renderCharts(); });
+      $('closeChartBtn').addEventListener('click', () => { isChartOpen = false; $('chartSection').classList.add('hidden'); });
+      $('chartTabCategory').addEventListener('click', () => { chartTab = 'category'; setTabStyle($('chartTabCategory'), $('chartTabTrend')); renderCharts(); });
+      $('chartTabTrend').addEventListener('click', () => { chartTab = 'trend'; setTabStyle($('chartTabTrend'), $('chartTabCategory')); renderCharts(); });
+      $('chartScopeMonth').addEventListener('click', () => { chartScope = 'month'; setTabStyle($('chartScopeMonth'), $('chartScopeYear')); renderCategoryChart(); });
+      $('chartScopeYear').addEventListener('click', () => { chartScope = 'year'; setTabStyle($('chartScopeYear'), $('chartScopeMonth')); renderCategoryChart(); });
+      $('trendMonths6').addEventListener('click', () => { trendRange = 6; setTabStyle($('trendMonths6'), $('trendMonths12')); renderTrendChart(); });
+      $('trendMonths12').addEventListener('click', () => { trendRange = 12; setTabStyle($('trendMonths12'), $('trendMonths6')); renderTrendChart(); });
 
-      $('trendMonths6').addEventListener('click', () => {
-        trendRange = 6;
-        $('trendMonths6').className = 'rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm transition';
-        $('trendMonths12').className = 'rounded-md px-3 py-1 text-slate-600 transition hover:text-slate-900';
-        renderTrendChart();
-      });
+      $('retryLoadButton').addEventListener('click', loadAccountData);
+      $('monthFilter').addEventListener('change', renderAll);
+      $('currencySelect').addEventListener('change', e => { currency = e.target.value; $('txCurrency').value = currency; updateFxUI(true); renderQuickChips(); renderAll(); });
+      $('txCurrency').addEventListener('change', () => updateFxUI(true));
+      $('fxRateInput').addEventListener('input', updateFxPreview);
+      $('transactionType').addEventListener('change', () => { refreshSelects(); renderRepeatSuggestion(); });
+      $('transactionDate').addEventListener('change', renderRepeatSuggestion);
+      $('transactionAmount').addEventListener('input', () => { updateFxPreview(); renderRepeatSuggestion(); });
+      $('toggleAllRecords').addEventListener('click', () => { showAllTransactions = !showAllTransactions; renderAll(); });
+      $('recordSearch').addEventListener('input', renderAll);
+      $('recordTypeFilter').addEventListener('change', renderAll);
 
-      $('trendMonths12').addEventListener('click', () => {
-        trendRange = 12;
-        $('trendMonths12').className = 'rounded-md bg-white px-3 py-1 text-emerald-800 shadow-sm transition';
-        $('trendMonths6').className = 'rounded-md px-3 py-1 text-slate-600 transition hover:text-slate-900';
-        renderTrendChart();
-      });
-
-      $('monthFilter').addEventListener('change', () => renderAll());
-      $('currencySelect').addEventListener('change', event => {
-        currency = event.target.value;
-        $('txCurrency').value = currency;
-        updateFxRateUI(true);
-        renderQuickChips();
-        renderAll();
-        renderRepeatSuggestion();
-      });
-      $('txCurrency').addEventListener('change', () => updateFxRateUI(true));
-      $('fxRateInput').addEventListener('input', () => updateFxPreview());
-      $('transactionType').addEventListener('change', () => {
-        updateTransactionCategories();
-        renderRepeatSuggestion();
-      });
-      $('transactionDate').addEventListener('change', () => renderRepeatSuggestion());
-      $('transactionAmount').addEventListener('input', () => {
-        updateFxPreview();
-        renderRepeatSuggestion();
-      });
-      $('toggleAllRecords').addEventListener('click', () => {
-        showAllTransactions = !showAllTransactions;
-        renderAll();
-      });
-      $('recordSearch').addEventListener('input', () => renderAll());
-      $('recordTypeFilter').addEventListener('change', () => renderAll());
-
-      addOptions($('budgetCategory'), expenseCategories);
-      addOptions($('qcCategory'), expenseCategories);
-      addOptions($('recCategory'), expenseCategories);
-      updateTransactionCategories();
-      loadUserPreferences();
+      // 初始化
+      loadPrefs();
+      refreshSelects();
       renderQuickChips();
-
       (async function init() {
         try {
-          const savedSession = JSON.parse(localStorage.getItem(PB_AUTH_KEY) || 'null');
-          if (savedSession?.token && savedSession?.userId) {
-            pbToken = savedSession.token;
-            pbUserId = savedSession.userId;
-            pbCollection = savedSession.collection || 'users';
+          const saved = JSON.parse(localStorage.getItem(KEYS.auth) || 'null');
+          if (saved?.token && saved?.userId && /^[a-zA-Z0-9_-]{1,64}$/.test(saved.collection || 'users')) {
+            pbToken = saved.token; pbUserId = saved.userId; pbCollection = saved.collection || 'users';
             $('pbAuthCollection').value = pbCollection;
-            const refreshed = await pbRequest(`/api/collections/${encodeURIComponent(pbCollection)}/auth-refresh`, { method: 'POST' });
-            pbToken = refreshed?.token || pbToken;
-            pbUserId = refreshed?.record?.id || pbUserId;
-            localStorage.setItem(PB_AUTH_KEY, JSON.stringify({ token: pbToken, userId: pbUserId, collection: pbCollection }));
-            setAuthUI(true);
-            await loadAccountData();
-            return;
+            const ref = await pbRequest(`/api/collections/${encodeURIComponent(pbCollection)}/auth-refresh`, { method: 'POST' });
+            pbToken = ref?.token || pbToken; pbUserId = ref?.record?.id || pbUserId;
+            localStorage.setItem(KEYS.auth, JSON.stringify({ token: pbToken, userId: pbUserId, collection: pbCollection }));
+            $('pbLoginForm').classList.add('hidden'); $('pbAccountPanel').classList.replace('hidden', 'flex');
+            return await loadAccountData();
           }
-        } catch (error) {
-          console.warn('既有 PocketBase 工作階段已失效，改用本機模式', error);
-          localStorage.removeItem(PB_AUTH_KEY);
-          pbToken = '';
-          pbUserId = '';
-        }
-        setAuthUI(false);
-        loadLocalData();
+        } catch { localStorage.removeItem(KEYS.auth); pbToken = ''; pbUserId = ''; }
+        loadLocal();
       })();
     </script>
   </body>
