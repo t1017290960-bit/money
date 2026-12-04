@@ -86,11 +86,11 @@
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
           <div class="lg:max-w-sm">
             <h2 class="font-bold">⚡ Supabase 帳戶與多站隔離同步</h2>
-            <p class="mt-1 text-xs leading-relaxed text-slate-600">走 Data API 連線池、精準欄位分頁讀取與前綴隔離（<code class="rounded bg-slate-100 px-1 font-mono text-[11px]">fin_*</code> + RLS），避免共用資料庫飽和，不保存密碼。</p>
+            <p class="mt-1 text-xs leading-relaxed text-slate-600">支援 <code class="rounded bg-slate-100 px-1 font-mono text-[11px]">sb_publishable_</code> / Anon Key、分頁讀取與前綴隔離（<code class="rounded bg-slate-100 px-1 font-mono text-[11px]">fin_*</code> + RLS），不保存密碼。</p>
           </div>
           <form id="sbLoginForm" class="grid w-full gap-2 lg:max-w-3xl sm:grid-cols-6">
-            <input id="sbUrlInput" type="url" required autocomplete="off" placeholder="Supabase URL（https://xxx.supabase.co）" aria-label="Supabase Project URL" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none sm:col-span-3" />
-            <input id="sbAnonKeyInput" type="text" required autocomplete="off" placeholder="Anon Public Key（eyJ...）" aria-label="Supabase Anon Public Key" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none sm:col-span-2" />
+            <input id="sbUrlInput" type="url" required autocomplete="off" value="https://malzsozlmawfohsqpbro.supabase.co" placeholder="Supabase URL（https://xxx.supabase.co）" aria-label="Supabase Project URL" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none sm:col-span-3" />
+            <input id="sbAnonKeyInput" type="text" required autocomplete="off" value="sb_publishable_F1Gu0lKuyBAqpH-TM_owXg_UWZs4B2b" placeholder="Publishable / Anon Key（sb_publishable_... 或 eyJ...）" aria-label="Supabase Publishable or Anon Key" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none sm:col-span-2" />
             <input id="sbTablePrefix" type="text" value="fin_" maxlength="24" pattern="[a-zA-Z0-9_]*" autocomplete="off" placeholder="表前綴（預設 fin_）" aria-label="資料表前綴" title="多網站共用時區分資料表前綴，例如 fin_" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono focus:border-emerald-600 focus:outline-none sm:col-span-1" />
             <input id="sbEmail" type="email" required autocomplete="username" placeholder="帳戶電郵" aria-label="Supabase 帳戶電郵" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2" />
             <input id="sbPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="密碼（至少 6 位）" aria-label="密碼" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2" />
@@ -444,7 +444,9 @@
       let transactions = [], budgets = [], quickChips = [], recurringTemplates = [], customFxRates = {}, budgetKindOverrides = {}, budgetNoCarryOverrides = {};
       let isOwner = false, currency = 'HKD', browserStorageMode = false, showAllTransactions = false;
       let repeatCandidate = null, repeatSnapshot = null;
-      let sbUrl = '', sbAnonKey = '', sbPrefix = 'fin_', sbAccessToken = '', sbRefreshToken = '', sbUserId = '';
+      let sbUrl = 'https://malzsozlmawfohsqpbro.supabase.co';
+      let sbAnonKey = 'sb_publishable_F1Gu0lKuyBAqpH-TM_owXg_UWZs4B2b';
+      let sbPrefix = 'fin_', sbAccessToken = '', sbRefreshToken = '', sbUserId = '';
       let isChartOpen = false, chartTab = 'category', chartScope = 'month', trendRange = 6;
       let budgetFormIsGoal = false;
       let budgetViewFilter = 'all';
@@ -477,6 +479,14 @@
       const clampStr = (v, max = 120) => String(v ?? '').trim().slice(0, max);
       const tblName = base => `${/^[a-zA-Z0-9_]{0,24}$/.test(sbPrefix) ? sbPrefix : 'fin_'}${base}`;
       const isMonthlySavingName = name => /存錢|儲蓄/.test(String(name || ''));
+
+      // 自動移除誤貼的 /rest/v1/ 或 /auth/v1/ 路徑，保留純淨 Project URL
+      function normalizeSupabaseUrl(raw) {
+        return String(raw || '')
+          .trim()
+          .replace(/\/(rest|auth|storage|functions|realtime)\/v1\/?.*$/i, '')
+          .replace(/\/+$/, '');
+      }
 
       // 預算分類與計算模式編解碼（支援「目前目標」「每個月跨月結轉」「每個月獨立計算」）
       function stripBudgetPrefix(rawCat) {
@@ -519,7 +529,6 @@
         } else if (typeof raw?.noCarryover === 'boolean') {
           noCarryover = raw.noCarryover;
         } else {
-          // 「存錢」預設為每個月獨立計算，不將上月金額結轉
           noCarryover = isMonthlySavingName(category);
         }
 
@@ -700,7 +709,7 @@
         try { budgetNoCarryOverrides = JSON.parse(localStorage.getItem(KEYS.budgetNoCarry)) || {}; } catch { budgetNoCarryOverrides = {}; }
         try {
           const cfg = JSON.parse(localStorage.getItem(KEYS.sbConfig) || 'null');
-          if (cfg?.url) { sbUrl = cfg.url; $('sbUrlInput').value = cfg.url; }
+          if (cfg?.url) { sbUrl = normalizeSupabaseUrl(cfg.url); $('sbUrlInput').value = sbUrl; }
           if (cfg?.anonKey) { sbAnonKey = cfg.anonKey; $('sbAnonKeyInput').value = cfg.anonKey; }
           if (typeof cfg?.prefix === 'string') { sbPrefix = cfg.prefix; $('sbTablePrefix').value = cfg.prefix; }
         } catch {}
@@ -905,13 +914,13 @@
         if (!err) return '操作失敗，請稍後再試。';
         if (err.name === 'AbortError') return '連線逾時，請檢查網路或 Supabase 專案狀態。';
         const msg = String(err.message || '');
-        if (/Invalid login credentials/i.test(msg)) return '電郵或密碼不正確。';
+        if (/Invalid login credentials/i.test(msg)) return '電郵或密碼不正確（若尚未建立帳號，請先點選「註冊」）。';
         if (/Email not confirmed/i.test(msg)) return '請先前往信箱完成 Supabase 驗證信確認，或在 Supabase Auth 關閉 Confirm email。';
         if (/User already registered/i.test(msg)) return '此電郵已註冊，請直接點選「登入」。';
         if (err.status === 400) return `請求參數錯誤：${msg || '請檢查輸入格式。'}`;
         if (err.status === 401 || err.status === 403) return '登入憑證已過期或 RLS 權限不足，請重新登入並確認已執行 SQL 權限腳本。';
         if (err.status === 404 || /relation .* does not exist/i.test(msg)) return `找不到資料表（${tblName('transactions')} / ${tblName('budgets')}），請先於 Supabase SQL Editor 執行建表腳本。`;
-        if (err.name === 'TypeError') return '無法連線至 Supabase，請確認 Project URL 與 Anon Key 是否正確。';
+        if (err.name === 'TypeError') return '無法連線至 Supabase，請確認 Project URL 與 Publishable/Anon Key 是否正確。';
         return `Supabase 錯誤：${msg || '請稍後再試。'}`;
       }
 
@@ -1198,7 +1207,6 @@
         let amtTxt, amtCls, detailTxt, detailCls = 'mt-1 text-xs text-slate-500', statusTxt, statusCls = 'text-xs text-slate-500';
 
         if (item.isSavings) {
-          // 🎯 目前目標（跨月累積）
           const carriedSaved = carry > base ? carry - base : Math.max(0, carry);
           const totalSaved = spent + carriedSaved;
           const met = totalSaved >= cap;
@@ -1218,7 +1226,6 @@
             statusTxt = `已存 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%（尚差 ${formatMoney(cap - totalSaved)} 達成目標）`;
           }
         } else if (item.isMonthlySaving) {
-          // 📅 每個月中的「存錢／儲蓄」：按每個月獨立計算，不結轉上月
           const met = spent >= cap && cap > 0;
           const ratio = cap > 0 ? spent / cap : 0;
           amtTxt = `已存 ${formatMoney(spent)} / ${formatMoney(cap)}`;
@@ -1237,7 +1244,6 @@
             statusTxt = `本月已存 ${Math.round(ratio * 100)}%（尚差 ${formatMoney(Math.max(0, cap - spent))} 達成）`;
           }
         } else {
-          // 📅 每個月一般開支預算
           const over = spent > cap || cap <= 0, ratio = cap > 0 ? spent / cap : 1, warn = !over && ratio >= 0.8;
           amtTxt = `${formatMoney(spent)} / ${formatMoney(cap)}`;
           amtCls = `text-sm ${over ? 'font-bold text-rose-700' : warn ? 'font-bold text-amber-700' : 'text-slate-700'}`;
@@ -1794,13 +1800,14 @@
       }
 
       function readSbInputs() {
-        const rawUrl = $('sbUrlInput').value.trim().replace(/\/+$/, '');
+        const cleanUrl = normalizeSupabaseUrl($('sbUrlInput').value);
+        $('sbUrlInput').value = cleanUrl;
         const key = $('sbAnonKeyInput').value.trim();
         const prefix = $('sbTablePrefix').value.trim();
-        if (!/^https:\/\/[a-zA-Z0-9.-]+/.test(rawUrl)) throw new Error('請輸入有效的 Supabase Project URL（https://...supabase.co）。');
-        if (key.length < 20) throw new Error('請輸入有效的 Supabase Anon Public Key。');
+        if (!/^https:\/\/[a-zA-Z0-9.-]+/.test(cleanUrl)) throw new Error('請輸入有效的 Supabase Project URL（https://...supabase.co）。');
+        if (key.length < 20) throw new Error('請輸入有效的 Supabase Publishable 或 Anon Key。');
         if (!/^[a-zA-Z0-9_]{0,24}$/.test(prefix)) throw new Error('資料表前綴僅限英數字與底線（例如 fin_）。');
-        sbUrl = rawUrl; sbAnonKey = key; sbPrefix = prefix;
+        sbUrl = cleanUrl; sbAnonKey = key; sbPrefix = prefix;
         savePrefs();
       }
 
