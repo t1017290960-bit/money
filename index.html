@@ -28,7 +28,7 @@
           <div class="pointer-events-none absolute -right-3 -top-6 text-8xl opacity-20">💰</div>
           <p class="text-xs font-bold uppercase tracking-[0.2em] text-emerald-100">✨ 個人財務小天地</p>
           <h1 class="mt-1.5 text-3xl font-extrabold tracking-tight sm:text-4xl">收支與預算</h1>
-          <p id="coachBannerText" class="mt-2 text-sm font-medium text-emerald-50">每一筆都有記錄，讓理財進度看得見！</p>
+          <p class="mt-2 text-sm font-medium text-emerald-50">每一筆都有記錄，讓每月開支與儲蓄目標都看得見！</p>
         </div>
 
         <div class="flex flex-col gap-3 rounded-2xl border border-white/80 bg-white/90 p-4 shadow-lg shadow-slate-900/5 backdrop-blur">
@@ -122,7 +122,7 @@
           <p id="accumulatedSummaryHint" class="mt-1 text-xs text-sky-700/80"></p>
         </article>
         <article class="rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50 p-4 shadow-md shadow-indigo-900/5 transition hover:-translate-y-0.5">
-          <p class="text-sm font-semibold text-indigo-800">🎯 本月可用預算</p>
+          <p class="text-sm font-semibold text-indigo-800">🎯 每月預算與目標</p>
           <p id="budgetTotal" class="mt-2 text-2xl font-extrabold text-indigo-700">—</p>
           <p id="budgetTotalBreakdown" class="mt-1 text-xs text-indigo-700/80"></p>
         </article>
@@ -305,48 +305,60 @@
             <button id="applyAllRecurringBtn" type="button" class="mt-4 hidden w-full rounded-lg border border-teal-300 bg-teal-50 px-4 py-2.5 text-sm font-bold text-teal-900 hover:bg-teal-100">⚡ 一鍵匯入本月全部固定項目</button>
           </section>
 
-          <!-- 設定每月預算 -->
+          <!-- 設定每月預算與目標 -->
           <section class="rounded-3xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/80 p-5 shadow-lg shadow-indigo-900/5 sm:p-6">
             <div class="mb-4">
-              <h2 class="text-lg font-extrabold">🎯 設定每月預算</h2>
-              <p class="mt-1 text-sm text-slate-500">可選擇預設分類或自訂預算名稱；預算由所選月份起沿用至之後月份。</p>
+              <h2 class="text-lg font-extrabold">🎯 設定每月預算與目標</h2>
+              <p class="mt-1 text-sm text-slate-500">可設定「每個月」開支上限或「目前目標」儲蓄計畫，支援自訂名稱。</p>
             </div>
             <form id="budgetForm" class="space-y-4">
+              <!-- 歸類切換：每個月 vs 目前目標 -->
+              <div>
+                <span class="block text-xs font-bold text-slate-600">歸入分類</span>
+                <div class="mt-1.5 grid grid-cols-2 gap-2 rounded-xl border border-indigo-200/80 bg-indigo-50/70 p-1">
+                  <button id="budgetKindExpense" type="button" class="rounded-lg bg-white px-3 py-2 text-xs font-bold text-indigo-900 shadow-sm transition">📅 每個月（開支預算）</button>
+                  <button id="budgetKindGoal" type="button" class="rounded-lg px-3 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900">🎯 目前目標（儲蓄計畫）</button>
+                </div>
+              </div>
+
               <div>
                 <div class="flex items-center justify-between gap-2">
-                  <label for="budgetCategory" class="text-sm font-medium">預算分類／名稱</label>
+                  <label for="budgetCategory" class="text-sm font-medium">項目分類／名稱</label>
                   <button id="toggleCustomBudgetBtn" type="button" class="rounded-md border border-indigo-200 bg-white px-2.5 py-1 text-xs font-semibold text-indigo-800 shadow-sm hover:bg-indigo-100">+ 自訂名稱</button>
                 </div>
                 <select id="budgetCategory" class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-indigo-600 focus:outline-none"></select>
               </div>
-              <div id="budgetCustomNameWrap" class="hidden space-y-2.5 rounded-2xl border border-indigo-200 bg-white p-3.5">
-                <label for="budgetCustomName" class="block text-xs font-bold text-indigo-950">自訂預算名稱</label>
-                <input id="budgetCustomName" type="text" maxlength="40" placeholder="例如：寵物、日本旅行、家用、健身" class="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none" />
-                <label class="flex cursor-pointer items-center gap-2 text-xs text-slate-700">
-                  <input id="budgetIsSavings" type="checkbox" class="h-4 w-4 accent-emerald-700" />
-                  <span>作為「儲蓄目標」計算（多存金額正向累積至下月）</span>
-                </label>
+
+              <div id="budgetCustomNameWrap" class="hidden rounded-2xl border border-indigo-200 bg-white p-3.5">
+                <label for="budgetCustomName" class="block text-xs font-bold text-indigo-950">自訂名稱</label>
+                <input id="budgetCustomName" type="text" maxlength="40" placeholder="例如：寵物、日本旅行、緊急備用金" class="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none" />
               </div>
-              <label class="block text-sm font-medium">預算／目標金額
+
+              <label class="block text-sm font-medium">每月預算／目標金額
                 <input id="budgetAmount" type="number" min="0.01" max="999999999" step="0.01" required placeholder="例如 8000" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-indigo-600 focus:outline-none" />
               </label>
               <p id="budgetMonthLabel" class="text-sm text-slate-500"></p>
-              <button id="budgetSubmit" type="submit" class="w-full rounded-xl bg-indigo-700 px-4 py-2.5 font-bold text-white shadow-md shadow-indigo-900/10 transition hover:bg-indigo-800 disabled:opacity-60">💾 儲存此預算項目</button>
+              <button id="budgetSubmit" type="submit" class="w-full rounded-xl bg-indigo-700 px-4 py-2.5 font-bold text-white shadow-md shadow-indigo-900/10 transition hover:bg-indigo-800 disabled:opacity-60">💾 儲存此項目</button>
             </form>
           </section>
         </div>
 
         <div class="space-y-6">
-          <!-- 預算使用情況 -->
+          <!-- 預算使用情況（分為：每個月 & 目前目標） -->
           <section class="rounded-3xl border border-amber-100 bg-white/95 p-5 shadow-lg shadow-amber-900/5 sm:p-6">
-            <div class="flex flex-wrap items-start justify-between gap-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-lg font-extrabold">📊 預算使用情況</h2>
-                <p class="mt-1 text-sm text-slate-500">含剩餘天數「每日可用額度」、80% 警戒提示與行內編輯。</p>
+                <p class="mt-1 text-sm text-slate-500">清楚區分「每個月」開支控管與「目前目標」累積進度。</p>
               </div>
-              <p id="budgetRemaining" class="text-sm font-semibold text-slate-600"></p>
+              <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-bold">
+                <button id="budgetFilterAll" type="button" class="rounded-lg bg-white px-2.5 py-1.5 text-slate-900 shadow-sm">全部</button>
+                <button id="budgetFilterMonthly" type="button" class="rounded-lg px-2.5 py-1.5 text-slate-600 hover:text-slate-900">📅 每個月</button>
+                <button id="budgetFilterGoal" type="button" class="rounded-lg px-2.5 py-1.5 text-slate-600 hover:text-slate-900">🎯 目前目標</button>
+              </div>
             </div>
-            <div id="budgetList" class="mt-5 space-y-4"></div>
+            <p id="budgetRemaining" class="mt-2 text-xs font-semibold text-slate-500"></p>
+            <div id="budgetList" class="mt-4 space-y-5"></div>
           </section>
 
           <!-- 近期紀錄 -->
@@ -414,6 +426,8 @@
       let repeatCandidate = null, repeatSnapshot = null;
       let pbToken = '', pbUserId = '', pbCollection = 'users';
       let isChartOpen = false, chartTab = 'category', chartScope = 'month', trendRange = 6;
+      let budgetFormIsGoal = false;
+      let budgetViewFilter = 'all'; // 'all' | 'monthly' | 'goal'
 
       // 安全 DOM 建構器（杜絕 innerHTML XSS）
       function el(tag, opts = {}, ...children) {
@@ -437,7 +451,7 @@
         return node;
       }
 
-      const catIcon = c => CAT_ICONS[c] || (/存|儲/.test(c) ? '🐷' : /旅|飛/.test(c) ? '✈️' : /寵/.test(c) ? '🐾' : '✨');
+      const catIcon = c => CAT_ICONS[c] || (/存|儲/.test(c) ? '🐷' : /旅|飛/.test(c) ? '✈️' : /寵/.test(c) ? '🐾' : /備用|基金/.test(c) ? '🛡️' : '✨');
       const makeId = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const safeNum = (v, max = 999999999) => { const n = Number(v); return Number.isFinite(n) && n > 0 && n <= max ? n : 0; };
       const clampStr = (v, max = 120) => String(v ?? '').trim().slice(0, max);
@@ -460,13 +474,9 @@
       }
       const hideStatus = () => $('statusMessage').classList.add('hidden');
 
-      // 慶祝微動畫
       function celebrate(emojis = ['🎉', '✨', '💰', '🌟']) {
         for (let i = 0; i < 12; i++) {
-          const span = el('span', {
-            className: 'confetti-pop',
-            text: emojis[i % emojis.length]
-          });
+          const span = el('span', { className: 'confetti-pop', text: emojis[i % emojis.length] });
           span.style.left = `${15 + Math.random() * 70}vw`;
           span.style.top = `${45 + Math.random() * 30}vh`;
           span.style.animationDelay = `${Math.random() * 0.2}s`;
@@ -504,11 +514,12 @@
         $('levelProgressText').textContent = count >= 200 ? '已達最高殿堂！' : `再記 ${tier.max - count} 筆升級`;
         $('levelProgressBar').style.width = `${pct}%`;
 
-        const savingsItem = monthBudgets.find(b => b.isSavings);
-        let tip = '💡 隨手記下一筆，掌控每一分錢的去向！';
+        const savingsItems = monthBudgets.filter(b => b.isSavings);
+        const totalSavedMonth = savingsItems.reduce((s, b) => s + b.spentAmount, 0);
+        let tip = '💡 隨手記下一筆，掌控每月開支與目前目標！';
         if (streak >= 7) tip = `🔥 太強了！已連續記帳 ${streak} 天，財務習慣正在發光！`;
-        else if (savingsItem && savingsItem.spentAmount > 0) tip = `🐷 本月已存入 ${formatMoney(savingsItem.spentAmount)}，離夢想又近一步！`;
-        else if (monthBalance > 0) tip = `🌈 本月目前結餘為正數 ${formatMoney(monthBalance)}，繼續保持！`;
+        else if (totalSavedMonth > 0) tip = `🎯 本月已為目前目標存入 ${formatMoney(totalSavedMonth)}，繼續保持！`;
+        else if (monthBalance > 0) tip = `🌈 本月目前結餘為正數 ${formatMoney(monthBalance)}，離目標更近一步！`;
         $('dailyMotivationTip').textContent = tip;
       }
 
@@ -528,13 +539,23 @@
         if (keepPrev && items.includes(prev)) select.value = prev;
       }
 
+      function setBudgetFormKind(isGoal) {
+        budgetFormIsGoal = isGoal;
+        $('budgetKindExpense').className = isGoal
+          ? 'rounded-lg px-3 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900'
+          : 'rounded-lg bg-white px-3 py-2 text-xs font-bold text-indigo-900 shadow-sm transition';
+        $('budgetKindGoal').className = isGoal
+          ? 'rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition'
+          : 'rounded-lg px-3 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900';
+      }
+
       function populateBudgetSelect(preferred = '') {
         const select = $('budgetCategory');
         const prev = preferred || select.value;
         const cats = getAllExpenseCats();
         select.replaceChildren(
           ...cats.map(c => el('option', { value: c, text: `${catIcon(c)} ${c}` })),
-          el('option', { value: CUSTOM_OPT, text: '✏️ 自訂預算名稱…' })
+          el('option', { value: CUSTOM_OPT, text: '✏️ 自訂名稱…' })
         );
         if (prev === CUSTOM_OPT || cats.includes(prev)) select.value = prev;
         syncCustomBudgetUI();
@@ -555,7 +576,6 @@
         fillSelect($('recCategory'), categoriesFor($('recType').value));
       }
 
-      // 偏好設定存取
       const loadPrefs = () => {
         try { quickChips = JSON.parse(localStorage.getItem(KEYS.chips)) || [...DEFAULT_CHIPS]; } catch { quickChips = [...DEFAULT_CHIPS]; }
         try { recurringTemplates = JSON.parse(localStorage.getItem(KEYS.rec)) || []; } catch { recurringTemplates = []; }
@@ -746,7 +766,7 @@
         return acc;
       }
 
-      // PocketBase 網路層（含逾時保護與安全錯誤訊息）
+      // PocketBase 網路層
       function pbError(err) {
         if (!err) return '操作失敗，請稍後再試。';
         if (err.name === 'AbortError') return '連線逾時，請檢查網路或 PocketBase 伺服器狀態。';
@@ -953,7 +973,7 @@
       function renderAll() {
         refreshSelects();
         const month = $('monthFilter').value || monthNow;
-        $('budgetMonthLabel').textContent = `預算月份：${month}（可用上方月份切換）`;
+        $('budgetMonthLabel').textContent = `生效月份：${month}（可用上方月份切換）`;
 
         const monthTxs = transactions.filter(t => t.month === month);
         const newInc = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
@@ -963,7 +983,11 @@
         const balance = totalInc - exp;
 
         const monthBudgets = budgetsWithCarryover(month);
-        const budgetSum = monthBudgets.reduce((s, b) => s + (Number(b.availableAmount) || 0), 0);
+        const monthlyGroup = monthBudgets.filter(b => !b.isSavings);
+        const goalGroup = monthBudgets.filter(b => b.isSavings);
+        const monthlyCapSum = monthlyGroup.reduce((s, b) => s + (Number(b.availableAmount) || 0), 0);
+        const goalCapSum = goalGroup.reduce((s, b) => s + (Number(b.availableAmount) || 0), 0);
+        const budgetSum = monthlyCapSum + goalCapSum;
 
         $('incomeTotal').textContent = formatMoney(totalInc);
         $('incomeTotal').className = `mt-2 text-2xl font-extrabold ${totalInc < 0 ? 'text-rose-700' : 'text-emerald-700'}`;
@@ -974,101 +998,162 @@
         $('accumulatedSummaryHint').textContent = `將結轉至下月累積結餘：${formatMoney(balance)}`;
         $('budgetTotal').textContent = formatMoney(budgetSum);
         $('budgetTotal').className = `mt-2 text-2xl font-extrabold ${budgetSum < 0 ? 'text-rose-700' : 'text-indigo-700'}`;
-        $('budgetTotalBreakdown').textContent = monthBudgets.length ? '僅計算分類預算（不計入累積結餘）' : '';
-        $('budgetRemaining').textContent = monthBudgets.length ? `預算餘額 ${formatMoney(budgetSum - exp)}` : '尚未設定預算';
+        $('budgetTotalBreakdown').textContent = monthBudgets.length
+          ? `📅 每月 ${formatMoney(monthlyCapSum)} ・ 🎯 目標 ${formatMoney(goalCapSum)}`
+          : '';
+        $('budgetRemaining').textContent = monthBudgets.length
+          ? `共 ${monthlyGroup.length} 項每月預算、${goalGroup.length} 項目前目標`
+          : '尚未設定預算或目標';
 
         updateMotivationBoard(balance, monthBudgets);
-        renderBudgetList(month, monthTxs, monthBudgets);
+        renderBudgetList(month, monthTxs, monthlyGroup, goalGroup);
         renderRecurring();
         renderTransactionList(monthTxs);
         renderCharts();
       }
 
-      function renderBudgetList(month, monthTxs, monthBudgets) {
+      // 單張預算／目標卡片建構
+      function buildBudgetCard(item, monthTxs, remDays) {
+        const spent = monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const cap = Number(item.availableAmount) || 0, base = Number(item.baseAmount) || 0, carry = Number(item.carryOver) || 0;
+        const bar = el('div', 'h-full rounded-full transition-all duration-500');
+        let amtTxt, amtCls, detailTxt, detailCls = 'mt-1 text-xs text-slate-500', statusTxt, statusCls = 'text-xs text-slate-500';
+
+        if (item.isSavings) {
+          const carriedSaved = carry > base ? carry - base : Math.max(0, carry);
+          const totalSaved = spent + carriedSaved;
+          const met = totalSaved >= cap;
+          amtTxt = `已存 ${formatMoney(totalSaved)} / 目標 ${formatMoney(cap)}`;
+          amtCls = `text-sm ${met ? 'font-bold text-emerald-700' : 'text-slate-700'}`;
+          detailTxt = carry > base ? `本月目標 ${formatMoney(base)}（上月結轉 ${formatMoney(carry)} 扣抵基準後淨存 ${formatMoney(carriedSaved)} ＋ 本月新增 ${formatMoney(spent)}）`
+            : carry > 0 ? `本月目標 ${formatMoney(base)}（含上月結轉 ${formatMoney(carry)} ＋ 本月新增 ${formatMoney(spent)}）`
+            : carry < 0 ? `本月目標 ${formatMoney(base)} ＋ 上月待補存差額 ${formatMoney(Math.abs(carry))}`
+            : `本月目標 ${formatMoney(base)}（無上月結轉）`;
+          if (carry !== 0) detailCls = `mt-1 text-xs font-medium ${carry > 0 ? 'text-emerald-700' : 'text-amber-700'}`;
+          bar.classList.add('bg-gradient-to-r', 'from-emerald-500', 'to-teal-500');
+          bar.style.width = `${cap > 0 ? Math.min(100, (totalSaved / cap) * 100) : 100}%`;
+          if (met) {
+            statusCls = 'text-xs font-bold text-emerald-700';
+            statusTxt = totalSaved > cap ? `🎉 已達成目標！多存 ${formatMoney(totalSaved - cap)}（結轉至下月）` : '🎉 已達成本月儲蓄目標';
+          } else {
+            statusTxt = `已存 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%（尚差 ${formatMoney(cap - totalSaved)} 達成目標）`;
+          }
+        } else {
+          const over = spent > cap || cap <= 0, ratio = cap > 0 ? spent / cap : 1, warn = !over && ratio >= 0.8;
+          amtTxt = `${formatMoney(spent)} / ${formatMoney(cap)}`;
+          amtCls = `text-sm ${over ? 'font-bold text-rose-700' : warn ? 'font-bold text-amber-700' : 'text-slate-700'}`;
+          detailTxt = carry > 0 ? `本月預算 ${formatMoney(base)} ＋ 上月結轉 ${formatMoney(carry)}`
+            : carry < 0 ? `本月預算 ${formatMoney(base)} − 上月超支結轉 ${formatMoney(Math.abs(carry))}`
+            : `本月預算 ${formatMoney(base)}（無上月結轉）`;
+          if (carry < 0) detailCls = 'mt-1 text-xs font-medium text-rose-700';
+          bar.classList.add(over ? 'bg-rose-500' : warn ? 'bg-amber-500' : 'bg-indigo-500');
+          bar.style.width = `${cap > 0 ? Math.min(100, ratio * 100) : 100}%`;
+          if (over) {
+            statusCls = 'text-xs font-bold text-rose-700';
+            statusTxt = `超出 ${formatMoney(spent - cap)}（將繼續從下月扣除）`;
+          } else {
+            const rem = cap - spent;
+            const daily = remDays > 0 ? `・剩 ${remDays} 天，每日可用 ${formatMoney(rem / remDays)}` : '';
+            statusCls = warn ? 'text-xs font-bold text-amber-700' : 'text-xs text-slate-500';
+            statusTxt = warn ? `⚠️ 已達 ${Math.round(ratio * 100)}% 警戒線（餘 ${formatMoney(rem)}${daily}）` : `已使用 ${Math.round(ratio * 100)}%${daily}`;
+          }
+        }
+
+        const row = el('div', `rounded-2xl border p-3.5 ${item.isSavings ? 'border-emerald-100 bg-emerald-50/35' : 'border-indigo-100/80 bg-slate-50/60'}`);
+        const editBtn = isOwner && el('button', {
+          type: 'button', text: '編輯',
+          className: 'rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-indigo-800 shadow-sm hover:bg-indigo-50',
+          onClick: () => toggleBudgetEditor(item, row)
+        });
+        const delBtn = isOwner && el('button', {
+          type: 'button', text: '刪除',
+          className: 'ml-1.5 rounded-md bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100',
+          onClick: () => deleteRecord('budgets', item.id, () => { budgets = budgets.filter(b => b.id !== item.id); }, `已刪除「${item.category}」。`)
+        });
+
+        row.append(
+          el('div', 'flex items-center justify-between gap-2',
+            el('span', { className: 'font-bold text-slate-800', text: `${catIcon(item.category)} ${item.category}` }),
+            el('span', { className: amtCls, text: amtTxt })
+          ),
+          el('p', { className: detailCls, text: detailTxt }),
+          el('div', 'mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200/70', bar),
+          el('div', 'mt-2 flex flex-wrap items-center justify-between gap-2',
+            el('span', { className: statusCls, text: statusTxt }),
+            el('div', 'flex items-center', editBtn, delBtn)
+          )
+        );
+        return row;
+      }
+
+      // 預算使用情況：分成「每個月」與「目前目標」兩大分類區塊
+      function renderBudgetList(month, monthTxs, monthlyGroup, goalGroup) {
         const box = $('budgetList');
-        if (!monthBudgets.length) {
-          box.replaceChildren(el('p', { className: 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: '這個月還沒有預算。先新增分類或自訂名稱預算，就能追蹤使用情況。' }));
+        if (!monthlyGroup.length && !goalGroup.length) {
+          box.replaceChildren(el('p', { className: 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: '這個月還沒有設定預算或目標。可從左側新增「每個月」開支預算或「目前目標」儲蓄計畫。' }));
           return;
         }
         const [y, m] = month.split('-').map(Number);
         const daysInM = new Date(y, m, 0).getDate();
         const remDays = month < monthNow ? 0 : month > monthNow ? daysInM : Math.max(1, daysInM - now.getDate() + 1);
+        const byName = (a, b) => String(a.category).localeCompare(String(b.category), 'zh-TW');
 
-        box.replaceChildren(...monthBudgets.sort((a, b) => String(a.category).localeCompare(String(b.category), 'zh-TW')).map(item => {
-          const spent = monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((s, t) => s + (Number(t.amount) || 0), 0);
-          const cap = Number(item.availableAmount) || 0, base = Number(item.baseAmount) || 0, carry = Number(item.carryOver) || 0;
-          const bar = el('div', 'h-full rounded-full transition-all duration-500');
-          let amtTxt, amtCls, detailTxt, detailCls = 'mt-1 text-xs text-slate-500', statusTxt, statusCls = 'text-xs text-slate-500';
+        const sections = [];
 
-          if (item.isSavings) {
-            const carriedSaved = carry > base ? carry - base : Math.max(0, carry);
-            const totalSaved = spent + carriedSaved;
-            const met = totalSaved >= cap;
-            amtTxt = `已存 ${formatMoney(totalSaved)} / 目標 ${formatMoney(cap)}`;
-            amtCls = `text-sm ${met ? 'font-bold text-emerald-700' : 'text-slate-600'}`;
-            detailTxt = carry > base ? `本月目標 ${formatMoney(base)}（上月結轉 ${formatMoney(carry)} 扣抵基準後淨存 ${formatMoney(carriedSaved)} ＋ 本月新增 ${formatMoney(spent)}）`
-              : carry > 0 ? `本月目標 ${formatMoney(base)}（含上月結轉 ${formatMoney(carry)} ＋ 本月新增 ${formatMoney(spent)}）`
-              : carry < 0 ? `本月目標 ${formatMoney(base)} ＋ 上月待補存差額 ${formatMoney(Math.abs(carry))}`
-              : `本月目標 ${formatMoney(base)}（無上月結轉）`;
-            if (carry !== 0) detailCls = `mt-1 text-xs font-medium ${carry > 0 ? 'text-emerald-700' : 'text-amber-700'}`;
-            bar.classList.add('bg-emerald-500');
-            bar.style.width = `${cap > 0 ? Math.min(100, (totalSaved / cap) * 100) : 100}%`;
-            if (met) {
-              statusCls = 'text-xs font-bold text-emerald-700';
-              statusTxt = totalSaved > cap ? `🎉 已達成目標！多存 ${formatMoney(totalSaved - cap)}（結轉至下月）` : '🎉 已達成本月儲蓄目標';
-            } else {
-              statusTxt = `已存 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%（尚差 ${formatMoney(cap - totalSaved)} 達成目標）`;
-            }
-          } else {
-            const over = spent > cap || cap <= 0, ratio = cap > 0 ? spent / cap : 1, warn = !over && ratio >= 0.8;
-            amtTxt = `${formatMoney(spent)} / ${formatMoney(cap)}`;
-            amtCls = `text-sm ${over ? 'font-bold text-rose-700' : warn ? 'font-bold text-amber-700' : 'text-slate-600'}`;
-            detailTxt = carry > 0 ? `本月預算 ${formatMoney(base)} ＋ 上月結轉 ${formatMoney(carry)}`
-              : carry < 0 ? `本月預算 ${formatMoney(base)} − 上月超支結轉 ${formatMoney(Math.abs(carry))}`
-              : `本月預算 ${formatMoney(base)}（無上月結轉）`;
-            if (carry < 0) detailCls = 'mt-1 text-xs font-medium text-rose-700';
-            bar.classList.add(over ? 'bg-rose-500' : warn ? 'bg-amber-500' : 'bg-emerald-500');
-            bar.style.width = `${cap > 0 ? Math.min(100, ratio * 100) : 100}%`;
-            if (over) {
-              statusCls = 'text-xs font-bold text-rose-700';
-              statusTxt = `超出 ${formatMoney(spent - cap)}（將繼續從下月扣除）`;
-            } else {
-              const rem = cap - spent;
-              const daily = remDays > 0 ? `・剩 ${remDays} 天，每日可用 ${formatMoney(rem / remDays)}` : '';
-              statusCls = warn ? 'text-xs font-bold text-amber-700' : 'text-xs text-slate-500';
-              statusTxt = warn ? `⚠️ 已達 ${Math.round(ratio * 100)}% 警戒線（餘 ${formatMoney(rem)}${daily}）` : `已使用 ${Math.round(ratio * 100)}%${daily}`;
-            }
-          }
+        // 區塊一：每個月（開支預算）
+        if (budgetViewFilter === 'all' || budgetViewFilter === 'monthly') {
+          const mSpent = monthlyGroup.reduce((s, item) => s + monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0), 0);
+          const mCap = monthlyGroup.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
+          const mRem = mCap - mSpent;
 
-          const row = el('div', 'rounded-2xl border border-slate-100 bg-slate-50/50 p-3.5');
-          const editBtn = isOwner && el('button', {
-            type: 'button', text: '編輯',
-            className: 'rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-800 hover:bg-indigo-100',
-            onClick: () => toggleBudgetEditor(item, row)
-          });
-          const delBtn = isOwner && el('button', {
-            type: 'button', text: '刪除',
-            className: 'ml-1.5 rounded-md bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100',
-            onClick: () => deleteRecord('budgets', item.id, () => { budgets = budgets.filter(b => b.id !== item.id); }, `已刪除「${item.category}」預算。`)
-          });
-
-          row.append(
-            el('div', 'flex items-center justify-between gap-2',
+          const monthlyBlock = el('div', 'space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50/30 p-3.5',
+            el('div', 'flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-2.5',
               el('div', 'flex items-center gap-2',
-                el('span', { className: 'font-bold text-slate-800', text: `${catIcon(item.category)} ${item.category}` }),
-                item.isSavings && el('span', { className: 'rounded bg-emerald-100 px-1.5 py-0.5 text-[11px] font-bold text-emerald-800', text: '儲蓄目標' })
+                el('span', { className: 'text-sm font-extrabold text-indigo-950', text: '📅 每個月（開支預算）' }),
+                el('span', { className: 'rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-800', text: `${monthlyGroup.length} 項` })
               ),
-              el('span', { className: amtCls, text: amtTxt })
+              monthlyGroup.length > 0 && el('span', {
+                className: `text-xs font-bold ${mRem < 0 ? 'text-rose-700' : 'text-indigo-800'}`,
+                text: `已用 ${formatMoney(mSpent)} / ${formatMoney(mCap)}（${mRem < 0 ? `超支 ${formatMoney(Math.abs(mRem))}` : `餘 ${formatMoney(mRem)}`}）`
+              })
             ),
-            el('p', { className: detailCls, text: detailTxt }),
-            el('div', 'mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200/70', bar),
-            el('div', 'mt-2 flex flex-wrap items-center justify-between gap-2',
-              el('span', { className: statusCls, text: statusTxt }),
-              el('div', 'flex items-center', editBtn, delBtn)
-            )
+            monthlyGroup.length
+              ? el('div', 'space-y-2.5', ...monthlyGroup.sort(byName).map(item => buildBudgetCard(item, monthTxs, remDays)))
+              : el('p', { className: 'py-2 text-xs text-slate-500', text: '尚未設定每個月開支預算。' })
           );
-          return row;
-        }));
+          sections.push(monthlyBlock);
+        }
+
+        // 區塊二：目前目標（儲蓄與夢想基金）
+        if (budgetViewFilter === 'all' || budgetViewFilter === 'goal') {
+          const gSaved = goalGroup.reduce((s, item) => {
+            const spent = monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0);
+            const base = Number(item.baseAmount) || 0, carry = Number(item.carryOver) || 0;
+            const carriedSaved = carry > base ? carry - base : Math.max(0, carry);
+            return s + spent + carriedSaved;
+          }, 0);
+          const gCap = goalGroup.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
+          const gPct = gCap > 0 ? Math.round((gSaved / gCap) * 100) : 0;
+
+          const goalBlock = el('div', 'space-y-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/35 p-3.5',
+            el('div', 'flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 pb-2.5',
+              el('div', 'flex items-center gap-2',
+                el('span', { className: 'text-sm font-extrabold text-emerald-950', text: '🎯 目前目標（儲蓄目標）' }),
+                el('span', { className: 'rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800', text: `${goalGroup.length} 項` })
+              ),
+              goalGroup.length > 0 && el('span', {
+                className: 'text-xs font-bold text-emerald-800',
+                text: `已存 ${formatMoney(gSaved)} / ${formatMoney(gCap)}（達成 ${gPct}%）`
+              })
+            ),
+            goalGroup.length
+              ? el('div', 'space-y-2.5', ...goalGroup.sort(byName).map(item => buildBudgetCard(item, monthTxs, remDays)))
+              : el('p', { className: 'py-2 text-xs text-slate-500', text: '尚未設定目前目標，可在左側切換至「🎯 目前目標」建立儲蓄計畫。' })
+          );
+          sections.push(goalBlock);
+        }
+
+        box.replaceChildren(...sections);
       }
 
       function toggleBudgetEditor(item, row) {
@@ -1076,28 +1161,33 @@
         if (next?.dataset.editor === 'budget') return next.remove();
         const nameIn = el('input', { type: 'text', required: true, maxlength: 40, value: item.category, className: 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
         const amtIn = el('input', { type: 'number', min: '0.01', max: '999999999', step: '0.01', required: true, value: String(item.baseAmount || item.amount), className: 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
-        const savChk = el('input', { type: 'checkbox', checked: Boolean(item.isSavings), className: 'h-3.5 w-3.5 accent-emerald-700' });
+        const kindSel = el('select', 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold',
+          el('option', { value: 'monthly', text: '📅 每個月（開支預算）' }),
+          el('option', { value: 'goal', text: '🎯 目前目標（儲蓄目標）' })
+        );
+        kindSel.value = item.isSavings ? 'goal' : 'monthly';
+
         const form = el('form', {
           dataset: { editor: 'budget' },
           className: 'mt-2 space-y-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/80 p-3.5',
           onSubmit: async e => {
             e.preventDefault();
-            const newName = clampStr(nameIn.value, 40), newAmt = safeNum(amtIn.value), newSav = savChk.checked;
-            if (!newName || !newAmt) return showStatus('請輸入有效的預算名稱與金額。', 'error');
+            const newName = clampStr(nameIn.value, 40), newAmt = safeNum(amtIn.value), newSav = kindSel.value === 'goal';
+            if (!newName || !newAmt) return showStatus('請輸入有效的項目名稱與金額。', 'error');
             try {
               await patchRecord('budgets', item.id, { category: newName, amount: newAmt, isSavings: newSav }, upd => {
                 budgets = budgets.map(b => b.id === item.id ? { ...b, ...upd, isSavings: newSav } : b);
               });
               renderAll();
-              showStatus(`已更新預算：「${newName}」${formatMoney(newAmt)}`, 'success');
+              showStatus(`已更新${newSav ? '目前目標' : '每月預算'}：「${newName}」${formatMoney(newAmt)}`, 'success');
             } catch (err) { showStatus(pbError(err), 'error'); }
           }
         },
-          el('div', 'grid gap-2 sm:grid-cols-2',
-            el('label', { className: 'text-xs font-semibold text-slate-700', text: '預算名稱' }, nameIn),
+          el('div', 'grid gap-2 sm:grid-cols-3',
+            el('label', { className: 'text-xs font-semibold text-slate-700', text: '歸入分類' }, kindSel),
+            el('label', { className: 'text-xs font-semibold text-slate-700', text: '項目名稱' }, nameIn),
             el('label', { className: 'text-xs font-semibold text-slate-700', text: '每月基準金額' }, amtIn)
           ),
-          el('label', 'flex cursor-pointer items-center gap-2 text-xs text-slate-700', savChk, '作為「儲蓄目標」計算'),
           el('div', 'flex justify-end gap-2',
             el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }),
             el('button', { type: 'submit', text: '儲存修改', className: 'rounded-lg bg-indigo-700 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-800' })
@@ -1325,9 +1415,9 @@
 
           if (browserStorageMode) {
             transactions = cleanTxs; budgets = cleanBudgets; saveLocal(); renderAll();
-            showStatus(`已安全還原 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算。`, 'success');
+            showStatus(`已安全還原 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標。`, 'success');
           } else {
-            showStatus(`正在匯入 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算…`, 'info');
+            showStatus(`正在匯入 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標…`, 'info');
             for (const tx of cleanTxs) await pbRequest('/api/collections/transactions/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...tx, user: pbUserId, owner: pbUserId }) });
             for (const b of cleanBudgets) await pbRequest('/api/collections/budgets/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...b, user: pbUserId, owner: pbUserId }) });
             await loadAccountData();
@@ -1387,8 +1477,8 @@
         const category = clampStr(isCustom ? $('budgetCustomName').value : $('budgetCategory').value, 40);
         const amount = safeNum($('budgetAmount').value);
         const month = $('monthFilter').value || monthNow;
-        const isSavings = isCustom ? $('budgetIsSavings').checked : isBudgetSavings({ category });
-        if (!category || !amount) return showStatus('請輸入有效的預算名稱與金額。', 'error');
+        const isSavings = budgetFormIsGoal;
+        if (!category || !amount) return showStatus('請輸入有效的項目名稱與金額。', 'error');
 
         const btn = $('budgetSubmit');
         btn.disabled = true; btn.textContent = '儲存中…';
@@ -1409,13 +1499,13 @@
             });
             budgets.push({ ...created, isSavings, createdAt: created.createdAt || created.created || '' });
           }
-          $('budgetAmount').value = ''; $('budgetCustomName').value = ''; $('budgetIsSavings').checked = false;
+          $('budgetAmount').value = ''; $('budgetCustomName').value = '';
           populateBudgetSelect(category);
           renderAll();
-          celebrate(['🎯', '✨', '💪']);
-          showStatus(`已儲存 ${month}「${category}」預算：${formatMoney(amount)}`, 'success');
+          celebrate(isSavings ? ['🎯', '🐷', '🎉'] : ['📅', '✨', '💪']);
+          showStatus(`已儲存 ${month}「${category}」（${isSavings ? '目前目標' : '每個月'}）：${formatMoney(amount)}`, 'success');
         } catch (err) { showStatus(pbError(err), 'error'); }
-        finally { btn.disabled = false; btn.textContent = '💾 儲存此預算項目'; }
+        finally { btn.disabled = false; btn.textContent = '💾 儲存此項目'; }
       });
 
       $('pbLoginForm').addEventListener('submit', async e => {
@@ -1443,6 +1533,41 @@
         $('pbLoginForm').classList.remove('hidden'); $('pbAccountPanel').classList.replace('flex', 'hidden');
         loadLocal();
         showStatus('已安全登出並切換為本機模式。', 'info');
+      });
+
+      // 預算歸類與篩選控制
+      $('budgetKindExpense').addEventListener('click', () => setBudgetFormKind(false));
+      $('budgetKindGoal').addEventListener('click', () => setBudgetFormKind(true));
+
+      function setBudgetViewFilter(filter) {
+        budgetViewFilter = filter;
+        const activeCls = 'rounded-lg bg-white px-2.5 py-1.5 text-slate-900 shadow-sm';
+        const idleCls = 'rounded-lg px-2.5 py-1.5 text-slate-600 hover:text-slate-900';
+        $('budgetFilterAll').className = filter === 'all' ? activeCls : idleCls;
+        $('budgetFilterMonthly').className = filter === 'monthly' ? activeCls : idleCls;
+        $('budgetFilterGoal').className = filter === 'goal' ? activeCls : idleCls;
+        renderAll();
+      }
+      $('budgetFilterAll').addEventListener('click', () => setBudgetViewFilter('all'));
+      $('budgetFilterMonthly').addEventListener('click', () => setBudgetViewFilter('monthly'));
+      $('budgetFilterGoal').addEventListener('click', () => setBudgetViewFilter('goal'));
+
+      $('budgetCategory').addEventListener('change', () => {
+        const val = $('budgetCategory').value;
+        syncCustomBudgetUI();
+        if (val === CUSTOM_OPT) {
+          $('budgetCustomName').focus();
+        } else if (/存錢|儲蓄/.test(val)) {
+          setBudgetFormKind(true);
+        }
+      });
+      $('toggleCustomBudgetBtn').addEventListener('click', () => {
+        const toCustom = $('budgetCategory').value !== CUSTOM_OPT;
+        $('budgetCategory').value = toCustom ? CUSTOM_OPT : (getAllExpenseCats()[0] || '餐飲');
+        syncCustomBudgetUI(); if (toCustom) $('budgetCustomName').focus();
+      });
+      $('budgetCustomName').addEventListener('input', e => {
+        if (/存錢|儲蓄|目標|基金/.test(e.target.value)) setBudgetFormKind(true);
       });
 
       // 其余控制項事件
@@ -1476,14 +1601,6 @@
         } catch (err) { showStatus(pbError(err), 'error'); }
         finally { btn.disabled = false; renderRecurring(); }
       });
-
-      $('budgetCategory').addEventListener('change', () => { syncCustomBudgetUI(); if ($('budgetCategory').value === CUSTOM_OPT) $('budgetCustomName').focus(); });
-      $('toggleCustomBudgetBtn').addEventListener('click', () => {
-        const toCustom = $('budgetCategory').value !== CUSTOM_OPT;
-        $('budgetCategory').value = toCustom ? CUSTOM_OPT : (getAllExpenseCats()[0] || '餐飲');
-        syncCustomBudgetUI(); if (toCustom) $('budgetCustomName').focus();
-      });
-      $('budgetCustomName').addEventListener('input', e => { if (/存錢|儲蓄/.test(e.target.value)) $('budgetIsSavings').checked = true; });
 
       $('repeatApply').addEventListener('change', e => {
         if (e.target.checked && repeatCandidate) {
