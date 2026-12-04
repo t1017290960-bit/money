@@ -70,7 +70,7 @@
           </div>
         </div>
         <div class="space-y-1.5 sm:px-4">
-          <div class="flex items-center justify-between text-xs font-bold">
+          <div class="flex items-center justify-between gap-2 text-xs font-bold">
             <span id="levelTitle" class="text-emerald-800">🌱 Lv.1 記帳萌新</span>
             <span id="levelProgressText" class="text-slate-500">0 / 10 筆升級</span>
           </div>
@@ -81,8 +81,8 @@
         <p id="dailyMotivationTip" class="rounded-xl bg-white/90 px-3 py-2 text-xs font-semibold text-teal-900 shadow-sm">💡 今天記一筆，離財務自由更近一步！</p>
       </section>
 
-      <!-- Supabase 帳戶與多站隔離同步 -->
-      <section class="rounded-2xl border border-emerald-200 bg-white/95 p-4 shadow-sm">
+      <!-- Supabase 帳戶登入（僅在需要登入時顯示，登入後自動隱藏） -->
+      <section id="sbSyncSection" class="rounded-2xl border border-emerald-200 bg-white/95 p-4 shadow-sm">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
           <div class="lg:max-w-sm">
             <h2 class="font-bold">⚡ Supabase 帳戶與多站隔離同步</h2>
@@ -99,16 +99,11 @@
               <button id="sbSignupButton" type="button" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60">註冊</button>
             </div>
           </form>
-          <div id="sbAccountPanel" class="hidden shrink-0 flex-wrap items-center gap-2.5">
-            <span id="sbConnectedBadge" class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-800">
-              <span class="h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-100"></span>已連接 Supabase
-            </span>
-            <button id="sbSyncNowButton" type="button" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">↻ 重新同步</button>
-            <button id="sbLogoutButton" type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">登出</button>
-          </div>
         </div>
-        <p id="statusMessage" role="status" aria-live="polite" class="mt-3 hidden rounded-xl px-4 py-3 text-sm"></p>
       </section>
+
+      <!-- 狀態提示與重試按鈕（獨立於登入區塊外，登入面板隱藏後仍可顯示操作提示） -->
+      <p id="statusMessage" role="status" aria-live="polite" class="hidden rounded-xl px-4 py-3 text-sm"></p>
       <button id="retryLoadButton" type="button" class="hidden rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-800 shadow-sm hover:bg-rose-50">↻ 重新載入紀錄</button>
 
       <!-- 本月摘要卡片 -->
@@ -394,7 +389,10 @@
         </div>
       </div>
 
-      <footer class="pb-2 text-center text-xs text-slate-500">資料透過 Supabase Data API（HTTPS + PostgREST 連線池）傳送；已啟用前綴隔離、索引分頁、RLS 權限控管與 CSP 安全策略。</footer>
+      <footer class="pb-2 text-center text-xs text-slate-500">
+        <span>資料透過 Supabase Data API（HTTPS + PostgREST 連線池）傳送；已啟用前綴隔離、索引分頁、RLS 權限控管與 CSP 安全策略。</span>
+        <button id="footerLogoutBtn" type="button" class="ml-2 hidden font-semibold text-emerald-700 underline hover:text-emerald-900">登出 Supabase</button>
+      </footer>
     </main>
 
     <script>
@@ -413,6 +411,8 @@
       const ALL_BUDGET_PREFIXES = /^(🎯::|📆::|🔁::|📅::)/;
       const PAGE_LIMIT = 200;
       const MAX_PAGES = 10;
+      const LEVEL_MULTIPLIER = 1.05;
+      const MAX_LEVEL = 99;
 
       const KEYS = {
         sbConfig: 'financeSupabaseConfig',
@@ -450,6 +450,7 @@
       let isChartOpen = false, chartTab = 'category', chartScope = 'month', trendRange = 6;
       let budgetFormIsGoal = false;
       let budgetViewFilter = 'all';
+      let lastKnownLevel = null;
 
       // 安全 DOM 建構器（杜絕 innerHTML XSS）
       function el(tag, opts = {}, ...children) {
@@ -479,6 +480,38 @@
       const clampStr = (v, max = 120) => String(v ?? '').trim().slice(0, max);
       const tblName = base => `${/^[a-zA-Z0-9_]{0,24}$/.test(sbPrefix) ? sbPrefix : 'fin_'}${base}`;
       const isMonthlySavingName = name => /存錢|儲蓄/.test(String(name || ''));
+
+      // Lv.1 ~ Lv.99 倍升等級表（Lv.5 之後每級所需筆數以 1.05 倍遞增至 Lv.99）
+      function getLevelTitle(lv) {
+        if (lv === 1) return '🌱 Lv.1 記帳萌新';
+        if (lv === 2) return '🌿 Lv.2 精明管家';
+        if (lv === 3) return '💎 Lv.3 理財達人';
+        if (lv === 4) return '🏆 Lv.4 儲蓄大師';
+        if (lv < 15) return `👑 Lv.${lv} 財富領航員`;
+        if (lv < 30) return `🚀 Lv.${lv} 複利架構師`;
+        if (lv < 50) return `🌌 Lv.${lv} 資產配置宗師`;
+        if (lv < 75) return `⚡ Lv.${lv} 傳奇資本家`;
+        if (lv < MAX_LEVEL) return `🔥 Lv.${lv} 永恆財富主宰`;
+        return `🏅 Lv.${MAX_LEVEL} 滿級財務傳說`;
+      }
+
+      const LEVEL_TABLE = (() => {
+        const base = [
+          { lv: 1, min: 0, max: 10 },
+          { lv: 2, min: 10, max: 30 },
+          { lv: 3, min: 30, max: 80 },
+          { lv: 4, min: 80, max: 200 },
+          { lv: 5, min: 200, max: 500 }
+        ];
+        let curMin = 500;
+        for (let lv = 6; lv < MAX_LEVEL; lv++) {
+          const step = Math.round(300 * Math.pow(LEVEL_MULTIPLIER, lv - 5));
+          base.push({ lv, min: curMin, max: curMin + step });
+          curMin += step;
+        }
+        base.push({ lv: MAX_LEVEL, min: curMin, max: curMin });
+        return base;
+      })();
 
       // 自動移除誤貼的 /rest/v1/ 或 /auth/v1/ 路徑，保留純淨 Project URL
       function normalizeSupabaseUrl(raw) {
@@ -573,7 +606,7 @@
       function showStatus(msg, kind = 'info') {
         const box = $('statusMessage');
         box.textContent = msg;
-        box.className = `mt-3 rounded-xl px-4 py-3 text-sm font-medium ${kind === 'error' ? 'bg-rose-50 text-rose-800' : kind === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`;
+        box.className = `rounded-xl px-4 py-3 text-sm font-medium ${kind === 'error' ? 'bg-rose-50 text-rose-800' : kind === 'success' ? 'bg-emerald-50 text-emerald-800' : 'bg-amber-50 text-amber-800'}`;
       }
       const hideStatus = () => $('statusMessage').classList.add('hidden');
 
@@ -588,7 +621,7 @@
         }
       }
 
-      // 激勵系統
+      // 激勵系統（Lv.1 ~ Lv.99 倍升進度計算）
       function updateMotivationBoard(monthBalance, monthBudgets) {
         const dateSet = new Set(transactions.map(t => t.date).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)));
         let streak = 0;
@@ -604,23 +637,26 @@
         $('streakBadge').textContent = streak >= 7 ? '🔥' : streak >= 3 ? '⚡' : '✨';
 
         const count = transactions.length;
-        const tiers = [
-          { min: 0, max: 10, title: '🌱 Lv.1 記帳萌新' },
-          { min: 10, max: 30, title: '🌿 Lv.2 精明管家' },
-          { min: 30, max: 80, title: '💎 Lv.3 理財達人' },
-          { min: 80, max: 200, title: '🏆 Lv.4 儲蓄大師' },
-          { min: 200, max: 500, title: '👑 Lv.5 財富領航員' }
-        ];
-        const tier = [...tiers].reverse().find(t => count >= t.min) || tiers[0];
-        const pct = Math.min(100, Math.round(((count - tier.min) / Math.max(1, tier.max - tier.min)) * 100));
-        $('levelTitle').textContent = `${tier.title}（累計 ${count} 筆）`;
-        $('levelProgressText').textContent = count >= 200 ? '已達最高殿堂！' : `再記 ${tier.max - count} 筆升級`;
+        const tier = [...LEVEL_TABLE].reverse().find(t => count >= t.min) || LEVEL_TABLE[0];
+        const isMaxLv = tier.lv >= MAX_LEVEL;
+        const stepSize = Math.max(1, tier.max - tier.min);
+        const pct = isMaxLv ? 100 : Math.min(100, Math.round(((count - tier.min) / stepSize) * 100));
+        const remain = Math.max(0, tier.max - count);
+
+        $('levelTitle').textContent = `${getLevelTitle(tier.lv)}（累計 ${count.toLocaleString()} 筆）`;
+        $('levelProgressText').textContent = isMaxLv
+          ? `已達 Lv.${MAX_LEVEL} 最高殿堂！`
+          : `再記 ${remain.toLocaleString()} 筆升至 Lv.${tier.lv + 1}`;
         $('levelProgressBar').style.width = `${pct}%`;
+
+        const leveledUp = lastKnownLevel !== null && tier.lv > lastKnownLevel;
+        lastKnownLevel = tier.lv;
 
         const savingsItems = monthBudgets.filter(b => b.isSavings || b.isMonthlySaving);
         const totalSavedMonth = savingsItems.reduce((s, b) => s + b.spentAmount, 0);
         let tip = '💡 隨手記下一筆，掌控每月開支與儲蓄目標！';
-        if (streak >= 7) tip = `🔥 太強了！已連續記帳 ${streak} 天，財務習慣正在發光！`;
+        if (leveledUp) tip = `🎊 恭喜晉升至 Lv.${tier.lv}！繼續向 Lv.${MAX_LEVEL} 邁進！`;
+        else if (streak >= 7) tip = `🔥 太強了！已連續記帳 ${streak} 天，財務習慣正在發光！`;
         else if (totalSavedMonth > 0) tip = `🎯 本月已存入 ${formatMoney(totalSavedMonth)}，繼續保持！`;
         else if (monthBalance > 0) tip = `🌈 本月目前結餘為正數 ${formatMoney(monthBalance)}，離目標更近一步！`;
         $('dailyMotivationTip').textContent = tip;
@@ -1003,7 +1039,10 @@
       }
 
       async function loadAccountData() {
-        if (!sbAccessToken || !sbUrl || !sbAnonKey) return loadLocal();
+        if (!sbAccessToken || !sbUrl || !sbAnonKey) {
+          setConnectedUI(false);
+          return loadLocal();
+        }
         $('retryLoadButton').classList.add('hidden');
         try {
           const [txRows, bRows] = await Promise.all([
@@ -1016,9 +1055,17 @@
           isOwner = true;
           saveLocal();
           hideStatus();
+          setConnectedUI(true);
           renderAll();
           renderRepeatSuggestion();
         } catch (e) {
+          if (e?.status === 401 || e?.status === 403) {
+            sbAccessToken = '';
+            sbRefreshToken = '';
+            sbUserId = '';
+            localStorage.removeItem(KEYS.sbSession);
+            setConnectedUI(false);
+          }
           showStatus(sbError(e), 'error');
           $('retryLoadButton').classList.remove('hidden');
         }
@@ -1789,14 +1836,10 @@
         finally { btn.disabled = false; btn.textContent = '💾 儲存此項目'; }
       });
 
+      // 控制登入區塊顯示：登入後直接隱藏，僅在需要登入時顯示
       function setConnectedUI(connected) {
-        $('sbLoginForm').classList.toggle('hidden', connected);
-        if (connected) {
-          $('sbAccountPanel').classList.replace('hidden', 'flex');
-          $('sbConnectedBadge').lastChild.textContent = `已連接 Supabase（前綴：${sbPrefix || '無'}）`;
-        } else {
-          $('sbAccountPanel').classList.replace('flex', 'hidden');
-        }
+        $('sbSyncSection').classList.toggle('hidden', connected);
+        $('footerLogoutBtn').classList.toggle('hidden', !connected);
       }
 
       function readSbInputs() {
@@ -1827,7 +1870,10 @@
           localStorage.setItem(KEYS.sbSession, JSON.stringify({ accessToken: sbAccessToken, refreshToken: sbRefreshToken, userId: sbUserId }));
           setConnectedUI(true);
           await loadAccountData();
-        } catch (err) { showStatus(err?.status ? sbError(err) : err.message, 'error'); }
+        } catch (err) {
+          setConnectedUI(false);
+          showStatus(err?.status ? sbError(err) : err.message, 'error');
+        }
         finally { btn.disabled = false; btn.textContent = '登入'; }
       });
 
@@ -1848,7 +1894,6 @@
             localStorage.setItem(KEYS.sbSession, JSON.stringify({ accessToken: sbAccessToken, refreshToken: sbRefreshToken, userId: sbUserId }));
             setConnectedUI(true);
             await loadAccountData();
-            showStatus('註冊成功並已自動登入 Supabase！', 'success');
           } else {
             showStatus('註冊成功！請前往電郵點擊驗證連結後再點選「登入」。', 'success');
           }
@@ -1856,19 +1901,13 @@
         finally { btn.disabled = false; btn.textContent = '註冊'; }
       });
 
-      $('sbSyncNowButton').addEventListener('click', async () => {
-        showStatus('正在從 Supabase 同步最新資料…', 'info');
-        await loadAccountData();
-        if (!browserStorageMode) showStatus('資料已同步完成！', 'success');
-      });
-
-      $('sbLogoutButton').addEventListener('click', async () => {
+      $('footerLogoutBtn').addEventListener('click', async () => {
         try { if (sbAccessToken && sbUrl && sbAnonKey) await sbRequest('/auth/v1/logout', { method: 'POST' }, false); } catch {}
         sbAccessToken = ''; sbRefreshToken = ''; sbUserId = '';
         localStorage.removeItem(KEYS.sbSession);
         setConnectedUI(false);
         loadLocal();
-        showStatus('已安全登出並切換為本機模式。', 'info');
+        showStatus('已安全登出，請重新登入以同步雲端資料。', 'info');
       });
 
       // 預算歸類與篩選控制
@@ -1915,7 +1954,7 @@
         }
       });
 
-      // 其余控制項事件
+      // 其餘控制項事件
       $('toggleQuickChipManager').addEventListener('click', () => $('quickChipManager').classList.toggle('hidden'));
       $('qcType').addEventListener('change', () => fillSelect($('qcCategory'), categoriesFor($('qcType').value), false));
       $('addQuickChipBtn').addEventListener('click', () => {
@@ -2004,6 +2043,7 @@
           localStorage.removeItem(KEYS.sbSession);
           sbAccessToken = ''; sbRefreshToken = ''; sbUserId = '';
         }
+        setConnectedUI(false);
         loadLocal();
       })();
     </script>
