@@ -312,7 +312,6 @@
               <p class="mt-1 text-sm text-slate-500">可設定「每個月」開支上限或「目前目標」儲蓄計畫，支援自訂名稱。</p>
             </div>
             <form id="budgetForm" class="space-y-4">
-              <!-- 歸類切換：每個月 vs 目前目標 -->
               <div>
                 <span class="block text-xs font-bold text-slate-600">歸入分類</span>
                 <div class="mt-1.5 grid grid-cols-2 gap-2 rounded-xl border border-indigo-200/80 bg-indigo-50/70 p-1">
@@ -331,7 +330,7 @@
 
               <div id="budgetCustomNameWrap" class="hidden rounded-2xl border border-indigo-200 bg-white p-3.5">
                 <label for="budgetCustomName" class="block text-xs font-bold text-indigo-950">自訂名稱</label>
-                <input id="budgetCustomName" type="text" maxlength="40" placeholder="例如：寵物、日本旅行、緊急備用金" class="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none" />
+                <input id="budgetCustomName" type="text" maxlength="40" placeholder="例如：寵物、定期、日本旅行、緊急備用金" class="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none" />
               </div>
 
               <label class="block text-sm font-medium">每月預算／目標金額
@@ -396,11 +395,14 @@
         獎金: '🎁', 津貼: '🧧', 其他: '✨'
       };
       const CUSTOM_OPT = '__custom__';
+      const GOAL_PREFIX = '🎯::';
+      const MONTHLY_PREFIX = '📅::';
       const PB_URL = 'https://equally-states-transmission-gate.trycloudflare.com';
       const KEYS = {
         auth: 'financePocketBaseSession',
         tx: 'financeLocalTransactions',
         budget: 'financeLocalBudgets',
+        budgetKinds: 'financeBudgetKinds',
         chips: 'financeQuickChips',
         rec: 'financeRecurringTemplates',
         fx: 'financeCustomFxRates'
@@ -421,13 +423,13 @@
       $('monthFilter').value = monthNow;
       $('transactionDate').value = today;
 
-      let transactions = [], budgets = [], quickChips = [], recurringTemplates = [], customFxRates = {};
+      let transactions = [], budgets = [], quickChips = [], recurringTemplates = [], customFxRates = {}, budgetKindOverrides = {};
       let isOwner = false, currency = 'HKD', browserStorageMode = false, showAllTransactions = false;
       let repeatCandidate = null, repeatSnapshot = null;
       let pbToken = '', pbUserId = '', pbCollection = 'users';
       let isChartOpen = false, chartTab = 'category', chartScope = 'month', trendRange = 6;
       let budgetFormIsGoal = false;
-      let budgetViewFilter = 'all'; // 'all' | 'monthly' | 'goal'
+      let budgetViewFilter = 'all';
 
       // 安全 DOM 建構器（杜絕 innerHTML XSS）
       function el(tag, opts = {}, ...children) {
@@ -451,10 +453,42 @@
         return node;
       }
 
-      const catIcon = c => CAT_ICONS[c] || (/存|儲/.test(c) ? '🐷' : /旅|飛/.test(c) ? '✈️' : /寵/.test(c) ? '🐾' : /備用|基金/.test(c) ? '🛡️' : '✨');
+      const catIcon = c => CAT_ICONS[c] || (/存|儲/.test(c) ? '🐷' : /旅|飛/.test(c) ? '✈️' : /寵/.test(c) ? '🐾' : /備用|基金|定期/.test(c) ? '🛡️' : '✨');
       const makeId = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const safeNum = (v, max = 999999999) => { const n = Number(v); return Number.isFinite(n) && n > 0 && n <= max ? n : 0; };
       const clampStr = (v, max = 120) => String(v ?? '').trim().slice(0, max);
+
+      // 預算分類編解碼（將分類狀態直接嵌入 category 欄位，無需修改 PocketBase Schema 即可跨重整永久保存）
+      function stripBudgetPrefix(rawCat) {
+        return clampStr(String(rawCat || '').replace(/^(🎯::|📅::)/, ''), 40);
+      }
+
+      function encodeBudgetCategory(category, isSavings) {
+        const clean = stripBudgetPrefix(category);
+        if (isSavings) return `${GOAL_PREFIX}${clean}`;
+        return /存錢|儲蓄/.test(clean) ? `${MONTHLY_PREFIX}${clean}` : clean;
+      }
+
+      function decodeBudgetRecord(raw) {
+        const rawStr = clampStr(raw?.category || '其他', 48);
+        const hasGoal = rawStr.startsWith(GOAL_PREFIX);
+        const hasMonthly = rawStr.startsWith(MONTHLY_PREFIX);
+        const category = stripBudgetPrefix(rawStr) || '其他';
+        let isSavings;
+        if (hasGoal) isSavings = true;
+        else if (hasMonthly) isSavings = false;
+        else if (raw?.id && typeof budgetKindOverrides[raw.id] === 'boolean') isSavings = budgetKindOverrides[raw.id];
+        else if (typeof budgetKindOverrides[category] === 'boolean') isSavings = budgetKindOverrides[category];
+        else if (typeof raw?.isSavings === 'boolean') isSavings = raw.isSavings;
+        else isSavings = /存錢|儲蓄/.test(category);
+        return {
+          ...raw,
+          category,
+          isSavings,
+          month: raw?.month || String(raw?.date || '').slice(0, 7) || monthNow,
+          createdAt: raw?.createdAt || raw?.created || ''
+        };
+      }
 
       function formatMoney(val, curr = currency) {
         try {
@@ -526,12 +560,26 @@
       // 分類與預算輔助
       function getAllExpenseCats() {
         const set = new Set(EXPENSE_CATS);
-        budgets.forEach(b => { const c = clampStr(b.category, 40); if (c) set.add(c); });
+        budgets.forEach(b => { const c = stripBudgetPrefix(b.category); if (c) set.add(c); });
         transactions.forEach(t => { if (t.type === 'expense') { const c = clampStr(t.category, 40); if (c) set.add(c); } });
         return [...set];
       }
       const categoriesFor = type => type === 'income' ? INCOME_CATS : getAllExpenseCats();
-      const isBudgetSavings = item => Boolean(item?.isSavings) || /存錢|儲蓄/.test(String(item?.category || ''));
+
+      function isBudgetSavings(item) {
+        if (typeof item?.isSavings === 'boolean') return item.isSavings;
+        if (item?.id && typeof budgetKindOverrides[item.id] === 'boolean') return budgetKindOverrides[item.id];
+        if (item?.category && typeof budgetKindOverrides[item.category] === 'boolean') return budgetKindOverrides[item.category];
+        return /存錢|儲蓄/.test(String(item?.category || ''));
+      }
+
+      function setBudgetKindOverride(id, category, isSavings) {
+        const val = Boolean(isSavings);
+        const clean = stripBudgetPrefix(category);
+        if (id) budgetKindOverrides[id] = val;
+        if (clean) budgetKindOverrides[clean] = val;
+        savePrefs();
+      }
 
       function fillSelect(select, items, keepPrev = true) {
         const prev = select.value;
@@ -580,12 +628,14 @@
         try { quickChips = JSON.parse(localStorage.getItem(KEYS.chips)) || [...DEFAULT_CHIPS]; } catch { quickChips = [...DEFAULT_CHIPS]; }
         try { recurringTemplates = JSON.parse(localStorage.getItem(KEYS.rec)) || []; } catch { recurringTemplates = []; }
         try { customFxRates = JSON.parse(localStorage.getItem(KEYS.fx)) || {}; } catch { customFxRates = {}; }
+        try { budgetKindOverrides = JSON.parse(localStorage.getItem(KEYS.budgetKinds)) || {}; } catch { budgetKindOverrides = {}; }
       };
       const savePrefs = () => {
         try {
           localStorage.setItem(KEYS.chips, JSON.stringify(quickChips));
           localStorage.setItem(KEYS.rec, JSON.stringify(recurringTemplates));
           localStorage.setItem(KEYS.fx, JSON.stringify(customFxRates));
+          localStorage.setItem(KEYS.budgetKinds, JSON.stringify(budgetKindOverrides));
         } catch {}
       };
 
@@ -800,7 +850,11 @@
           const data = await pbRequest(`/api/collections/${encodeURIComponent(collection)}/records?page=${page}&perPage=200`);
           (data?.items || []).forEach(item => {
             if (pbUserId && ((item.user && item.user !== pbUserId) || (item.owner && item.owner !== pbUserId))) return;
-            out.push({ ...item, month: item.month || String(item.date || '').slice(0, 7), createdAt: item.createdAt || item.created || '' });
+            if (collection === 'budgets') {
+              out.push(decodeBudgetRecord(item));
+            } else {
+              out.push({ ...item, month: item.month || String(item.date || '').slice(0, 7), createdAt: item.createdAt || item.created || '' });
+            }
           });
           if (!data?.totalPages || page >= data.totalPages) break;
         }
@@ -818,7 +872,10 @@
         browserStorageMode = true;
         isOwner = true;
         try { transactions = JSON.parse(localStorage.getItem(KEYS.tx) || '[]'); } catch { transactions = []; }
-        try { budgets = JSON.parse(localStorage.getItem(KEYS.budget) || '[]'); } catch { budgets = []; }
+        try {
+          const rawBudgets = JSON.parse(localStorage.getItem(KEYS.budget) || '[]');
+          budgets = Array.isArray(rawBudgets) ? rawBudgets.map(decodeBudgetRecord) : [];
+        } catch { budgets = []; }
         renderAll();
       }
 
@@ -1068,7 +1125,12 @@
         const delBtn = isOwner && el('button', {
           type: 'button', text: '刪除',
           className: 'ml-1.5 rounded-md bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100',
-          onClick: () => deleteRecord('budgets', item.id, () => { budgets = budgets.filter(b => b.id !== item.id); }, `已刪除「${item.category}」。`)
+          onClick: () => deleteRecord('budgets', item.id, () => {
+            budgets = budgets.filter(b => b.id !== item.id);
+            delete budgetKindOverrides[item.id];
+            delete budgetKindOverrides[item.category];
+            savePrefs();
+          }, `已刪除「${item.category}」。`)
         });
 
         row.append(
@@ -1100,13 +1162,12 @@
 
         const sections = [];
 
-        // 區塊一：每個月（開支預算）
         if (budgetViewFilter === 'all' || budgetViewFilter === 'monthly') {
           const mSpent = monthlyGroup.reduce((s, item) => s + monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0), 0);
           const mCap = monthlyGroup.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
           const mRem = mCap - mSpent;
 
-          const monthlyBlock = el('div', 'space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50/30 p-3.5',
+          sections.push(el('div', 'space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50/30 p-3.5',
             el('div', 'flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-2.5',
               el('div', 'flex items-center gap-2',
                 el('span', { className: 'text-sm font-extrabold text-indigo-950', text: '📅 每個月（開支預算）' }),
@@ -1120,11 +1181,9 @@
             monthlyGroup.length
               ? el('div', 'space-y-2.5', ...monthlyGroup.sort(byName).map(item => buildBudgetCard(item, monthTxs, remDays)))
               : el('p', { className: 'py-2 text-xs text-slate-500', text: '尚未設定每個月開支預算。' })
-          );
-          sections.push(monthlyBlock);
+          ));
         }
 
-        // 區塊二：目前目標（儲蓄與夢想基金）
         if (budgetViewFilter === 'all' || budgetViewFilter === 'goal') {
           const gSaved = goalGroup.reduce((s, item) => {
             const spent = monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0);
@@ -1135,7 +1194,7 @@
           const gCap = goalGroup.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
           const gPct = gCap > 0 ? Math.round((gSaved / gCap) * 100) : 0;
 
-          const goalBlock = el('div', 'space-y-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/35 p-3.5',
+          sections.push(el('div', 'space-y-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/35 p-3.5',
             el('div', 'flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 pb-2.5',
               el('div', 'flex items-center gap-2',
                 el('span', { className: 'text-sm font-extrabold text-emerald-950', text: '🎯 目前目標（儲蓄目標）' }),
@@ -1149,8 +1208,7 @@
             goalGroup.length
               ? el('div', 'space-y-2.5', ...goalGroup.sort(byName).map(item => buildBudgetCard(item, monthTxs, remDays)))
               : el('p', { className: 'py-2 text-xs text-slate-500', text: '尚未設定目前目標，可在左側切換至「🎯 目前目標」建立儲蓄計畫。' })
-          );
-          sections.push(goalBlock);
+          ));
         }
 
         box.replaceChildren(...sections);
@@ -1172,14 +1230,20 @@
           className: 'mt-2 space-y-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/80 p-3.5',
           onSubmit: async e => {
             e.preventDefault();
-            const newName = clampStr(nameIn.value, 40), newAmt = safeNum(amtIn.value), newSav = kindSel.value === 'goal';
+            const newName = stripBudgetPrefix(nameIn.value), newAmt = safeNum(amtIn.value), newSav = kindSel.value === 'goal';
             if (!newName || !newAmt) return showStatus('請輸入有效的項目名稱與金額。', 'error');
+            const encodedCategory = encodeBudgetCategory(newName, newSav);
             try {
-              await patchRecord('budgets', item.id, { category: newName, amount: newAmt, isSavings: newSav }, upd => {
-                budgets = budgets.map(b => b.id === item.id ? { ...b, ...upd, isSavings: newSav } : b);
+              setBudgetKindOverride(item.id, newName, newSav);
+              if (item.category && item.category !== newName) {
+                delete budgetKindOverrides[item.category];
+                savePrefs();
+              }
+              await patchRecord('budgets', item.id, { category: encodedCategory, amount: newAmt, isSavings: newSav }, upd => {
+                budgets = budgets.map(b => b.id === item.id ? decodeBudgetRecord({ ...b, ...upd, category: encodedCategory, amount: newAmt, isSavings: newSav }) : b);
               });
               renderAll();
-              showStatus(`已更新${newSav ? '目前目標' : '每月預算'}：「${newName}」${formatMoney(newAmt)}`, 'success');
+              showStatus(`已更新為${newSav ? '🎯 目前目標' : '📅 每個月'}：「${newName}」${formatMoney(newAmt)}`, 'success');
             } catch (err) { showStatus(pbError(err), 'error'); }
           }
         },
@@ -1390,17 +1454,18 @@
       function sanitizeBudget(raw) {
         if (!raw || typeof raw !== 'object') return null;
         const amount = safeNum(raw.amount);
-        const category = clampStr(raw.category, 40);
-        if (!amount || !category) return null;
-        return {
+        if (!amount || !raw.category) return null;
+        const decoded = decodeBudgetRecord({
           id: makeId(),
-          category,
+          category: raw.category,
           amount,
           month: /^\d{4}-\d{2}$/.test(String(raw.month || '')) ? raw.month : monthNow,
           currency: clampStr(raw.currency || currency, 8),
-          isSavings: Boolean(raw.isSavings) || /存錢|儲蓄/.test(category),
+          isSavings: typeof raw.isSavings === 'boolean' ? raw.isSavings : undefined,
           createdAt: new Date().toISOString()
-        };
+        });
+        setBudgetKindOverride(decoded.id, decoded.category, decoded.isSavings);
+        return decoded;
       }
 
       $('importJsonInput').addEventListener('change', async e => {
@@ -1419,7 +1484,14 @@
           } else {
             showStatus(`正在匯入 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標…`, 'info');
             for (const tx of cleanTxs) await pbRequest('/api/collections/transactions/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...tx, user: pbUserId, owner: pbUserId }) });
-            for (const b of cleanBudgets) await pbRequest('/api/collections/budgets/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...b, user: pbUserId, owner: pbUserId }) });
+            for (const b of cleanBudgets) {
+              const encodedCategory = encodeBudgetCategory(b.category, b.isSavings);
+              const created = await pbRequest('/api/collections/budgets/records', {
+                method: 'POST', headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ ...b, category: encodedCategory, user: pbUserId, owner: pbUserId })
+              });
+              setBudgetKindOverride(created?.id, b.category, b.isSavings);
+            }
             await loadAccountData();
             showStatus('備份資料已全數安全同步至 PocketBase！', 'success');
           }
@@ -1474,30 +1546,35 @@
       $('budgetForm').addEventListener('submit', async e => {
         e.preventDefault();
         const isCustom = $('budgetCategory').value === CUSTOM_OPT;
-        const category = clampStr(isCustom ? $('budgetCustomName').value : $('budgetCategory').value, 40);
+        const category = stripBudgetPrefix(isCustom ? $('budgetCustomName').value : $('budgetCategory').value);
         const amount = safeNum($('budgetAmount').value);
         const month = $('monthFilter').value || monthNow;
         const isSavings = budgetFormIsGoal;
         if (!category || !amount) return showStatus('請輸入有效的項目名稱與金額。', 'error');
+        const encodedCategory = encodeBudgetCategory(category, isSavings);
 
         const btn = $('budgetSubmit');
         btn.disabled = true; btn.textContent = '儲存中…';
         try {
           const existing = budgets.find(b => b.month === month && b.category === category);
           if (browserStorageMode) {
-            if (existing) budgets = budgets.map(b => b.id === existing.id ? { ...b, amount, currency, isSavings } : b);
-            else budgets.push({ id: makeId(), category, amount, month, currency, isSavings, createdAt: new Date().toISOString() });
+            const id = existing?.id || makeId();
+            setBudgetKindOverride(id, category, isSavings);
+            if (existing) budgets = budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, category: encodedCategory, amount, currency, isSavings }) : b);
+            else budgets.push(decodeBudgetRecord({ id, category: encodedCategory, amount, month, currency, isSavings, createdAt: new Date().toISOString() }));
             saveLocal();
           } else if (existing?.id) {
-            await patchRecord('budgets', existing.id, { amount, currency, isSavings }, upd => {
-              budgets = budgets.map(b => b.id === existing.id ? { ...b, ...upd } : b);
+            setBudgetKindOverride(existing.id, category, isSavings);
+            await patchRecord('budgets', existing.id, { category: encodedCategory, amount, currency, isSavings }, upd => {
+              budgets = budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, ...upd, category: encodedCategory, amount, isSavings }) : b);
             });
           } else {
             const created = await pbRequest('/api/collections/budgets/records', {
               method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ user: pbUserId, owner: pbUserId, category, amount, month, currency, isSavings })
+              body: JSON.stringify({ user: pbUserId, owner: pbUserId, category: encodedCategory, amount, month, currency, isSavings })
             });
-            budgets.push({ ...created, isSavings, createdAt: created.createdAt || created.created || '' });
+            setBudgetKindOverride(created?.id, category, isSavings);
+            budgets.push(decodeBudgetRecord({ ...created, category: encodedCategory, isSavings }));
           }
           $('budgetAmount').value = ''; $('budgetCustomName').value = '';
           populateBudgetSelect(category);
@@ -1557,8 +1634,9 @@
         syncCustomBudgetUI();
         if (val === CUSTOM_OPT) {
           $('budgetCustomName').focus();
-        } else if (/存錢|儲蓄/.test(val)) {
-          setBudgetFormKind(true);
+        } else {
+          const existing = budgets.find(b => b.category === val);
+          setBudgetFormKind(existing ? Boolean(existing.isSavings) : isBudgetSavings({ category: val }));
         }
       });
       $('toggleCustomBudgetBtn').addEventListener('click', () => {
@@ -1567,7 +1645,7 @@
         syncCustomBudgetUI(); if (toCustom) $('budgetCustomName').focus();
       });
       $('budgetCustomName').addEventListener('input', e => {
-        if (/存錢|儲蓄|目標|基金/.test(e.target.value)) setBudgetFormKind(true);
+        if (/存錢|儲蓄|目標|基金|定期/.test(e.target.value)) setBudgetFormKind(true);
       });
 
       // 其余控制項事件
