@@ -81,24 +81,30 @@
         <p id="dailyMotivationTip" class="rounded-xl bg-white/90 px-3 py-2 text-xs font-semibold text-teal-900 shadow-sm">💡 今天記一筆，離財務自由更近一步！</p>
       </section>
 
-      <!-- PocketBase 帳戶同步 -->
+      <!-- Supabase 帳戶與多站隔離同步 -->
       <section class="rounded-2xl border border-emerald-200 bg-white/95 p-4 shadow-sm">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
-          <div class="sm:max-w-sm">
-            <h2 class="font-bold">🔐 PocketBase 帳戶同步</h2>
-            <p class="mt-1 text-xs leading-relaxed text-slate-600">登入後讀寫帳戶紀錄，不保存密碼。請在 PocketBase 設定 API 規則限制使用者僅存取個人資料。</p>
+        <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
+          <div class="lg:max-w-sm">
+            <h2 class="font-bold">⚡ Supabase 帳戶與多站隔離同步</h2>
+            <p class="mt-1 text-xs leading-relaxed text-slate-600">走 Data API 連線池、精準欄位分頁讀取與前綴隔離（<code class="rounded bg-slate-100 px-1 font-mono text-[11px]">fin_*</code> + RLS），避免共用資料庫飽和，不保存密碼。</p>
           </div>
-          <form id="pbLoginForm" class="grid w-full gap-2 sm:max-w-2xl sm:grid-cols-[1fr_1fr_auto]">
-            <input id="pbAuthCollection" type="text" value="users" maxlength="64" pattern="[a-zA-Z0-9_-]+" autocomplete="off" placeholder="認證集合（預設 users）" aria-label="認證集合" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-3" />
-            <input id="pbIdentity" type="text" required autocomplete="username" placeholder="帳戶電郵或用戶名稱" aria-label="PocketBase 帳戶" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none" />
-            <input id="pbPassword" type="password" required autocomplete="current-password" placeholder="PocketBase 密碼" aria-label="密碼" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none" />
-            <button id="pbLoginButton" type="submit" class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">登入</button>
+          <form id="sbLoginForm" class="grid w-full gap-2 lg:max-w-3xl sm:grid-cols-6">
+            <input id="sbUrlInput" type="url" required autocomplete="off" placeholder="Supabase URL（https://xxx.supabase.co）" aria-label="Supabase Project URL" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none sm:col-span-3" />
+            <input id="sbAnonKeyInput" type="text" required autocomplete="off" placeholder="Anon Public Key（eyJ...）" aria-label="Supabase Anon Public Key" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none sm:col-span-2" />
+            <input id="sbTablePrefix" type="text" value="fin_" maxlength="24" pattern="[a-zA-Z0-9_]*" autocomplete="off" placeholder="表前綴（預設 fin_）" aria-label="資料表前綴" title="多網站共用時區分資料表前綴，例如 fin_" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono focus:border-emerald-600 focus:outline-none sm:col-span-1" />
+            <input id="sbEmail" type="email" required autocomplete="username" placeholder="帳戶電郵" aria-label="Supabase 帳戶電郵" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2" />
+            <input id="sbPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="密碼（至少 6 位）" aria-label="密碼" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2" />
+            <div class="flex gap-1.5 sm:col-span-2">
+              <button id="sbLoginButton" type="submit" class="flex-1 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">登入</button>
+              <button id="sbSignupButton" type="button" class="rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-900 hover:bg-emerald-100 disabled:opacity-60">註冊</button>
+            </div>
           </form>
-          <div id="pbAccountPanel" class="hidden shrink-0 items-center gap-3">
-            <span class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-800">
-              <span class="h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-100"></span>已連接 PocketBase
+          <div id="sbAccountPanel" class="hidden shrink-0 flex-wrap items-center gap-2.5">
+            <span id="sbConnectedBadge" class="inline-flex items-center gap-2 text-sm font-semibold text-emerald-800">
+              <span class="h-2.5 w-2.5 rounded-full bg-emerald-500 ring-4 ring-emerald-100"></span>已連接 Supabase
             </span>
-            <button id="pbLogoutButton" type="button" class="rounded-lg border border-slate-300 px-3 py-2 text-sm font-semibold hover:bg-slate-50">登出</button>
+            <button id="sbSyncNowButton" type="button" class="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100">↻ 重新同步</button>
+            <button id="sbLogoutButton" type="button" class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-semibold hover:bg-slate-50">登出</button>
           </div>
         </div>
         <p id="statusMessage" role="status" aria-live="polite" class="mt-3 hidden rounded-xl px-4 py-3 text-sm"></p>
@@ -309,14 +315,14 @@
           <section class="rounded-3xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/80 p-5 shadow-lg shadow-indigo-900/5 sm:p-6">
             <div class="mb-4">
               <h2 class="text-lg font-extrabold">🎯 設定每月預算與目標</h2>
-              <p class="mt-1 text-sm text-slate-500">可設定「每個月」開支上限或「目前目標」儲蓄計畫，支援自訂名稱。</p>
+              <p class="mt-1 text-sm text-slate-500">「每個月」支援跨月結轉或每月獨立計算（如存錢）；「目前目標」累積長期儲蓄進度。</p>
             </div>
             <form id="budgetForm" class="space-y-4">
               <div>
                 <span class="block text-xs font-bold text-slate-600">歸入分類</span>
                 <div class="mt-1.5 grid grid-cols-2 gap-2 rounded-xl border border-indigo-200/80 bg-indigo-50/70 p-1">
-                  <button id="budgetKindExpense" type="button" class="rounded-lg bg-white px-3 py-2 text-xs font-bold text-indigo-900 shadow-sm transition">📅 每個月（開支預算）</button>
-                  <button id="budgetKindGoal" type="button" class="rounded-lg px-3 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900">🎯 目前目標（儲蓄計畫）</button>
+                  <button id="budgetKindExpense" type="button" class="rounded-lg bg-white px-3 py-2 text-xs font-bold text-indigo-900 shadow-sm transition">📅 每個月（月度預算／存錢）</button>
+                  <button id="budgetKindGoal" type="button" class="rounded-lg px-3 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900">🎯 目前目標（累積儲蓄）</button>
                 </div>
               </div>
 
@@ -333,6 +339,11 @@
                 <input id="budgetCustomName" type="text" maxlength="40" placeholder="例如：寵物、定期、日本旅行、緊急備用金" class="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none" />
               </div>
 
+              <label id="budgetNoCarryWrap" class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-indigo-200/80 bg-white/90 px-3.5 py-2.5 text-xs font-semibold text-slate-700">
+                <input id="budgetFormNoCarry" type="checkbox" class="h-4 w-4 accent-indigo-700" />
+                <span>每個月獨立計算（不結轉上月餘額或差額，適合「存錢」等月度定額項目）</span>
+              </label>
+
               <label class="block text-sm font-medium">每月預算／目標金額
                 <input id="budgetAmount" type="number" min="0.01" max="999999999" step="0.01" required placeholder="例如 8000" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-indigo-600 focus:outline-none" />
               </label>
@@ -348,7 +359,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-lg font-extrabold">📊 預算使用情況</h2>
-                <p class="mt-1 text-sm text-slate-500">清楚區分「每個月」開支控管與「目前目標」累積進度。</p>
+                <p class="mt-1 text-sm text-slate-500">清楚區分「每個月」月度控管與「目前目標」累積進度。</p>
               </div>
               <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-bold">
                 <button id="budgetFilterAll" type="button" class="rounded-lg bg-white px-2.5 py-1.5 text-slate-900 shadow-sm">全部</button>
@@ -383,7 +394,7 @@
         </div>
       </div>
 
-      <footer class="pb-2 text-center text-xs text-slate-500">資料透過 HTTPS 傳送至 PocketBase；已啟用 CSP 安全策略、CSV 公式防注入與 JSON 結構清洗。</footer>
+      <footer class="pb-2 text-center text-xs text-slate-500">資料透過 Supabase Data API（HTTPS + PostgREST 連線池）傳送；已啟用前綴隔離、索引分頁、RLS 權限控管與 CSP 安全策略。</footer>
     </main>
 
     <script>
@@ -396,13 +407,20 @@
       };
       const CUSTOM_OPT = '__custom__';
       const GOAL_PREFIX = '🎯::';
-      const MONTHLY_PREFIX = '📅::';
-      const PB_URL = 'https://equally-states-transmission-gate.trycloudflare.com';
+      const MONTHLY_FLAT_PREFIX = '📆::';
+      const MONTHLY_CARRY_PREFIX = '🔁::';
+      const LEGACY_MONTHLY_PREFIX = '📅::';
+      const ALL_BUDGET_PREFIXES = /^(🎯::|📆::|🔁::|📅::)/;
+      const PAGE_LIMIT = 200;
+      const MAX_PAGES = 10;
+
       const KEYS = {
-        auth: 'financePocketBaseSession',
+        sbConfig: 'financeSupabaseConfig',
+        sbSession: 'financeSupabaseSession',
         tx: 'financeLocalTransactions',
         budget: 'financeLocalBudgets',
         budgetKinds: 'financeBudgetKinds',
+        budgetNoCarry: 'financeBudgetNoCarry',
         chips: 'financeQuickChips',
         rec: 'financeRecurringTemplates',
         fx: 'financeCustomFxRates'
@@ -423,10 +441,10 @@
       $('monthFilter').value = monthNow;
       $('transactionDate').value = today;
 
-      let transactions = [], budgets = [], quickChips = [], recurringTemplates = [], customFxRates = {}, budgetKindOverrides = {};
+      let transactions = [], budgets = [], quickChips = [], recurringTemplates = [], customFxRates = {}, budgetKindOverrides = {}, budgetNoCarryOverrides = {};
       let isOwner = false, currency = 'HKD', browserStorageMode = false, showAllTransactions = false;
       let repeatCandidate = null, repeatSnapshot = null;
-      let pbToken = '', pbUserId = '', pbCollection = 'users';
+      let sbUrl = '', sbAnonKey = '', sbPrefix = 'fin_', sbAccessToken = '', sbRefreshToken = '', sbUserId = '';
       let isChartOpen = false, chartTab = 'category', chartScope = 'month', trendRange = 6;
       let budgetFormIsGoal = false;
       let budgetViewFilter = 'all';
@@ -457,36 +475,78 @@
       const makeId = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const safeNum = (v, max = 999999999) => { const n = Number(v); return Number.isFinite(n) && n > 0 && n <= max ? n : 0; };
       const clampStr = (v, max = 120) => String(v ?? '').trim().slice(0, max);
+      const tblName = base => `${/^[a-zA-Z0-9_]{0,24}$/.test(sbPrefix) ? sbPrefix : 'fin_'}${base}`;
+      const isMonthlySavingName = name => /存錢|儲蓄/.test(String(name || ''));
 
-      // 預算分類編解碼（將分類狀態直接嵌入 category 欄位，無需修改 PocketBase Schema 即可跨重整永久保存）
+      // 預算分類與計算模式編解碼（支援「目前目標」「每個月跨月結轉」「每個月獨立計算」）
       function stripBudgetPrefix(rawCat) {
-        return clampStr(String(rawCat || '').replace(/^(🎯::|📅::)/, ''), 40);
+        return clampStr(String(rawCat || '').replace(ALL_BUDGET_PREFIXES, ''), 40);
       }
 
-      function encodeBudgetCategory(category, isSavings) {
+      function encodeBudgetCategory(category, isSavings, noCarryover = false) {
         const clean = stripBudgetPrefix(category);
         if (isSavings) return `${GOAL_PREFIX}${clean}`;
-        return /存錢|儲蓄/.test(clean) ? `${MONTHLY_PREFIX}${clean}` : clean;
+        return noCarryover ? `${MONTHLY_FLAT_PREFIX}${clean}` : `${MONTHLY_CARRY_PREFIX}${clean}`;
       }
 
       function decodeBudgetRecord(raw) {
         const rawStr = clampStr(raw?.category || '其他', 48);
         const hasGoal = rawStr.startsWith(GOAL_PREFIX);
-        const hasMonthly = rawStr.startsWith(MONTHLY_PREFIX);
+        const hasFlat = rawStr.startsWith(MONTHLY_FLAT_PREFIX);
+        const hasCarry = rawStr.startsWith(MONTHLY_CARRY_PREFIX);
         const category = stripBudgetPrefix(rawStr) || '其他';
+        const rawSav = typeof raw?.is_savings === 'boolean' ? raw.is_savings : raw?.isSavings;
+
         let isSavings;
         if (hasGoal) isSavings = true;
-        else if (hasMonthly) isSavings = false;
+        else if (hasFlat || hasCarry || rawStr.startsWith(LEGACY_MONTHLY_PREFIX)) isSavings = false;
         else if (raw?.id && typeof budgetKindOverrides[raw.id] === 'boolean') isSavings = budgetKindOverrides[raw.id];
         else if (typeof budgetKindOverrides[category] === 'boolean') isSavings = budgetKindOverrides[category];
-        else if (typeof raw?.isSavings === 'boolean') isSavings = raw.isSavings;
-        else isSavings = /存錢|儲蓄/.test(category);
+        else if (typeof rawSav === 'boolean') isSavings = rawSav;
+        else isSavings = false;
+
+        let noCarryover;
+        if (isSavings) {
+          noCarryover = false;
+        } else if (hasFlat) {
+          noCarryover = true;
+        } else if (hasCarry) {
+          noCarryover = false;
+        } else if (raw?.id && typeof budgetNoCarryOverrides[raw.id] === 'boolean') {
+          noCarryover = budgetNoCarryOverrides[raw.id];
+        } else if (typeof budgetNoCarryOverrides[category] === 'boolean') {
+          noCarryover = budgetNoCarryOverrides[category];
+        } else if (typeof raw?.noCarryover === 'boolean') {
+          noCarryover = raw.noCarryover;
+        } else {
+          // 「存錢」預設為每個月獨立計算，不將上月金額結轉
+          noCarryover = isMonthlySavingName(category);
+        }
+
         return {
           ...raw,
           category,
+          amount: Number(raw?.amount) || 0,
           isSavings,
+          noCarryover,
+          isMonthlySaving: !isSavings && isMonthlySavingName(category),
           month: raw?.month || String(raw?.date || '').slice(0, 7) || monthNow,
-          createdAt: raw?.createdAt || raw?.created || ''
+          createdAt: raw?.created_at || raw?.createdAt || ''
+        };
+      }
+
+      function mapTxFromDb(row) {
+        return {
+          id: row.id,
+          type: row.type === 'income' ? 'income' : 'expense',
+          date: row.date || today,
+          month: row.month || String(row.date || '').slice(0, 7),
+          amount: Number(row.amount) || 0,
+          category: row.category || '其他',
+          note: row.note || '',
+          allocation: row.allocation || '',
+          currency: row.currency || currency,
+          createdAt: row.created_at || row.createdAt || ''
         };
       }
 
@@ -519,7 +579,7 @@
         }
       }
 
-      // 激勵系統：連續天數與等級計算
+      // 激勵系統
       function updateMotivationBoard(monthBalance, monthBudgets) {
         const dateSet = new Set(transactions.map(t => t.date).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)));
         let streak = 0;
@@ -548,11 +608,11 @@
         $('levelProgressText').textContent = count >= 200 ? '已達最高殿堂！' : `再記 ${tier.max - count} 筆升級`;
         $('levelProgressBar').style.width = `${pct}%`;
 
-        const savingsItems = monthBudgets.filter(b => b.isSavings);
+        const savingsItems = monthBudgets.filter(b => b.isSavings || b.isMonthlySaving);
         const totalSavedMonth = savingsItems.reduce((s, b) => s + b.spentAmount, 0);
-        let tip = '💡 隨手記下一筆，掌控每月開支與目前目標！';
+        let tip = '💡 隨手記下一筆，掌控每月開支與儲蓄目標！';
         if (streak >= 7) tip = `🔥 太強了！已連續記帳 ${streak} 天，財務習慣正在發光！`;
-        else if (totalSavedMonth > 0) tip = `🎯 本月已為目前目標存入 ${formatMoney(totalSavedMonth)}，繼續保持！`;
+        else if (totalSavedMonth > 0) tip = `🎯 本月已存入 ${formatMoney(totalSavedMonth)}，繼續保持！`;
         else if (monthBalance > 0) tip = `🌈 本月目前結餘為正數 ${formatMoney(monthBalance)}，離目標更近一步！`;
         $('dailyMotivationTip').textContent = tip;
       }
@@ -570,14 +630,21 @@
         if (typeof item?.isSavings === 'boolean') return item.isSavings;
         if (item?.id && typeof budgetKindOverrides[item.id] === 'boolean') return budgetKindOverrides[item.id];
         if (item?.category && typeof budgetKindOverrides[item.category] === 'boolean') return budgetKindOverrides[item.category];
-        return /存錢|儲蓄/.test(String(item?.category || ''));
+        return false;
       }
 
-      function setBudgetKindOverride(id, category, isSavings) {
-        const val = Boolean(isSavings);
+      function setBudgetOverrides(id, category, isSavings, noCarryover) {
+        const sav = Boolean(isSavings);
+        const flat = sav ? false : Boolean(noCarryover);
         const clean = stripBudgetPrefix(category);
-        if (id) budgetKindOverrides[id] = val;
-        if (clean) budgetKindOverrides[clean] = val;
+        if (id) {
+          budgetKindOverrides[id] = sav;
+          budgetNoCarryOverrides[id] = flat;
+        }
+        if (clean) {
+          budgetKindOverrides[clean] = sav;
+          budgetNoCarryOverrides[clean] = flat;
+        }
         savePrefs();
       }
 
@@ -595,6 +662,7 @@
         $('budgetKindGoal').className = isGoal
           ? 'rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition'
           : 'rounded-lg px-3 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900';
+        $('budgetNoCarryWrap').classList.toggle('hidden', isGoal);
       }
 
       function populateBudgetSelect(preferred = '') {
@@ -629,6 +697,13 @@
         try { recurringTemplates = JSON.parse(localStorage.getItem(KEYS.rec)) || []; } catch { recurringTemplates = []; }
         try { customFxRates = JSON.parse(localStorage.getItem(KEYS.fx)) || {}; } catch { customFxRates = {}; }
         try { budgetKindOverrides = JSON.parse(localStorage.getItem(KEYS.budgetKinds)) || {}; } catch { budgetKindOverrides = {}; }
+        try { budgetNoCarryOverrides = JSON.parse(localStorage.getItem(KEYS.budgetNoCarry)) || {}; } catch { budgetNoCarryOverrides = {}; }
+        try {
+          const cfg = JSON.parse(localStorage.getItem(KEYS.sbConfig) || 'null');
+          if (cfg?.url) { sbUrl = cfg.url; $('sbUrlInput').value = cfg.url; }
+          if (cfg?.anonKey) { sbAnonKey = cfg.anonKey; $('sbAnonKeyInput').value = cfg.anonKey; }
+          if (typeof cfg?.prefix === 'string') { sbPrefix = cfg.prefix; $('sbTablePrefix').value = cfg.prefix; }
+        } catch {}
       };
       const savePrefs = () => {
         try {
@@ -636,6 +711,8 @@
           localStorage.setItem(KEYS.rec, JSON.stringify(recurringTemplates));
           localStorage.setItem(KEYS.fx, JSON.stringify(customFxRates));
           localStorage.setItem(KEYS.budgetKinds, JSON.stringify(budgetKindOverrides));
+          localStorage.setItem(KEYS.budgetNoCarry, JSON.stringify(budgetNoCarryOverrides));
+          localStorage.setItem(KEYS.sbConfig, JSON.stringify({ url: sbUrl, anonKey: sbAnonKey, prefix: sbPrefix }));
         } catch {}
       };
 
@@ -659,7 +736,7 @@
                 renderAll();
                 celebrate(['⚡', '✨', '💰']);
                 showStatus(`快捷入帳成功：${chip.category}（${chip.label}）${formatMoney(chip.amount)}`, 'success');
-              } catch (e) { showStatus(pbError(e), 'error'); }
+              } catch (e) { showStatus(sbError(e), 'error'); }
               finally { btn.disabled = false; }
             }
           });
@@ -719,7 +796,7 @@
                 renderAll();
                 celebrate(['📅', '✨', '💰']);
                 showStatus(`已匯入固定項目：${tpl.note} ${formatMoney(tpl.amount)}`, 'success');
-              } catch (e) { showStatus(pbError(e), 'error'); }
+              } catch (e) { showStatus(sbError(e), 'error'); }
               finally { importBtn.disabled = false; }
             }
           });
@@ -751,7 +828,7 @@
         });
       }
 
-      // 跨月預算與結餘計算
+      // 跨月預算與結餘計算（支援「每個月獨立計算」不結轉上月）
       const nextMonthKey = m => {
         const [y, mo] = m.split('-').map(Number);
         const d = new Date(Date.UTC(y, mo, 1));
@@ -783,17 +860,24 @@
           const cur = active.map(item => {
             const cat = String(item.category || '其他');
             const sav = isBudgetSavings(item);
+            const noCarry = !sav && Boolean(item.noCarryover);
+            const isMonthlySaving = !sav && isMonthlySavingName(cat);
             const base = Number(item.amount) || 0;
             const carry = carried.get(cat) || 0;
             const spent = spentMap.get(cat) || 0;
+
             if (sav) {
               const avail = carry < 0 ? base + Math.abs(carry) : base;
               nextCarried.set(cat, carry + spent - base);
-              return { ...item, isSavings: true, baseAmount: base, carryOver: carry, availableAmount: avail, spentAmount: spent };
+              return { ...item, isSavings: true, noCarryover: false, isMonthlySaving: false, baseAmount: base, carryOver: carry, availableAmount: avail, spentAmount: spent };
+            }
+            if (noCarry) {
+              nextCarried.set(cat, 0);
+              return { ...item, isSavings: false, noCarryover: true, isMonthlySaving, baseAmount: base, carryOver: 0, availableAmount: base, spentAmount: spent };
             }
             const avail = base + carry;
             nextCarried.set(cat, avail - spent);
-            return { ...item, isSavings: false, baseAmount: base, carryOver: carry, availableAmount: avail, spentAmount: spent };
+            return { ...item, isSavings: false, noCarryover: false, isMonthlySaving, baseAmount: base, carryOver: carry, availableAmount: avail, spentAmount: spent };
           });
           if (m === targetMonth) res = cur;
           carried = nextCarried;
@@ -816,47 +900,77 @@
         return acc;
       }
 
-      // PocketBase 網路層
-      function pbError(err) {
+      // Supabase Data API & Auth 網路層（走 PostgREST 連線池，自動刷新 Token）
+      function sbError(err) {
         if (!err) return '操作失敗，請稍後再試。';
-        if (err.name === 'AbortError') return '連線逾時，請檢查網路或 PocketBase 伺服器狀態。';
-        if (err.status === 400) return '請求資料或帳戶密碼格式不正確，請檢查後重試。';
-        if (err.status === 401 || err.status === 403) return '登入憑證已過期或權限不足，請重新登入。';
-        if (err.status === 404) return '找不到資料集合（transactions / budgets）。';
-        if (err.name === 'TypeError') return '無法連線至 PocketBase 伺服器。';
-        return '伺服器發生錯誤，請稍後再試。';
+        if (err.name === 'AbortError') return '連線逾時，請檢查網路或 Supabase 專案狀態。';
+        const msg = String(err.message || '');
+        if (/Invalid login credentials/i.test(msg)) return '電郵或密碼不正確。';
+        if (/Email not confirmed/i.test(msg)) return '請先前往信箱完成 Supabase 驗證信確認，或在 Supabase Auth 關閉 Confirm email。';
+        if (/User already registered/i.test(msg)) return '此電郵已註冊，請直接點選「登入」。';
+        if (err.status === 400) return `請求參數錯誤：${msg || '請檢查輸入格式。'}`;
+        if (err.status === 401 || err.status === 403) return '登入憑證已過期或 RLS 權限不足，請重新登入並確認已執行 SQL 權限腳本。';
+        if (err.status === 404 || /relation .* does not exist/i.test(msg)) return `找不到資料表（${tblName('transactions')} / ${tblName('budgets')}），請先於 Supabase SQL Editor 執行建表腳本。`;
+        if (err.name === 'TypeError') return '無法連線至 Supabase，請確認 Project URL 與 Anon Key 是否正確。';
+        return `Supabase 錯誤：${msg || '請稍後再試。'}`;
       }
 
-      async function pbRequest(path, options = {}) {
+      async function refreshSupabaseSession() {
+        if (!sbUrl || !sbAnonKey || !sbRefreshToken) return false;
+        const res = await fetch(`${sbUrl}/auth/v1/token?grant_type=refresh_token`, {
+          method: 'POST',
+          headers: { apikey: sbAnonKey, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ refresh_token: sbRefreshToken })
+        });
+        if (!res.ok) return false;
+        const data = await res.json();
+        if (!data?.access_token) return false;
+        sbAccessToken = data.access_token;
+        sbRefreshToken = data.refresh_token || sbRefreshToken;
+        sbUserId = data.user?.id || sbUserId;
+        localStorage.setItem(KEYS.sbSession, JSON.stringify({ accessToken: sbAccessToken, refreshToken: sbRefreshToken, userId: sbUserId }));
+        return true;
+      }
+
+      async function sbRequest(path, options = {}, allowRetry = true) {
         const ctrl = new AbortController();
         const timer = setTimeout(() => ctrl.abort(), 15000);
         try {
-          const headers = { ...(options.headers || {}) };
-          if (pbToken) headers.Authorization = `Bearer ${pbToken}`;
-          const res = await fetch(`${PB_URL}${path}`, { ...options, headers, signal: ctrl.signal });
+          const headers = {
+            apikey: sbAnonKey,
+            ...(sbAccessToken ? { Authorization: `Bearer ${sbAccessToken}` } : {}),
+            ...(options.headers || {})
+          };
+          const res = await fetch(`${sbUrl}${path}`, { ...options, headers, signal: ctrl.signal });
+          if (res.status === 401 && allowRetry && sbRefreshToken && !path.startsWith('/auth/v1/')) {
+            clearTimeout(timer);
+            if (await refreshSupabaseSession()) return sbRequest(path, options, false);
+          }
           const text = await res.text();
           let data = null;
           if (text) { try { data = JSON.parse(text); } catch { data = { message: text }; } }
-          if (!res.ok) { const e = new Error(data?.message || `HTTP ${res.status}`); e.status = res.status; throw e; }
+          if (!res.ok) {
+            const e = new Error(data?.msg || data?.error_description || data?.message || `HTTP ${res.status}`);
+            e.status = res.status;
+            throw e;
+          }
           return data;
         } finally {
           clearTimeout(timer);
         }
       }
 
-      async function pbListAll(collection) {
+      async function sbSelectPaginated(baseTable, columns, orderClause) {
+        const table = encodeURIComponent(tblName(baseTable));
+        const select = encodeURIComponent(columns);
+        const uid = encodeURIComponent(sbUserId);
         const out = [];
-        for (let page = 1; page <= 50; page++) {
-          const data = await pbRequest(`/api/collections/${encodeURIComponent(collection)}/records?page=${page}&perPage=200`);
-          (data?.items || []).forEach(item => {
-            if (pbUserId && ((item.user && item.user !== pbUserId) || (item.owner && item.owner !== pbUserId))) return;
-            if (collection === 'budgets') {
-              out.push(decodeBudgetRecord(item));
-            } else {
-              out.push({ ...item, month: item.month || String(item.date || '').slice(0, 7), createdAt: item.createdAt || item.created || '' });
-            }
-          });
-          if (!data?.totalPages || page >= data.totalPages) break;
+        for (let page = 0; page < MAX_PAGES; page++) {
+          const offset = page * PAGE_LIMIT;
+          const rows = await sbRequest(`/rest/v1/${table}?select=${select}&user_id=eq.${uid}&order=${orderClause}&limit=${PAGE_LIMIT}&offset=${offset}`);
+          if (!Array.isArray(rows) || !rows.length) break;
+          out.push(...rows);
+          if (rows.length < PAGE_LIMIT) break;
         }
         return out;
       }
@@ -880,16 +994,23 @@
       }
 
       async function loadAccountData() {
-        if (!pbToken) return loadLocal();
+        if (!sbAccessToken || !sbUrl || !sbAnonKey) return loadLocal();
         $('retryLoadButton').classList.add('hidden');
         try {
-          const [txList, bList] = await Promise.all([pbListAll('transactions'), pbListAll('budgets')]);
-          transactions = txList; budgets = bList; browserStorageMode = false; isOwner = true;
+          const [txRows, bRows] = await Promise.all([
+            sbSelectPaginated('transactions', 'id,type,date,month,amount,category,note,allocation,currency,created_at', 'date.desc,created_at.desc'),
+            sbSelectPaginated('budgets', 'id,category,amount,month,currency,is_savings,created_at', 'month.asc,created_at.asc')
+          ]);
+          transactions = txRows.map(mapTxFromDb);
+          budgets = bRows.map(decodeBudgetRecord);
+          browserStorageMode = false;
+          isOwner = true;
+          saveLocal();
           hideStatus();
           renderAll();
           renderRepeatSuggestion();
         } catch (e) {
-          showStatus(pbError(e), 'error');
+          showStatus(sbError(e), 'error');
           $('retryLoadButton').classList.remove('hidden');
         }
       }
@@ -1059,7 +1180,7 @@
           ? `📅 每月 ${formatMoney(monthlyCapSum)} ・ 🎯 目標 ${formatMoney(goalCapSum)}`
           : '';
         $('budgetRemaining').textContent = monthBudgets.length
-          ? `共 ${monthlyGroup.length} 項每月預算、${goalGroup.length} 項目前目標`
+          ? `共 ${monthlyGroup.length} 項每月項目、${goalGroup.length} 項目前目標`
           : '尚未設定預算或目標';
 
         updateMotivationBoard(balance, monthBudgets);
@@ -1077,6 +1198,7 @@
         let amtTxt, amtCls, detailTxt, detailCls = 'mt-1 text-xs text-slate-500', statusTxt, statusCls = 'text-xs text-slate-500';
 
         if (item.isSavings) {
+          // 🎯 目前目標（跨月累積）
           const carriedSaved = carry > base ? carry - base : Math.max(0, carry);
           const totalSaved = spent + carriedSaved;
           const met = totalSaved >= cap;
@@ -1095,19 +1217,41 @@
           } else {
             statusTxt = `已存 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%（尚差 ${formatMoney(cap - totalSaved)} 達成目標）`;
           }
+        } else if (item.isMonthlySaving) {
+          // 📅 每個月中的「存錢／儲蓄」：按每個月獨立計算，不結轉上月
+          const met = spent >= cap && cap > 0;
+          const ratio = cap > 0 ? spent / cap : 0;
+          amtTxt = `已存 ${formatMoney(spent)} / ${formatMoney(cap)}`;
+          amtCls = `text-sm ${met ? 'font-bold text-emerald-700' : 'font-semibold text-teal-800'}`;
+          detailTxt = item.noCarryover
+            ? `本月存錢額度 ${formatMoney(base)}（每個月獨立計算，不結轉上月）`
+            : (carry > 0 ? `本月存錢額度 ${formatMoney(base)} ＋ 上月結轉 ${formatMoney(carry)}` : `本月存錢額度 ${formatMoney(base)}`);
+          detailCls = 'mt-1 text-xs font-medium text-teal-700';
+          bar.classList.add('bg-gradient-to-r', 'from-emerald-500', 'to-teal-500');
+          bar.style.width = `${cap > 0 ? Math.min(100, ratio * 100) : 0}%`;
+          if (met) {
+            statusCls = 'text-xs font-bold text-emerald-700';
+            statusTxt = spent > cap ? `🎉 已達成本月存錢目標（多存 ${formatMoney(spent - cap)}）` : '🎉 已達成本月存錢目標';
+          } else {
+            statusCls = 'text-xs font-medium text-teal-800';
+            statusTxt = `本月已存 ${Math.round(ratio * 100)}%（尚差 ${formatMoney(Math.max(0, cap - spent))} 達成）`;
+          }
         } else {
+          // 📅 每個月一般開支預算
           const over = spent > cap || cap <= 0, ratio = cap > 0 ? spent / cap : 1, warn = !over && ratio >= 0.8;
           amtTxt = `${formatMoney(spent)} / ${formatMoney(cap)}`;
           amtCls = `text-sm ${over ? 'font-bold text-rose-700' : warn ? 'font-bold text-amber-700' : 'text-slate-700'}`;
-          detailTxt = carry > 0 ? `本月預算 ${formatMoney(base)} ＋ 上月結轉 ${formatMoney(carry)}`
+          detailTxt = item.noCarryover
+            ? `本月預算 ${formatMoney(base)}（每個月獨立計算，不結轉上月）`
+            : carry > 0 ? `本月預算 ${formatMoney(base)} ＋ 上月結轉 ${formatMoney(carry)}`
             : carry < 0 ? `本月預算 ${formatMoney(base)} − 上月超支結轉 ${formatMoney(Math.abs(carry))}`
             : `本月預算 ${formatMoney(base)}（無上月結轉）`;
-          if (carry < 0) detailCls = 'mt-1 text-xs font-medium text-rose-700';
+          if (!item.noCarryover && carry < 0) detailCls = 'mt-1 text-xs font-medium text-rose-700';
           bar.classList.add(over ? 'bg-rose-500' : warn ? 'bg-amber-500' : 'bg-indigo-500');
           bar.style.width = `${cap > 0 ? Math.min(100, ratio * 100) : 100}%`;
           if (over) {
             statusCls = 'text-xs font-bold text-rose-700';
-            statusTxt = `超出 ${formatMoney(spent - cap)}（將繼續從下月扣除）`;
+            statusTxt = item.noCarryover ? `超出本月預算 ${formatMoney(spent - cap)}` : `超出 ${formatMoney(spent - cap)}（將繼續從下月扣除）`;
           } else {
             const rem = cap - spent;
             const daily = remDays > 0 ? `・剩 ${remDays} 天，每日可用 ${formatMoney(rem / remDays)}` : '';
@@ -1116,7 +1260,12 @@
           }
         }
 
-        const row = el('div', `rounded-2xl border p-3.5 ${item.isSavings ? 'border-emerald-100 bg-emerald-50/35' : 'border-indigo-100/80 bg-slate-50/60'}`);
+        const cardTone = item.isSavings
+          ? 'border-emerald-100 bg-emerald-50/35'
+          : item.isMonthlySaving
+            ? 'border-teal-200/80 bg-teal-50/35'
+            : 'border-indigo-100/80 bg-slate-50/60';
+        const row = el('div', `rounded-2xl border p-3.5 ${cardTone}`);
         const editBtn = isOwner && el('button', {
           type: 'button', text: '編輯',
           className: 'rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-indigo-800 shadow-sm hover:bg-indigo-50',
@@ -1129,13 +1278,18 @@
             budgets = budgets.filter(b => b.id !== item.id);
             delete budgetKindOverrides[item.id];
             delete budgetKindOverrides[item.category];
+            delete budgetNoCarryOverrides[item.id];
+            delete budgetNoCarryOverrides[item.category];
             savePrefs();
           }, `已刪除「${item.category}」。`)
         });
 
         row.append(
           el('div', 'flex items-center justify-between gap-2',
-            el('span', { className: 'font-bold text-slate-800', text: `${catIcon(item.category)} ${item.category}` }),
+            el('div', 'flex items-center gap-1.5',
+              el('span', { className: 'font-bold text-slate-800', text: `${catIcon(item.category)} ${item.category}` }),
+              !item.isSavings && item.noCarryover && el('span', { className: 'rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800', text: '每月獨立' })
+            ),
             el('span', { className: amtCls, text: amtTxt })
           ),
           el('p', { className: detailCls, text: detailTxt }),
@@ -1152,7 +1306,7 @@
       function renderBudgetList(month, monthTxs, monthlyGroup, goalGroup) {
         const box = $('budgetList');
         if (!monthlyGroup.length && !goalGroup.length) {
-          box.replaceChildren(el('p', { className: 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: '這個月還沒有設定預算或目標。可從左側新增「每個月」開支預算或「目前目標」儲蓄計畫。' }));
+          box.replaceChildren(el('p', { className: 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: '這個月還沒有設定預算或目標。可從左側新增「每個月」預算／存錢或「目前目標」累積儲蓄。' }));
           return;
         }
         const [y, m] = month.split('-').map(Number);
@@ -1163,24 +1317,31 @@
         const sections = [];
 
         if (budgetViewFilter === 'all' || budgetViewFilter === 'monthly') {
-          const mSpent = monthlyGroup.reduce((s, item) => s + monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0), 0);
-          const mCap = monthlyGroup.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
-          const mRem = mCap - mSpent;
+          const expItems = monthlyGroup.filter(i => !i.isMonthlySaving);
+          const savItems = monthlyGroup.filter(i => i.isMonthlySaving);
+          const mExpSpent = expItems.reduce((s, item) => s + monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0), 0);
+          const mExpCap = expItems.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
+          const mSavDone = savItems.reduce((s, item) => s + monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0), 0);
+          const mSavCap = savItems.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
+
+          const summaryParts = [];
+          if (expItems.length) summaryParts.push(`開支已用 ${formatMoney(mExpSpent)} / ${formatMoney(mExpCap)}`);
+          if (savItems.length) summaryParts.push(`本月存錢 ${formatMoney(mSavDone)} / ${formatMoney(mSavCap)}`);
 
           sections.push(el('div', 'space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50/30 p-3.5',
             el('div', 'flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-2.5',
               el('div', 'flex items-center gap-2',
-                el('span', { className: 'text-sm font-extrabold text-indigo-950', text: '📅 每個月（開支預算）' }),
+                el('span', { className: 'text-sm font-extrabold text-indigo-950', text: '📅 每個月（月度預算／存錢）' }),
                 el('span', { className: 'rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-800', text: `${monthlyGroup.length} 項` })
               ),
-              monthlyGroup.length > 0 && el('span', {
-                className: `text-xs font-bold ${mRem < 0 ? 'text-rose-700' : 'text-indigo-800'}`,
-                text: `已用 ${formatMoney(mSpent)} / ${formatMoney(mCap)}（${mRem < 0 ? `超支 ${formatMoney(Math.abs(mRem))}` : `餘 ${formatMoney(mRem)}`}）`
+              summaryParts.length > 0 && el('span', {
+                className: 'text-xs font-bold text-indigo-800',
+                text: summaryParts.join(' ・ ')
               })
             ),
             monthlyGroup.length
               ? el('div', 'space-y-2.5', ...monthlyGroup.sort(byName).map(item => buildBudgetCard(item, monthTxs, remDays)))
-              : el('p', { className: 'py-2 text-xs text-slate-500', text: '尚未設定每個月開支預算。' })
+              : el('p', { className: 'py-2 text-xs text-slate-500', text: '尚未設定每個月預算或存錢項目。' })
           ));
         }
 
@@ -1197,7 +1358,7 @@
           sections.push(el('div', 'space-y-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/35 p-3.5',
             el('div', 'flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 pb-2.5',
               el('div', 'flex items-center gap-2',
-                el('span', { className: 'text-sm font-extrabold text-emerald-950', text: '🎯 目前目標（儲蓄目標）' }),
+                el('span', { className: 'text-sm font-extrabold text-emerald-950', text: '🎯 目前目標（累積儲蓄）' }),
                 el('span', { className: 'rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800', text: `${goalGroup.length} 項` })
               ),
               goalGroup.length > 0 && el('span', {
@@ -1207,7 +1368,7 @@
             ),
             goalGroup.length
               ? el('div', 'space-y-2.5', ...goalGroup.sort(byName).map(item => buildBudgetCard(item, monthTxs, remDays)))
-              : el('p', { className: 'py-2 text-xs text-slate-500', text: '尚未設定目前目標，可在左側切換至「🎯 目前目標」建立儲蓄計畫。' })
+              : el('p', { className: 'py-2 text-xs text-slate-500', text: '尚未設定目前目標，可在左側切換至「🎯 目前目標」建立累積儲蓄計畫。' })
           ));
         }
 
@@ -1220,10 +1381,23 @@
         const nameIn = el('input', { type: 'text', required: true, maxlength: 40, value: item.category, className: 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
         const amtIn = el('input', { type: 'number', min: '0.01', max: '999999999', step: '0.01', required: true, value: String(item.baseAmount || item.amount), className: 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
         const kindSel = el('select', 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold',
-          el('option', { value: 'monthly', text: '📅 每個月（開支預算）' }),
-          el('option', { value: 'goal', text: '🎯 目前目標（儲蓄目標）' })
+          el('option', { value: 'monthly', text: '📅 每個月（月度預算／存錢）' }),
+          el('option', { value: 'goal', text: '🎯 目前目標（累積儲蓄）' })
         );
         kindSel.value = item.isSavings ? 'goal' : 'monthly';
+
+        const noCarryChk = el('input', { type: 'checkbox', checked: Boolean(item.noCarryover), className: 'h-4 w-4 accent-indigo-700' });
+        const noCarryLbl = el('label', `flex cursor-pointer items-center gap-2 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 ${item.isSavings ? 'hidden' : ''}`,
+          noCarryChk,
+          el('span', { text: '每個月獨立計算（不結轉上月餘額或差額）' })
+        );
+
+        kindSel.addEventListener('change', () => {
+          noCarryLbl.classList.toggle('hidden', kindSel.value === 'goal');
+        });
+        nameIn.addEventListener('input', () => {
+          if (isMonthlySavingName(nameIn.value)) noCarryChk.checked = true;
+        });
 
         const form = el('form', {
           dataset: { editor: 'budget' },
@@ -1231,20 +1405,22 @@
           onSubmit: async e => {
             e.preventDefault();
             const newName = stripBudgetPrefix(nameIn.value), newAmt = safeNum(amtIn.value), newSav = kindSel.value === 'goal';
+            const newNoCarry = newSav ? false : Boolean(noCarryChk.checked);
             if (!newName || !newAmt) return showStatus('請輸入有效的項目名稱與金額。', 'error');
-            const encodedCategory = encodeBudgetCategory(newName, newSav);
+            const encodedCategory = encodeBudgetCategory(newName, newSav, newNoCarry);
             try {
-              setBudgetKindOverride(item.id, newName, newSav);
+              setBudgetOverrides(item.id, newName, newSav, newNoCarry);
               if (item.category && item.category !== newName) {
                 delete budgetKindOverrides[item.category];
+                delete budgetNoCarryOverrides[item.category];
                 savePrefs();
               }
-              await patchRecord('budgets', item.id, { category: encodedCategory, amount: newAmt, isSavings: newSav }, upd => {
-                budgets = budgets.map(b => b.id === item.id ? decodeBudgetRecord({ ...b, ...upd, category: encodedCategory, amount: newAmt, isSavings: newSav }) : b);
+              await patchRecord('budgets', item.id, { category: encodedCategory, amount: newAmt, is_savings: newSav }, upd => {
+                budgets = budgets.map(b => b.id === item.id ? decodeBudgetRecord({ ...b, ...upd, category: encodedCategory, amount: newAmt, is_savings: newSav, noCarryover: newNoCarry }) : b);
               });
               renderAll();
-              showStatus(`已更新為${newSav ? '🎯 目前目標' : '📅 每個月'}：「${newName}」${formatMoney(newAmt)}`, 'success');
-            } catch (err) { showStatus(pbError(err), 'error'); }
+              showStatus(`已更新「${newName}」（${newSav ? '🎯 目前目標' : newNoCarry ? '📅 每個月獨立計算' : '📅 每個月'}）：${formatMoney(newAmt)}`, 'success');
+            } catch (err) { showStatus(sbError(err), 'error'); }
           }
         },
           el('div', 'grid gap-2 sm:grid-cols-3',
@@ -1252,6 +1428,7 @@
             el('label', { className: 'text-xs font-semibold text-slate-700', text: '項目名稱' }, nameIn),
             el('label', { className: 'text-xs font-semibold text-slate-700', text: '每月基準金額' }, amtIn)
           ),
+          noCarryLbl,
           el('div', 'flex justify-end gap-2',
             el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }),
             el('button', { type: 'submit', text: '儲存修改', className: 'rounded-lg bg-indigo-700 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-800' })
@@ -1351,7 +1528,7 @@
               if (!showAllTransactions) $('monthFilter').value = patch.month;
               renderAll();
               showStatus(`已更新收支紀錄：${patch.category} ${formatMoney(newAmt)}`, 'success');
-            } catch (err) { showStatus(pbError(err), 'error'); }
+            } catch (err) { showStatus(sbError(err), 'error'); }
           }
         },
           el('div', 'grid gap-2 sm:grid-cols-4', typeSel, dateIn, amtIn, catSel),
@@ -1372,38 +1549,45 @@
           saveLocal();
           return item;
         }
-        const created = await pbRequest('/api/collections/transactions/records', {
-          method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...payload, user: pbUserId, owner: pbUserId })
+        const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+          body: JSON.stringify({ ...payload, user_id: sbUserId })
         });
-        const item = { ...created, month: created.month || payload.month, createdAt: created.createdAt || created.created || '' };
+        const created = Array.isArray(rows) ? rows[0] : rows;
+        const item = mapTxFromDb({ ...payload, ...(created || {}) });
         transactions.unshift(item);
+        saveLocal();
         return item;
       }
 
-      async function patchRecord(col, id, patch, applyState) {
+      async function patchRecord(baseTable, id, patch, applyState) {
         if (browserStorageMode) { applyState(patch); saveLocal(); return; }
-        if (!id || !pbToken) throw { status: 401 };
-        const updated = await pbRequest(`/api/collections/${col}/records/${encodeURIComponent(id)}`, {
-          method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(patch)
+        if (!id || !sbAccessToken) throw { status: 401 };
+        const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName(baseTable))}?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(sbUserId)}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+          body: JSON.stringify(patch)
         });
-        applyState({ ...updated, ...patch });
+        const updated = Array.isArray(rows) ? rows[0] : rows;
+        applyState({ ...(updated || {}), ...patch });
+        saveLocal();
       }
 
-      async function deleteRecord(col, id, applyState, msg) {
+      async function deleteRecord(baseTable, id, applyState, msg) {
         try {
           if (!browserStorageMode) {
-            if (!id || !pbToken) return;
-            await pbRequest(`/api/collections/${col}/records/${encodeURIComponent(id)}`, { method: 'DELETE' });
+            if (!id || !sbAccessToken) return;
+            await sbRequest(`/rest/v1/${encodeURIComponent(tblName(baseTable))}?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' });
           }
           applyState();
-          if (browserStorageMode) saveLocal();
+          saveLocal();
           renderAll();
           showStatus(msg, 'success');
-        } catch (e) { showStatus(pbError(e), 'error'); }
+        } catch (e) { showStatus(sbError(e), 'error'); }
       }
 
-      // CSV（防公式注入）與 JSON（結構清洗）匯出匯入
+      // CSV（防公式注入）與 JSON（結構清洗 + 批次寫入節流）匯出匯入
       const csvCell = v => {
         let s = String(v ?? '').replace(/\r?\n/g, ' ');
         if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
@@ -1461,10 +1645,11 @@
           amount,
           month: /^\d{4}-\d{2}$/.test(String(raw.month || '')) ? raw.month : monthNow,
           currency: clampStr(raw.currency || currency, 8),
-          isSavings: typeof raw.isSavings === 'boolean' ? raw.isSavings : undefined,
+          isSavings: typeof raw.isSavings === 'boolean' ? raw.isSavings : (typeof raw.is_savings === 'boolean' ? raw.is_savings : undefined),
+          noCarryover: typeof raw.noCarryover === 'boolean' ? raw.noCarryover : undefined,
           createdAt: new Date().toISOString()
         });
-        setBudgetKindOverride(decoded.id, decoded.category, decoded.isSavings);
+        setBudgetOverrides(decoded.id, decoded.category, decoded.isSavings, decoded.noCarryover);
         return decoded;
       }
 
@@ -1482,20 +1667,29 @@
             transactions = cleanTxs; budgets = cleanBudgets; saveLocal(); renderAll();
             showStatus(`已安全還原 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標。`, 'success');
           } else {
-            showStatus(`正在匯入 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標…`, 'info');
-            for (const tx of cleanTxs) await pbRequest('/api/collections/transactions/records', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...tx, user: pbUserId, owner: pbUserId }) });
-            for (const b of cleanBudgets) {
-              const encodedCategory = encodeBudgetCategory(b.category, b.isSavings);
-              const created = await pbRequest('/api/collections/budgets/records', {
-                method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ ...b, category: encodedCategory, user: pbUserId, owner: pbUserId })
+            showStatus(`正在批次寫入 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標…`, 'info');
+            for (let i = 0; i < cleanTxs.length; i += 100) {
+              const chunk = cleanTxs.slice(i, i + 100).map(tx => ({
+                user_id: sbUserId, type: tx.type, date: tx.date, month: tx.month,
+                amount: tx.amount, category: tx.category, note: tx.note, allocation: tx.allocation, currency: tx.currency
+              }));
+              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(chunk)
               });
-              setBudgetKindOverride(created?.id, b.category, b.isSavings);
+            }
+            for (let i = 0; i < cleanBudgets.length; i += 100) {
+              const chunk = cleanBudgets.slice(i, i + 100).map(b => ({
+                user_id: sbUserId, category: encodeBudgetCategory(b.category, b.isSavings, b.noCarryover),
+                amount: b.amount, month: b.month, currency: b.currency, is_savings: b.isSavings
+              }));
+              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}`, {
+                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(chunk)
+              });
             }
             await loadAccountData();
-            showStatus('備份資料已全數安全同步至 PocketBase！', 'success');
+            showStatus('備份資料已全數安全批次同步至 Supabase！', 'success');
           }
-        } catch { showStatus('還原失敗：JSON 檔案格式無效或包含不支援內容。', 'error'); }
+        } catch (err) { showStatus(err?.status ? sbError(err) : '還原失敗：JSON 檔案格式無效或包含不支援內容。', 'error'); }
       });
 
       // 重複金額智慧提示
@@ -1539,7 +1733,7 @@
           renderAll();
           celebrate(type === 'income' ? ['💰', '🌟', '🎉'] : ['✨', '👏', '🎯']);
           showStatus(`已新增${type === 'income' ? '收入' : '支出'}：${category} ${formatMoney(finalAmt)}`, 'success');
-        } catch (err) { showStatus(pbError(err), 'error'); }
+        } catch (err) { showStatus(sbError(err), 'error'); }
         finally { btn.disabled = false; btn.textContent = '✨ 新增紀錄'; }
       });
 
@@ -1550,8 +1744,9 @@
         const amount = safeNum($('budgetAmount').value);
         const month = $('monthFilter').value || monthNow;
         const isSavings = budgetFormIsGoal;
+        const noCarryover = isSavings ? false : Boolean($('budgetFormNoCarry').checked);
         if (!category || !amount) return showStatus('請輸入有效的項目名稱與金額。', 'error');
-        const encodedCategory = encodeBudgetCategory(category, isSavings);
+        const encodedCategory = encodeBudgetCategory(category, isSavings, noCarryover);
 
         const btn = $('budgetSubmit');
         btn.disabled = true; btn.textContent = '儲存中…';
@@ -1559,55 +1754,112 @@
           const existing = budgets.find(b => b.month === month && b.category === category);
           if (browserStorageMode) {
             const id = existing?.id || makeId();
-            setBudgetKindOverride(id, category, isSavings);
-            if (existing) budgets = budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, category: encodedCategory, amount, currency, isSavings }) : b);
-            else budgets.push(decodeBudgetRecord({ id, category: encodedCategory, amount, month, currency, isSavings, createdAt: new Date().toISOString() }));
+            setBudgetOverrides(id, category, isSavings, noCarryover);
+            if (existing) budgets = budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, category: encodedCategory, amount, currency, isSavings, noCarryover }) : b);
+            else budgets.push(decodeBudgetRecord({ id, category: encodedCategory, amount, month, currency, isSavings, noCarryover, createdAt: new Date().toISOString() }));
             saveLocal();
           } else if (existing?.id) {
-            setBudgetKindOverride(existing.id, category, isSavings);
-            await patchRecord('budgets', existing.id, { category: encodedCategory, amount, currency, isSavings }, upd => {
-              budgets = budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, ...upd, category: encodedCategory, amount, isSavings }) : b);
+            setBudgetOverrides(existing.id, category, isSavings, noCarryover);
+            await patchRecord('budgets', existing.id, { category: encodedCategory, amount, currency, is_savings: isSavings }, upd => {
+              budgets = budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, ...upd, category: encodedCategory, amount, is_savings: isSavings, noCarryover }) : b);
             });
           } else {
-            const created = await pbRequest('/api/collections/budgets/records', {
-              method: 'POST', headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ user: pbUserId, owner: pbUserId, category: encodedCategory, amount, month, currency, isSavings })
+            const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+              body: JSON.stringify({ user_id: sbUserId, category: encodedCategory, amount, month, currency, is_savings: isSavings })
             });
-            setBudgetKindOverride(created?.id, category, isSavings);
-            budgets.push(decodeBudgetRecord({ ...created, category: encodedCategory, isSavings }));
+            const created = Array.isArray(rows) ? rows[0] : rows;
+            setBudgetOverrides(created?.id, category, isSavings, noCarryover);
+            budgets.push(decodeBudgetRecord({ ...(created || {}), category: encodedCategory, amount, month, currency, is_savings: isSavings, noCarryover }));
+            saveLocal();
           }
           $('budgetAmount').value = ''; $('budgetCustomName').value = '';
           populateBudgetSelect(category);
           renderAll();
-          celebrate(isSavings ? ['🎯', '🐷', '🎉'] : ['📅', '✨', '💪']);
-          showStatus(`已儲存 ${month}「${category}」（${isSavings ? '目前目標' : '每個月'}）：${formatMoney(amount)}`, 'success');
-        } catch (err) { showStatus(pbError(err), 'error'); }
+          celebrate(isSavings || isMonthlySavingName(category) ? ['🎯', '🐷', '🎉'] : ['📅', '✨', '💪']);
+          showStatus(`已儲存 ${month}「${category}」（${isSavings ? '目前目標' : noCarryover ? '每個月獨立計算' : '每個月'}）：${formatMoney(amount)}`, 'success');
+        } catch (err) { showStatus(sbError(err), 'error'); }
         finally { btn.disabled = false; btn.textContent = '💾 儲存此項目'; }
       });
 
-      $('pbLoginForm').addEventListener('submit', async e => {
+      function setConnectedUI(connected) {
+        $('sbLoginForm').classList.toggle('hidden', connected);
+        if (connected) {
+          $('sbAccountPanel').classList.replace('hidden', 'flex');
+          $('sbConnectedBadge').lastChild.textContent = `已連接 Supabase（前綴：${sbPrefix || '無'}）`;
+        } else {
+          $('sbAccountPanel').classList.replace('flex', 'hidden');
+        }
+      }
+
+      function readSbInputs() {
+        const rawUrl = $('sbUrlInput').value.trim().replace(/\/+$/, '');
+        const key = $('sbAnonKeyInput').value.trim();
+        const prefix = $('sbTablePrefix').value.trim();
+        if (!/^https:\/\/[a-zA-Z0-9.-]+/.test(rawUrl)) throw new Error('請輸入有效的 Supabase Project URL（https://...supabase.co）。');
+        if (key.length < 20) throw new Error('請輸入有效的 Supabase Anon Public Key。');
+        if (!/^[a-zA-Z0-9_]{0,24}$/.test(prefix)) throw new Error('資料表前綴僅限英數字與底線（例如 fin_）。');
+        sbUrl = rawUrl; sbAnonKey = key; sbPrefix = prefix;
+        savePrefs();
+      }
+
+      $('sbLoginForm').addEventListener('submit', async e => {
         e.preventDefault();
-        const col = $('pbAuthCollection').value.trim() || 'users';
-        if (!/^[a-zA-Z0-9_-]{1,64}$/.test(col)) return showStatus('認證集合名稱格式不合法。', 'error');
-        const identity = $('pbIdentity').value.trim(), password = $('pbPassword').value;
-        const btn = $('pbLoginButton'); btn.disabled = true; btn.textContent = '登入中…';
+        const btn = $('sbLoginButton'); btn.disabled = true; btn.textContent = '登入中…';
         try {
-          const auth = await pbRequest(`/api/collections/${encodeURIComponent(col)}/auth-with-password`, {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ identity, password })
+          readSbInputs();
+          const email = $('sbEmail').value.trim(), password = $('sbPassword').value;
+          const auth = await sbRequest('/auth/v1/token?grant_type=password', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password })
           });
-          pbToken = auth?.token || ''; pbUserId = auth?.record?.id || ''; pbCollection = col;
-          $('pbPassword').value = '';
-          localStorage.setItem(KEYS.auth, JSON.stringify({ token: pbToken, userId: pbUserId, collection: col }));
-          $('pbLoginForm').classList.add('hidden'); $('pbAccountPanel').classList.replace('hidden', 'flex');
+          sbAccessToken = auth?.access_token || '';
+          sbRefreshToken = auth?.refresh_token || '';
+          sbUserId = auth?.user?.id || '';
+          $('sbPassword').value = '';
+          localStorage.setItem(KEYS.sbSession, JSON.stringify({ accessToken: sbAccessToken, refreshToken: sbRefreshToken, userId: sbUserId }));
+          setConnectedUI(true);
           await loadAccountData();
-        } catch (err) { showStatus(pbError(err), 'error'); }
+        } catch (err) { showStatus(err?.status ? sbError(err) : err.message, 'error'); }
         finally { btn.disabled = false; btn.textContent = '登入'; }
       });
 
-      $('pbLogoutButton').addEventListener('click', () => {
-        pbToken = ''; pbUserId = ''; transactions = []; budgets = [];
-        localStorage.removeItem(KEYS.auth);
-        $('pbLoginForm').classList.remove('hidden'); $('pbAccountPanel').classList.replace('flex', 'hidden');
+      $('sbSignupButton').addEventListener('click', async () => {
+        const btn = $('sbSignupButton'); btn.disabled = true; btn.textContent = '註冊中…';
+        try {
+          readSbInputs();
+          const email = $('sbEmail').value.trim(), password = $('sbPassword').value;
+          if (!email || password.length < 6) throw new Error('請先填寫電郵與至少 6 位密碼再點選註冊。');
+          const res = await sbRequest('/auth/v1/signup', {
+            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password })
+          });
+          $('sbPassword').value = '';
+          if (res?.access_token) {
+            sbAccessToken = res.access_token;
+            sbRefreshToken = res.refresh_token || '';
+            sbUserId = res.user?.id || '';
+            localStorage.setItem(KEYS.sbSession, JSON.stringify({ accessToken: sbAccessToken, refreshToken: sbRefreshToken, userId: sbUserId }));
+            setConnectedUI(true);
+            await loadAccountData();
+            showStatus('註冊成功並已自動登入 Supabase！', 'success');
+          } else {
+            showStatus('註冊成功！請前往電郵點擊驗證連結後再點選「登入」。', 'success');
+          }
+        } catch (err) { showStatus(err?.status ? sbError(err) : err.message, 'error'); }
+        finally { btn.disabled = false; btn.textContent = '註冊'; }
+      });
+
+      $('sbSyncNowButton').addEventListener('click', async () => {
+        showStatus('正在從 Supabase 同步最新資料…', 'info');
+        await loadAccountData();
+        if (!browserStorageMode) showStatus('資料已同步完成！', 'success');
+      });
+
+      $('sbLogoutButton').addEventListener('click', async () => {
+        try { if (sbAccessToken && sbUrl && sbAnonKey) await sbRequest('/auth/v1/logout', { method: 'POST' }, false); } catch {}
+        sbAccessToken = ''; sbRefreshToken = ''; sbUserId = '';
+        localStorage.removeItem(KEYS.sbSession);
+        setConnectedUI(false);
         loadLocal();
         showStatus('已安全登出並切換為本機模式。', 'info');
       });
@@ -1636,7 +1888,9 @@
           $('budgetCustomName').focus();
         } else {
           const existing = budgets.find(b => b.category === val);
-          setBudgetFormKind(existing ? Boolean(existing.isSavings) : isBudgetSavings({ category: val }));
+          const isGoal = existing ? Boolean(existing.isSavings) : false;
+          setBudgetFormKind(isGoal);
+          $('budgetFormNoCarry').checked = existing ? Boolean(existing.noCarryover) : isMonthlySavingName(val);
         }
       });
       $('toggleCustomBudgetBtn').addEventListener('click', () => {
@@ -1645,7 +1899,13 @@
         syncCustomBudgetUI(); if (toCustom) $('budgetCustomName').focus();
       });
       $('budgetCustomName').addEventListener('input', e => {
-        if (/存錢|儲蓄|目標|基金|定期/.test(e.target.value)) setBudgetFormKind(true);
+        const v = e.target.value;
+        if (isMonthlySavingName(v)) {
+          setBudgetFormKind(false);
+          $('budgetFormNoCarry').checked = true;
+        } else if (/目標|基金|定期/.test(v)) {
+          setBudgetFormKind(true);
+        }
       });
 
       // 其余控制項事件
@@ -1676,7 +1936,7 @@
           for (const tpl of recurringTemplates) await applyRecurringOne(tpl, targetMonth);
           renderAll(); celebrate(['⚡', '📅', '🎉']);
           showStatus(`已批次匯入 ${recurringTemplates.length} 筆固定項目！`, 'success');
-        } catch (err) { showStatus(pbError(err), 'error'); }
+        } catch (err) { showStatus(sbError(err), 'error'); }
         finally { btn.disabled = false; renderRecurring(); }
       });
 
@@ -1692,7 +1952,7 @@
 
       $('exportMonthCsvBtn').addEventListener('click', () => exportCsv('month'));
       $('exportAllCsvBtn').addEventListener('click', () => exportCsv('all'));
-      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify({ version: 1, exportedAt: new Date().toISOString(), currency, transactions, budgets, quickChips, recurringTemplates }, null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
+      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify({ version: 2, backend: 'supabase', exportedAt: new Date().toISOString(), currency, transactions, budgets, quickChips, recurringTemplates }, null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
 
       const setTabStyle = (activeBtn, otherBtn) => {
         activeBtn.className = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm';
@@ -1725,17 +1985,18 @@
       renderQuickChips();
       (async function init() {
         try {
-          const saved = JSON.parse(localStorage.getItem(KEYS.auth) || 'null');
-          if (saved?.token && saved?.userId && /^[a-zA-Z0-9_-]{1,64}$/.test(saved.collection || 'users')) {
-            pbToken = saved.token; pbUserId = saved.userId; pbCollection = saved.collection || 'users';
-            $('pbAuthCollection').value = pbCollection;
-            const ref = await pbRequest(`/api/collections/${encodeURIComponent(pbCollection)}/auth-refresh`, { method: 'POST' });
-            pbToken = ref?.token || pbToken; pbUserId = ref?.record?.id || pbUserId;
-            localStorage.setItem(KEYS.auth, JSON.stringify({ token: pbToken, userId: pbUserId, collection: pbCollection }));
-            $('pbLoginForm').classList.add('hidden'); $('pbAccountPanel').classList.replace('hidden', 'flex');
+          const saved = JSON.parse(localStorage.getItem(KEYS.sbSession) || 'null');
+          if (sbUrl && sbAnonKey && saved?.accessToken && saved?.userId) {
+            sbAccessToken = saved.accessToken;
+            sbRefreshToken = saved.refreshToken || '';
+            sbUserId = saved.userId;
+            setConnectedUI(true);
             return await loadAccountData();
           }
-        } catch { localStorage.removeItem(KEYS.auth); pbToken = ''; pbUserId = ''; }
+        } catch {
+          localStorage.removeItem(KEYS.sbSession);
+          sbAccessToken = ''; sbRefreshToken = ''; sbUserId = '';
+        }
         loadLocal();
       })();
     </script>
