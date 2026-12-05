@@ -7,22 +7,12 @@
     <title>我的財務小天地｜收支與預算</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
-      @keyframes floatCelebrate {
-        0% { transform: translateY(0) scale(0.7) rotate(0deg); opacity: 1; }
-        100% { transform: translateY(-130px) scale(1.35) rotate(24deg); opacity: 0; }
-      }
-      .confetti-pop {
-        position: fixed;
-        pointer-events: none;
-        z-index: 50;
-        font-size: 1.5rem;
-        animation: floatCelebrate 1.15s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-      }
+      @keyframes floatCelebrate { 0% { transform: translateY(0) scale(.7) rotate(0deg); opacity: 1; } 100% { transform: translateY(-130px) scale(1.35) rotate(24deg); opacity: 0; } }
+      .confetti-pop { position: fixed; pointer-events: none; z-index: 50; font-size: 1.5rem; animation: floatCelebrate 1.15s cubic-bezier(.22,1,.36,1) forwards; }
     </style>
   </head>
   <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-indigo-50 text-slate-900">
     <main class="mx-auto max-w-6xl space-y-5 p-4 sm:p-6 lg:p-8">
-      <!-- 頂部橫幅與控制列 -->
       <header class="flex flex-col justify-between gap-4 lg:flex-row lg:items-center">
         <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-emerald-600 via-teal-500 to-cyan-500 p-6 text-white shadow-xl shadow-emerald-900/10 sm:p-7 lg:flex-1">
           <div class="pointer-events-none absolute -right-3 -top-6 text-8xl opacity-20">💰</div>
@@ -30,7 +20,6 @@
           <h1 class="mt-1.5 text-3xl font-extrabold tracking-tight sm:text-4xl">收支與預算</h1>
           <p class="mt-2 text-sm font-medium text-emerald-50">每一筆都有記錄，讓每月開支與儲蓄目標都看得見！</p>
         </div>
-
         <div class="flex flex-col gap-3 rounded-2xl border border-white/80 bg-white/90 p-4 shadow-lg shadow-slate-900/5 backdrop-blur">
           <div class="flex flex-wrap items-end gap-3">
             <button id="toggleChartBtn" type="button" class="rounded-xl bg-emerald-700 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:-translate-y-0.5 hover:bg-emerald-800">📊 統計與趨勢圖</button>
@@ -39,11 +28,7 @@
             </label>
             <label class="text-xs font-bold text-slate-600">主幣別
               <select id="currencySelect" class="mt-1 block rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-100">
-                <option value="HKD" selected>HKD 港幣</option>
-                <option value="TWD">TWD 新台幣</option>
-                <option value="USD">USD 美元</option>
-                <option value="CNY">CNY 人民幣</option>
-                <option value="JPY">JPY 日圓</option>
+                <option value="HKD" selected>HKD 港幣</option><option value="TWD">TWD 新台幣</option><option value="USD">USD 美元</option><option value="CNY">CNY 人民幣</option><option value="JPY">JPY 日圓</option>
               </select>
             </label>
           </div>
@@ -52,36 +37,23 @@
             <button id="exportMonthCsvBtn" type="button" class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100">📥 本月 CSV</button>
             <button id="exportAllCsvBtn" type="button" class="rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-semibold text-slate-700 hover:bg-slate-100">📥 全部 CSV</button>
             <button id="exportJsonBtn" type="button" class="rounded-md border border-indigo-200 bg-indigo-50 px-2.5 py-1 font-semibold text-indigo-800 hover:bg-indigo-100">💾 備份 JSON</button>
-            <label class="cursor-pointer rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800 hover:bg-emerald-100">
-              📤 還原 JSON
-              <input id="importJsonInput" type="file" accept=".json,application/json" class="sr-only" />
-            </label>
+            <label class="cursor-pointer rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 font-semibold text-emerald-800 hover:bg-emerald-100">📤 還原 JSON<input id="importJsonInput" type="file" accept=".json,application/json" class="sr-only" /></label>
           </div>
         </div>
       </header>
 
-      <!-- 記帳動力與等級儀表板 -->
       <section class="grid gap-3 rounded-2xl border border-amber-200/80 bg-gradient-to-r from-amber-50/90 via-white to-emerald-50/90 p-4 shadow-sm sm:grid-cols-[auto_1fr_auto] sm:items-center">
         <div class="flex items-center gap-3">
           <div id="streakBadge" class="flex h-12 w-12 items-center justify-center rounded-2xl bg-amber-100 text-2xl shadow-inner">🔥</div>
-          <div>
-            <p class="text-xs font-bold text-amber-800">連續記帳動力</p>
-            <p id="streakCountText" class="text-lg font-black text-slate-900">0 天</p>
-          </div>
+          <div><p class="text-xs font-bold text-amber-800">連續記帳動力</p><p id="streakCountText" class="text-lg font-black text-slate-900">0 天</p></div>
         </div>
         <div class="space-y-1.5 sm:px-4">
-          <div class="flex items-center justify-between gap-2 text-xs font-bold">
-            <span id="levelTitle" class="text-emerald-800">🌱 Lv.1 記帳萌新</span>
-            <span id="levelProgressText" class="text-slate-500">0 / 10 筆升級</span>
-          </div>
-          <div class="h-2.5 overflow-hidden rounded-full bg-slate-200/80">
-            <div id="levelProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-500 to-teal-500 transition-all duration-500" style="width: 0%"></div>
-          </div>
+          <div class="flex items-center justify-between gap-2 text-xs font-bold"><span id="levelTitle" class="text-emerald-800">🌱 Lv.1 記帳萌新</span><span id="levelProgressText" class="text-slate-500">0 / 10 筆升級</span></div>
+          <div class="h-2.5 overflow-hidden rounded-full bg-slate-200/80"><div id="levelProgressBar" class="h-full rounded-full bg-gradient-to-r from-amber-400 via-emerald-500 to-teal-500 transition-all duration-500" style="width:0%"></div></div>
         </div>
         <p id="dailyMotivationTip" class="rounded-xl bg-white/90 px-3 py-2 text-xs font-semibold text-teal-900 shadow-sm">💡 今天記一筆，離財務自由更近一步！</p>
       </section>
 
-      <!-- Supabase 帳戶登入（僅在需要登入時顯示，登入後自動隱藏） -->
       <section id="sbSyncSection" class="rounded-2xl border border-emerald-200 bg-white/95 p-4 shadow-sm">
         <div class="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between lg:gap-5">
           <div class="lg:max-w-sm">
@@ -90,9 +62,9 @@
           </div>
           <form id="sbLoginForm" class="grid w-full gap-2 lg:max-w-3xl sm:grid-cols-6">
             <input id="sbUrlInput" type="url" required autocomplete="off" value="https://malzsozlmawfohsqpbro.supabase.co" placeholder="Supabase URL（https://xxx.supabase.co）" aria-label="Supabase Project URL" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none sm:col-span-3" />
-            <input id="sbAnonKeyInput" type="text" required autocomplete="off" value="sb_publishable_F1Gu0lKuyBAqpH-TM_owXg_UWZs4B2b" placeholder="Publishable / Anon Key（sb_publishable_... 或 eyJ...）" aria-label="Supabase Publishable or Anon Key" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none sm:col-span-2" />
-            <input id="sbTablePrefix" type="text" value="fin_" maxlength="24" pattern="[a-zA-Z0-9_]*" autocomplete="off" placeholder="表前綴（預設 fin_）" aria-label="資料表前綴" title="多網站共用時區分資料表前綴，例如 fin_" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono focus:border-emerald-600 focus:outline-none sm:col-span-1" />
-            <input id="sbEmail" type="email" required autocomplete="username" placeholder="帳戶電郵" aria-label="Supabase 帳戶電郵" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2" />
+            <input id="sbAnonKeyInput" type="text" required autocomplete="off" value="sb_publishable_F1Gu0lKuyBAqpH-TM_owXg_UWZs4B2b" placeholder="Publishable / Anon Key" aria-label="Supabase Key" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs focus:border-emerald-600 focus:outline-none sm:col-span-2" />
+            <input id="sbTablePrefix" type="text" value="fin_" maxlength="24" pattern="[a-zA-Z0-9_]*" autocomplete="off" placeholder="前綴 fin_" aria-label="資料表前綴" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-xs font-mono focus:border-emerald-600 focus:outline-none sm:col-span-1" />
+            <input id="sbEmail" type="email" required autocomplete="username" placeholder="帳戶電郵" aria-label="帳戶電郵" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2" />
             <input id="sbPassword" type="password" required minlength="6" autocomplete="current-password" placeholder="密碼（至少 6 位）" aria-label="密碼" class="min-w-0 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none sm:col-span-2" />
             <div class="flex gap-1.5 sm:col-span-2">
               <button id="sbLoginButton" type="submit" class="flex-1 rounded-lg bg-emerald-700 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-800 disabled:opacity-60">登入</button>
@@ -102,34 +74,24 @@
         </div>
       </section>
 
-      <!-- 狀態提示與重試按鈕（獨立於登入區塊外，登入面板隱藏後仍可顯示操作提示） -->
       <p id="statusMessage" role="status" aria-live="polite" class="hidden rounded-xl px-4 py-3 text-sm"></p>
       <button id="retryLoadButton" type="button" class="hidden rounded-lg border border-rose-200 bg-white px-4 py-2 text-sm font-semibold text-rose-800 shadow-sm hover:bg-rose-50">↻ 重新載入紀錄</button>
 
-      <!-- 本月摘要卡片 -->
       <section class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4" aria-label="本月摘要">
         <article class="rounded-2xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50 p-4 shadow-md shadow-emerald-900/5 transition hover:-translate-y-0.5">
-          <p class="text-sm font-semibold text-emerald-800">🌱 本月收入</p>
-          <p id="incomeTotal" class="mt-2 text-2xl font-extrabold text-emerald-700">—</p>
-          <p id="incomeBreakdownHint" class="mt-1 text-xs text-emerald-700/80"></p>
+          <p class="text-sm font-semibold text-emerald-800">🌱 本月收入</p><p id="incomeTotal" class="mt-2 text-2xl font-extrabold text-emerald-700">—</p><p id="incomeBreakdownHint" class="mt-1 text-xs text-emerald-700/80"></p>
         </article>
         <article class="rounded-2xl border border-rose-100 bg-gradient-to-br from-white to-rose-50 p-4 shadow-md shadow-rose-900/5 transition hover:-translate-y-0.5">
-          <p class="text-sm font-semibold text-rose-800">🛍️ 本月支出</p>
-          <p id="expenseTotal" class="mt-2 text-2xl font-extrabold text-rose-700">—</p>
+          <p class="text-sm font-semibold text-rose-800">🛍️ 本月支出</p><p id="expenseTotal" class="mt-2 text-2xl font-extrabold text-rose-700">—</p>
         </article>
         <article class="rounded-2xl border border-sky-100 bg-gradient-to-br from-white to-sky-50 p-4 shadow-md shadow-sky-900/5 transition hover:-translate-y-0.5">
-          <p class="text-sm font-semibold text-sky-800">🌈 本月結餘</p>
-          <p id="balanceTotal" class="mt-2 text-2xl font-extrabold">—</p>
-          <p id="accumulatedSummaryHint" class="mt-1 text-xs text-sky-700/80"></p>
+          <p class="text-sm font-semibold text-sky-800">🌈 本月結餘</p><p id="balanceTotal" class="mt-2 text-2xl font-extrabold">—</p><p id="accumulatedSummaryHint" class="mt-1 text-xs text-sky-700/80"></p>
         </article>
         <article class="rounded-2xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50 p-4 shadow-md shadow-indigo-900/5 transition hover:-translate-y-0.5">
-          <p class="text-sm font-semibold text-indigo-800">🎯 每月預算與目標</p>
-          <p id="budgetTotal" class="mt-2 text-2xl font-extrabold text-indigo-700">—</p>
-          <p id="budgetTotalBreakdown" class="mt-1 text-xs text-indigo-700/80"></p>
+          <p class="text-sm font-semibold text-indigo-800">🎯 每月預算與目標</p><p id="budgetTotal" class="mt-2 text-2xl font-extrabold text-indigo-700">—</p><p id="budgetTotalBreakdown" class="mt-1 text-xs text-indigo-700/80"></p>
         </article>
       </section>
 
-      <!-- 統計與趨勢圖面板 -->
       <section id="chartSection" class="hidden rounded-3xl border border-emerald-200 bg-white/95 p-5 shadow-xl sm:p-6">
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div class="flex flex-wrap items-center gap-3">
@@ -141,7 +103,6 @@
           </div>
           <button id="closeChartBtn" type="button" class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100">關閉圖表</button>
         </div>
-
         <div id="categoryChartPanel" class="mt-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <p id="chartScopeLabel" class="text-xs text-slate-500">顯示所選期間開支分類佔比與總額</p>
@@ -153,18 +114,11 @@
           <div class="mt-4 grid items-center gap-6 md:grid-cols-2">
             <div class="flex flex-col items-center justify-center p-2">
               <svg id="pieSvg" viewBox="0 0 240 240" class="h-56 w-56 -rotate-90 transform"></svg>
-              <div class="mt-3 text-center">
-                <span id="chartPeriodText" class="text-xs text-slate-400">總開支</span>
-                <p id="chartTotalExpense" class="text-xl font-black text-rose-600">—</p>
-              </div>
+              <div class="mt-3 text-center"><span id="chartPeriodText" class="text-xs text-slate-400">總開支</span><p id="chartTotalExpense" class="text-xl font-black text-rose-600">—</p></div>
             </div>
-            <div class="space-y-3">
-              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">分類開支排行</h3>
-              <div id="chartBars" class="max-h-64 space-y-2.5 overflow-y-auto pr-1"></div>
-            </div>
+            <div class="space-y-3"><h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">分類開支排行</h3><div id="chartBars" class="max-h-64 space-y-2.5 overflow-y-auto pr-1"></div></div>
           </div>
         </div>
-
         <div id="trendChartPanel" class="mt-4 hidden space-y-4">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex flex-wrap items-center gap-4 text-xs font-semibold">
@@ -177,23 +131,15 @@
               <button id="trendMonths12" type="button" class="rounded-md px-3 py-1 text-slate-600 hover:text-slate-900">近 12 個月</button>
             </div>
           </div>
-          <div class="overflow-x-auto rounded-2xl border border-slate-100 bg-slate-50/60 p-3">
-            <svg id="trendSvg" viewBox="0 0 720 260" class="h-64 w-full min-w-[540px]"></svg>
-          </div>
+          <div class="overflow-x-auto rounded-2xl border border-slate-100 bg-slate-50/60 p-3"><svg id="trendSvg" viewBox="0 0 720 260" class="h-64 w-full min-w-[540px]"></svg></div>
           <div id="trendSummaryStats" class="grid gap-3 sm:grid-cols-3"></div>
         </div>
       </section>
 
-      <!-- 主操作區 -->
       <div class="grid items-start gap-6 lg:grid-cols-[0.95fr_1.05fr]">
         <div class="space-y-6">
-          <!-- 新增收支 -->
           <section class="rounded-3xl border border-emerald-100 bg-white/95 p-5 shadow-lg shadow-emerald-900/5 sm:p-6">
-            <div class="mb-4">
-              <h2 class="text-lg font-extrabold">✍️ 新增收支</h2>
-              <p class="mt-1 text-sm text-slate-500">點選快捷標籤一秒入帳，亦支援多幣別自動換算。</p>
-            </div>
-
+            <div class="mb-4"><h2 class="text-lg font-extrabold">✍️ 新增收支</h2><p class="mt-1 text-sm text-slate-500">點選快捷標籤一秒入帳，亦支援多幣別自動換算。</p></div>
             <div class="mb-4 rounded-2xl border border-emerald-200/80 bg-emerald-50/60 p-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-bold text-emerald-950">⚡ 快捷記帳標籤（點選立即入帳）</span>
@@ -207,35 +153,23 @@
                   <input id="qcAmount" type="number" min="0.01" max="999999999" step="0.01" placeholder="金額（例如 35）" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
                   <input id="qcLabel" type="text" maxlength="20" placeholder="標籤名稱（例如 早餐）" class="rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs" />
                 </div>
-                <div class="mt-2 flex justify-end">
-                  <button id="addQuickChipBtn" type="button" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">儲存快捷標籤</button>
-                </div>
+                <div class="mt-2 flex justify-end"><button id="addQuickChipBtn" type="button" class="rounded-lg bg-emerald-700 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-800">儲存快捷標籤</button></div>
               </div>
             </div>
 
             <form id="transactionForm" class="space-y-4">
               <div class="grid gap-4 sm:grid-cols-2">
-                <label class="text-sm font-medium">類型
-                  <select id="transactionType" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none">
-                    <option value="expense">支出</option>
-                    <option value="income">收入</option>
-                  </select>
-                </label>
-                <label class="text-sm font-medium">日期
-                  <input id="transactionDate" type="date" required class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none" />
-                </label>
+                <label class="text-sm font-medium">類型<select id="transactionType" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none"><option value="expense">支出</option><option value="income">收入</option></select></label>
+                <label class="text-sm font-medium">日期<input id="transactionDate" type="date" required class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none" /></label>
               </div>
               <div class="grid gap-4 sm:grid-cols-[1fr_7.5rem]">
-                <label class="text-sm font-medium">金額
-                  <input id="transactionAmount" type="number" min="0.01" max="999999999" step="0.01" required placeholder="例如 250" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none" />
-                </label>
+                <label class="text-sm font-medium">金額<input id="transactionAmount" type="number" min="0.01" max="999999999" step="0.01" required placeholder="例如 250" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none" /></label>
                 <label class="text-sm font-medium">交易幣別
                   <select id="txCurrency" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2.5 text-sm focus:border-emerald-600 focus:outline-none">
                     <option value="HKD" selected>HKD</option><option value="TWD">TWD</option><option value="USD">USD</option><option value="CNY">CNY</option><option value="JPY">JPY</option><option value="EUR">EUR</option><option value="GBP">GBP</option><option value="KRW">KRW</option><option value="SGD">SGD</option>
                   </select>
                 </label>
               </div>
-
               <div id="fxRateWrap" class="hidden rounded-xl border border-cyan-200 bg-cyan-50/80 p-3.5 text-sm">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <label id="fxRateLabel" for="fxRateInput" class="font-semibold text-cyan-950">匯率換算</label>
@@ -246,72 +180,43 @@
                   <span class="text-xs text-cyan-800">自動換算為主幣別並於備註保留原幣明細。</span>
                 </div>
               </div>
-
-              <label class="block text-sm font-medium">分類
-                <select id="transactionCategory" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none"></select>
-              </label>
-
+              <label class="block text-sm font-medium">分類<select id="transactionCategory" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none"></select></label>
               <div id="repeatSuggestion" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3" role="status" aria-live="polite">
                 <p id="repeatSuggestionText" class="text-sm font-semibold text-amber-950"></p>
-                <label class="mt-2 flex cursor-pointer items-start gap-2 text-sm text-amber-900">
-                  <input id="repeatApply" type="checkbox" class="mt-0.5 h-4 w-4 accent-emerald-700" />
-                  <span>套用最近一筆相同金額紀錄的分類、備註及用途</span>
-                </label>
+                <label class="mt-2 flex cursor-pointer items-start gap-2 text-sm text-amber-900"><input id="repeatApply" type="checkbox" class="mt-0.5 h-4 w-4 accent-emerald-700" /><span>套用最近一筆相同金額紀錄的分類、備註及用途</span></label>
               </div>
-
               <div id="incomeAllocationWrap" class="hidden rounded-xl border border-emerald-100 bg-emerald-50/60 p-4">
                 <label for="incomeAllocation" class="block text-sm font-semibold text-emerald-900">收入用途／薪金去向（選填）</label>
                 <input id="incomeAllocation" maxlength="180" placeholder="例如：儲蓄 30%、房租 40%、生活費 30%" class="mt-2 block w-full rounded-lg border border-emerald-200 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none" />
               </div>
-
-              <label class="block text-sm font-medium">備註（選填）
-                <input id="transactionNote" maxlength="120" placeholder="例如：午餐、薪資" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none" />
-              </label>
+              <label class="block text-sm font-medium">備註（選填）<input id="transactionNote" maxlength="120" placeholder="例如：午餐、薪資" class="mt-1 block w-full rounded-lg border border-slate-300 px-3 py-2.5 focus:border-emerald-600 focus:outline-none" /></label>
               <button id="transactionSubmit" type="submit" class="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-600 px-4 py-2.5 font-bold text-white shadow-md shadow-emerald-900/10 transition hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60">✨ 新增紀錄</button>
             </form>
           </section>
 
-          <!-- 每月固定收支範本 -->
           <section class="rounded-3xl border border-teal-100 bg-white/95 p-5 shadow-lg shadow-teal-900/5 sm:p-6">
             <div class="flex flex-wrap items-start justify-between gap-2">
-              <div>
-                <h2 class="text-lg font-extrabold">📅 每月固定收支範本</h2>
-                <p class="mt-1 text-sm text-slate-500">設定月薪、房租或訂閱等固定項目，一鍵匯入所選月份。</p>
-              </div>
+              <div><h2 class="text-lg font-extrabold">📅 每月固定收支範本</h2><p class="mt-1 text-sm text-slate-500">設定月薪、房租或訂閱等固定項目，一鍵匯入所選月份。</p></div>
               <button id="toggleRecurringFormBtn" type="button" class="rounded-lg border border-teal-200 bg-teal-50 px-3 py-1.5 text-xs font-semibold text-teal-900 hover:bg-teal-100">+ 新增範本</button>
             </div>
             <form id="recurringForm" class="mt-4 hidden space-y-3 rounded-2xl border border-teal-200 bg-teal-50/50 p-4">
               <div class="grid gap-3 sm:grid-cols-2">
-                <label class="text-xs font-semibold text-slate-700">類型
-                  <select id="recType" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"><option value="expense">固定支出</option><option value="income">固定收入</option></select>
-                </label>
-                <label class="text-xs font-semibold text-slate-700">分類
-                  <select id="recCategory" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"></select>
-                </label>
+                <label class="text-xs font-semibold text-slate-700">類型<select id="recType" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"><option value="expense">固定支出</option><option value="income">固定收入</option></select></label>
+                <label class="text-xs font-semibold text-slate-700">分類<select id="recCategory" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"></select></label>
               </div>
               <div class="grid gap-3 sm:grid-cols-2">
-                <label class="text-xs font-semibold text-slate-700">金額（主幣別）
-                  <input id="recAmount" type="number" min="0.01" max="999999999" step="0.01" required placeholder="例如 8500" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" />
-                </label>
-                <label class="text-xs font-semibold text-slate-700">每月入帳日（1–31）
-                  <input id="recDay" type="number" min="1" max="31" value="1" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" />
-                </label>
+                <label class="text-xs font-semibold text-slate-700">金額（主幣別）<input id="recAmount" type="number" min="0.01" max="999999999" step="0.01" required placeholder="例如 8500" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" /></label>
+                <label class="text-xs font-semibold text-slate-700">每月入帳日（1–31）<input id="recDay" type="number" min="1" max="31" value="1" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" /></label>
               </div>
-              <label class="block text-xs font-semibold text-slate-700">項目名稱／備註
-                <input id="recNote" type="text" maxlength="80" required placeholder="例如：月薪、房租、電話費" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" />
-              </label>
+              <label class="block text-xs font-semibold text-slate-700">項目名稱／備註<input id="recNote" type="text" maxlength="80" required placeholder="例如：月薪、房租、電話費" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" /></label>
               <button type="submit" class="w-full rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800">儲存固定項目範本</button>
             </form>
             <div id="recurringList" class="mt-4 space-y-2"></div>
             <button id="applyAllRecurringBtn" type="button" class="mt-4 hidden w-full rounded-lg border border-teal-300 bg-teal-50 px-4 py-2.5 text-sm font-bold text-teal-900 hover:bg-teal-100">⚡ 一鍵匯入本月全部固定項目</button>
           </section>
 
-          <!-- 設定每月預算與目標 -->
           <section class="rounded-3xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/80 p-5 shadow-lg shadow-indigo-900/5 sm:p-6">
-            <div class="mb-4">
-              <h2 class="text-lg font-extrabold">🎯 設定每月預算與目標</h2>
-              <p class="mt-1 text-sm text-slate-500">「每個月」控管月度開支；「目前目標」支援拆解階段小目標與隨時暫停休息。</p>
-            </div>
+            <div class="mb-4"><h2 class="text-lg font-extrabold">🎯 設定每月預算與目標</h2><p class="mt-1 text-sm text-slate-500">「每個月」控管月度開支；「目前目標」支援依終點百分比或自訂級距拆解小目標。</p></div>
             <form id="budgetForm" class="space-y-4">
               <div>
                 <span class="block text-xs font-bold text-slate-600">歸入分類</span>
@@ -320,7 +225,6 @@
                   <button id="budgetKindGoal" type="button" class="rounded-lg px-3 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900">🎯 目前目標（累積儲蓄）</button>
                 </div>
               </div>
-
               <div>
                 <div class="flex items-center justify-between gap-2">
                   <label for="budgetCategory" class="text-sm font-medium">項目分類／名稱</label>
@@ -328,31 +232,34 @@
                 </div>
                 <select id="budgetCategory" class="mt-1.5 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-indigo-600 focus:outline-none"></select>
               </div>
-
               <div id="budgetCustomNameWrap" class="hidden rounded-2xl border border-indigo-200 bg-white p-3.5">
                 <label for="budgetCustomName" class="block text-xs font-bold text-indigo-950">自訂名稱</label>
                 <input id="budgetCustomName" type="text" maxlength="40" placeholder="例如：寵物、定期、日本旅行、緊急備用金" class="mt-1.5 block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-600 focus:outline-none" />
               </div>
-
               <label id="budgetNoCarryWrap" class="flex cursor-pointer items-center gap-2.5 rounded-xl border border-indigo-200/80 bg-white/90 px-3.5 py-2.5 text-xs font-semibold text-slate-700">
                 <input id="budgetFormNoCarry" type="checkbox" class="h-4 w-4 accent-indigo-700" />
                 <span>每個月獨立計算（不結轉上月餘額或差額，適合「存錢」等月度定額項目）</span>
               </label>
-
               <label class="block text-sm font-medium"><span id="budgetAmountLabel">每月預算／目標金額</span>
                 <input id="budgetAmount" type="number" min="0.01" max="999999999" step="0.01" required placeholder="例如 8000" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-indigo-600 focus:outline-none" />
               </label>
-
-              <!-- 階段小目標設定（選擇「目前目標」時顯示） -->
-              <div id="budgetMilestonesWrap" class="hidden space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+              <div id="budgetMilestonesWrap" class="hidden space-y-2.5 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
                 <div class="flex flex-wrap items-center justify-between gap-2">
-                  <label for="budgetMilestonesInput" class="text-xs font-bold text-emerald-950">🚩 階段小目標（選填，達標後可暫停休息）</label>
-                  <button id="autoSplitMilestonesBtn" type="button" class="rounded-md border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800 shadow-sm hover:bg-emerald-100">✨ 自動切分 4 階段</button>
+                  <label for="budgetMilestonesInput" class="text-xs font-bold text-emerald-950">🚩 階段小目標計算方式（選填）</label>
+                  <div class="inline-flex rounded-lg border border-emerald-200 bg-white p-0.5 text-[11px] font-bold">
+                    <button id="msFormModePercent" type="button" class="rounded-md bg-emerald-600 px-2 py-0.5 text-white shadow-sm">📊 終點百分比 (%)</button>
+                    <button id="msFormModeAmount" type="button" class="rounded-md px-2 py-0.5 text-slate-600 hover:text-slate-900">💰 自訂金額級距</button>
+                  </div>
                 </div>
-                <input id="budgetMilestonesInput" type="text" maxlength="180" placeholder="逗號分隔，例如：600000, 1000000, 1500000, 2000000" class="block w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold focus:border-emerald-600 focus:outline-none" />
-                <p class="text-[11px] leading-relaxed text-emerald-800/80">將大目標拆成數個小站點，每完成一站即可點選「☕ 暫停休息」犒賞自己。</p>
+                <div class="flex flex-wrap gap-1.5">
+                  <button id="msPreset10_25_50_75" type="button" class="rounded-md border border-emerald-300 bg-white px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100">10%・25%・50%・75%</button>
+                  <button id="msPreset20_40_60_80" type="button" class="rounded-md border border-emerald-300 bg-white px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100">20%・40%・60%・80%</button>
+                  <button id="msPreset25_50_75" type="button" class="rounded-md border border-emerald-300 bg-white px-2 py-1 text-[11px] font-bold text-emerald-800 hover:bg-emerald-100">25%・50%・75%</button>
+                  <button id="msPresetFixedStep" type="button" class="rounded-md border border-teal-300 bg-white px-2 py-1 text-[11px] font-bold text-teal-800 hover:bg-teal-100">每 50 萬一級</button>
+                </div>
+                <input id="budgetMilestonesInput" type="text" maxlength="180" placeholder="百分比（1–99），例如：10, 25, 50, 75" class="block w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold focus:border-emerald-600 focus:outline-none" />
+                <p id="budgetMilestonesPreview" class="text-[11px] leading-relaxed text-emerald-800/90">依終點總額百分比自動換算各站金額，達成後可點選「☕ 暫停休息」。</p>
               </div>
-
               <p id="budgetMonthLabel" class="text-sm text-slate-500"></p>
               <button id="budgetSubmit" type="submit" class="w-full rounded-xl bg-indigo-700 px-4 py-2.5 font-bold text-white shadow-md shadow-indigo-900/10 transition hover:bg-indigo-800 disabled:opacity-60">💾 儲存此項目</button>
             </form>
@@ -360,13 +267,9 @@
         </div>
 
         <div class="space-y-6">
-          <!-- 預算使用情況（分為：每個月 & 目前目標） -->
           <section class="rounded-3xl border border-amber-100 bg-white/95 p-5 shadow-lg shadow-amber-900/5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <h2 class="text-lg font-extrabold">📊 預算使用情況</h2>
-                <p class="mt-1 text-sm text-slate-500">清楚區分「每個月」月度控管與「目前目標」階段累積進度。</p>
-              </div>
+              <div><h2 class="text-lg font-extrabold">📊 預算使用情況</h2><p class="mt-1 text-sm text-slate-500">清楚區分「每個月」月度控管與「目前目標」階段累積進度。</p></div>
               <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-bold">
                 <button id="budgetFilterAll" type="button" class="rounded-lg bg-white px-2.5 py-1.5 text-slate-900 shadow-sm">全部</button>
                 <button id="budgetFilterMonthly" type="button" class="rounded-lg px-2.5 py-1.5 text-slate-600 hover:text-slate-900">📅 每個月</button>
@@ -377,13 +280,9 @@
             <div id="budgetList" class="mt-4 space-y-5"></div>
           </section>
 
-          <!-- 近期紀錄 -->
           <section class="rounded-3xl border border-cyan-100 bg-white/95 p-5 shadow-lg shadow-cyan-900/5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <h2 class="text-lg font-extrabold">🧾 近期紀錄</h2>
-                <p id="recordScopeText" class="mt-1 text-sm text-slate-500">顯示所選月份的收支。</p>
-              </div>
+              <div><h2 class="text-lg font-extrabold">🧾 近期紀錄</h2><p id="recordScopeText" class="mt-1 text-sm text-slate-500">顯示所選月份的收支。</p></div>
               <div class="flex items-center gap-2">
                 <button id="toggleAllRecords" type="button" aria-expanded="false" class="rounded-lg border border-cyan-200 bg-cyan-50 px-3 py-1.5 text-xs font-semibold text-cyan-800 hover:bg-cyan-100">展開全部交易</button>
                 <span id="transactionCount" class="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600"></span>
@@ -391,9 +290,7 @@
             </div>
             <div class="mt-4 grid gap-3 sm:grid-cols-[1fr_9rem]">
               <input id="recordSearch" type="search" placeholder="搜尋備註、分類或日期" aria-label="搜尋紀錄" class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none" />
-              <select id="recordTypeFilter" aria-label="紀錄類型" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none">
-                <option value="all">全部類型</option><option value="income">收入</option><option value="expense">支出</option>
-              </select>
+              <select id="recordTypeFilter" aria-label="紀錄類型" class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-emerald-600 focus:outline-none"><option value="all">全部類型</option><option value="income">收入</option><option value="expense">支出</option></select>
             </div>
             <div id="recentList" class="mt-3 divide-y divide-slate-100"></div>
           </section>
@@ -409,34 +306,15 @@
     <script>
       const EXPENSE_CATS = ['餐飲', '交通', '居住', '購物', '娛樂', '醫療', '教育', '帳單', '存錢', '投資', '其他'];
       const INCOME_CATS = ['薪資', '兼職', '獎金', '投資', '津貼', '其他'];
-      const CAT_ICONS = {
-        餐飲: '🍜', 交通: '🚇', 居住: '🏠', 購物: '🛍️', 娛樂: '🎮', 醫療: '💊',
-        教育: '📚', 帳單: '🧾', 存錢: '🐷', 投資: '📈', 薪資: '💼', 兼職: '⚡',
-        獎金: '🎁', 津貼: '🧧', 其他: '✨'
-      };
-      const CUSTOM_OPT = '__custom__';
-      const GOAL_PREFIX = '🎯::';
-      const MONTHLY_FLAT_PREFIX = '📆::';
-      const MONTHLY_CARRY_PREFIX = '🔁::';
-      const LEGACY_MONTHLY_PREFIX = '📅::';
+      const CAT_ICONS = { 餐飲: '🍜', 交通: '🚇', 居住: '🏠', 購物: '🛍️', 娛樂: '🎮', 醫療: '💊', 教育: '📚', 帳單: '🧾', 存錢: '🐷', 投資: '📈', 薪資: '💼', 兼職: '⚡', 獎金: '🎁', 津貼: '🧧', 其他: '✨' };
+      const CUSTOM_OPT = '__custom__', GOAL_PREFIX = '🎯::', MONTHLY_FLAT_PREFIX = '📆::', MONTHLY_CARRY_PREFIX = '🔁::';
       const ALL_BUDGET_PREFIXES = /^(🎯::|📆::|🔁::|📅::)/;
-      const PAGE_LIMIT = 200;
-      const MAX_PAGES = 10;
-      const LEVEL_MULTIPLIER = 1.05;
-      const MAX_LEVEL = 99;
-
+      const PAGE_LIMIT = 200, MAX_PAGES = 10, MAX_LEVEL = 99;
       const KEYS = {
-        sbConfig: 'financeSupabaseConfig',
-        sbSession: 'financeSupabaseSession',
-        tx: 'financeLocalTransactions',
-        budget: 'financeLocalBudgets',
-        budgetKinds: 'financeBudgetKinds',
-        budgetNoCarry: 'financeBudgetNoCarry',
-        budgetMilestones: 'financeBudgetMilestones',
-        budgetPaused: 'financeBudgetPaused',
-        chips: 'financeQuickChips',
-        rec: 'financeRecurringTemplates',
-        fx: 'financeCustomFxRates'
+        sbConfig: 'financeSupabaseConfig', sbSession: 'financeSupabaseSession', tx: 'financeLocalTransactions',
+        budget: 'financeLocalBudgets', budgetKinds: 'financeBudgetKinds', budgetNoCarry: 'financeBudgetNoCarry',
+        budgetMilestones: 'financeBudgetMilestones', budgetPaused: 'financeBudgetPaused',
+        chips: 'financeQuickChips', rec: 'financeRecurringTemplates', fx: 'financeCustomFxRates'
       };
       const BASE_RATES_HKD = { HKD: 1, TWD: 4.15, USD: 0.128, CNY: 0.92, JPY: 19.5, EUR: 0.118, GBP: 0.101, KRW: 176, SGD: 0.172 };
       const PALETTE = ['#10b981', '#06b6d4', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f43f5e', '#3b82f6', '#84cc16', '#64748b'];
@@ -456,22 +334,17 @@
 
       let transactions = [], budgets = [], quickChips = [], recurringTemplates = [], customFxRates = {};
       let budgetKindOverrides = {}, budgetNoCarryOverrides = {}, budgetMilestonesMap = {}, budgetPausedMap = {};
-      let isOwner = false, currency = 'HKD', browserStorageMode = false, showAllTransactions = false;
+      let currency = 'HKD', browserStorageMode = false, showAllTransactions = false;
       let repeatCandidate = null, repeatSnapshot = null;
-      let sbUrl = 'https://malzsozlmawfohsqpbro.supabase.co';
-      let sbAnonKey = 'sb_publishable_F1Gu0lKuyBAqpH-TM_owXg_UWZs4B2b';
+      let sbUrl = 'https://malzsozlmawfohsqpbro.supabase.co', sbAnonKey = 'sb_publishable_F1Gu0lKuyBAqpH-TM_owXg_UWZs4B2b';
       let sbPrefix = 'fin_', sbAccessToken = '', sbRefreshToken = '', sbUserId = '';
       let isChartOpen = false, chartTab = 'category', chartScope = 'month', trendRange = 6;
-      let budgetFormIsGoal = false;
-      let budgetViewFilter = 'all';
-      let lastKnownLevel = null;
+      let budgetFormIsGoal = false, budgetFormMsMode = 'percent', budgetViewFilter = 'all', lastKnownLevel = null;
 
-      // 安全 DOM 建構器（杜絕 innerHTML XSS）
       function el(tag, opts = {}, ...children) {
         const node = document.createElement(tag);
-        if (typeof opts === 'string') {
-          node.className = opts;
-        } else if (opts && typeof opts === 'object') {
+        if (typeof opts === 'string') node.className = opts;
+        else if (opts && typeof opts === 'object') {
           Object.entries(opts).forEach(([k, v]) => {
             if (v == null || v === false) return;
             if (k === 'className') node.className = v;
@@ -488,180 +361,148 @@
         return node;
       }
 
+      function svgEl(tag, attrs = {}, titleText = '') {
+        const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        Object.entries(attrs).forEach(([k, v]) => n.setAttribute(k, String(v)));
+        if (titleText) { const t = document.createElementNS('http://www.w3.org/2000/svg', 'title'); t.textContent = titleText; n.appendChild(t); }
+        return n;
+      }
+
       const catIcon = c => CAT_ICONS[c] || (/存|儲/.test(c) ? '🐷' : /旅|飛/.test(c) ? '✈️' : /寵/.test(c) ? '🐾' : /備用|基金|定期/.test(c) ? '🛡️' : '✨');
       const makeId = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const safeNum = (v, max = 999999999) => { const n = Number(v); return Number.isFinite(n) && n > 0 && n <= max ? n : 0; };
       const clampStr = (v, max = 120) => String(v ?? '').trim().slice(0, max);
       const tblName = base => `${/^[a-zA-Z0-9_]{0,24}$/.test(sbPrefix) ? sbPrefix : 'fin_'}${base}`;
       const isMonthlySavingName = name => /存錢|儲蓄/.test(String(name || ''));
+      const stripBudgetPrefix = rawCat => clampStr(String(rawCat || '').replace(ALL_BUDGET_PREFIXES, ''), 40);
+      const encodeBudgetCategory = (cat, isSav, noCarry = false) => `${isSav ? GOAL_PREFIX : noCarry ? MONTHLY_FLAT_PREFIX : MONTHLY_CARRY_PREFIX}${stripBudgetPrefix(cat)}`;
+      const normalizeSupabaseUrl = raw => String(raw || '').trim().replace(/\/(rest|auth|storage|functions|realtime)\/v1\/?.*$/i, '').replace(/\/+$/, '');
 
-      // 解析並正規化階段小目標陣列（支援逗號分隔與千分位格式）
-      function parseMilestones(raw, maxGoal = 0) {
-        let nums = [];
-        if (Array.isArray(raw)) {
-          nums = raw.map(v => safeNum(v));
-        } else {
-          const matches = String(raw || '').match(/\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?/g) || [];
-          nums = matches.map(m => safeNum(m.replace(/,/g, '')));
-        }
-        return [...new Set(nums.filter(n => n > 0 && (!maxGoal || n < maxGoal)))].sort((a, b) => a - b);
+      function syncTabGroup(pairs, activeClass, idleClass) {
+        pairs.forEach(([btn, active]) => { btn.className = active ? activeClass : idleClass; });
       }
 
-      function getGoalMilestones(category, maxGoal = 0) {
-        const clean = stripBudgetPrefix(category);
-        return parseMilestones(budgetMilestonesMap[clean] || [], maxGoal);
+      // 里程碑解析與換算
+      function parseMilestoneConfig(raw, mode = 'percent', maxGoal = 0) {
+        if (raw && typeof raw === 'object' && !Array.isArray(raw)) return parseMilestoneConfig(raw.values || [], raw.mode || mode, maxGoal);
+        const str = Array.isArray(raw) ? raw.join(', ') : String(raw || '');
+        const effectiveMode = /%/.test(str) ? 'percent' : (mode === 'amount' ? 'amount' : 'percent');
+        const nums = (str.match(/\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?/g) || []).map(m => safeNum(m.replace(/,/g, '')));
+        const filtered = effectiveMode === 'percent'
+          ? nums.filter(n => n > 0 && n < 100).map(n => Math.round(n * 100) / 100)
+          : nums.filter(n => n > 0 && (!maxGoal || n < maxGoal));
+        return { mode: effectiveMode, values: [...new Set(filtered)].sort((a, b) => a - b) };
       }
 
-      function setGoalMilestones(category, rawList, maxGoal = 0) {
+      function getGoalMilestoneConfig(category, maxGoal = 0) {
+        const entry = budgetMilestonesMap[stripBudgetPrefix(category)];
+        if (!entry) return { mode: 'percent', values: [] };
+        return Array.isArray(entry) ? parseMilestoneConfig(entry, 'amount', maxGoal) : parseMilestoneConfig(entry.values || [], entry.mode || 'percent', maxGoal);
+      }
+
+      function resolveGoalMilestones(category, maxGoal = 0) {
+        const cap = Number(maxGoal) || 0;
+        if (cap <= 0) return [];
+        const cfg = getGoalMilestoneConfig(category, cap);
+        if (!cfg.values.length) return [];
+        return cfg.mode === 'percent'
+          ? cfg.values.map(pct => ({ pct, amount: Math.round(cap * (pct / 100) * 100) / 100 })).filter(m => m.amount > 0 && m.amount < cap)
+          : cfg.values.filter(amt => amt > 0 && amt < cap).map(amount => ({ amount, pct: Math.round((amount / cap) * 1000) / 10 }));
+      }
+
+      function setGoalMilestones(category, rawList, mode = 'percent', maxGoal = 0) {
         const clean = stripBudgetPrefix(category);
         if (!clean) return;
-        const parsed = parseMilestones(rawList, maxGoal);
-        if (parsed.length) budgetMilestonesMap[clean] = parsed;
+        const parsed = parseMilestoneConfig(rawList, mode, maxGoal);
+        if (parsed.values.length) budgetMilestonesMap[clean] = parsed;
         else delete budgetMilestonesMap[clean];
         savePrefs();
       }
 
+      function formatMilestonePreview(rawText, mode, goalAmt) {
+        const parsed = parseMilestoneConfig(rawText, mode, goalAmt);
+        if (!parsed.values.length) return parsed.mode === 'percent' ? '依終點總額百分比自動換算各站金額，達成後可點選「☕ 暫停休息」。' : '輸入自訂金額節點（逗號分隔），或點選上方快速級距按鈕。';
+        if (goalAmt <= 0) return parsed.mode === 'percent' ? `已設定百分比級距：${parsed.values.map(p => `${p}%`).join(' → ')} → 100%` : `已設定自訂金額：${parsed.values.map(v => formatMoney(v)).join(' → ')}`;
+        const resolved = parsed.mode === 'percent'
+          ? parsed.values.map(pct => ({ pct, amount: Math.round(goalAmt * (pct / 100) * 100) / 100 })).filter(m => m.amount < goalAmt)
+          : parsed.values.filter(amt => amt < goalAmt).map(amount => ({ amount, pct: Math.round((amount / goalAmt) * 1000) / 10 }));
+        return resolved.length ? `預覽：${resolved.map((m, i) => `第${i + 1}站(${m.pct}%) ${formatMoney(m.amount)}`).join(' → ')} → 終點(100%) ${formatMoney(goalAmt)}` : '尚無小於終點總額的有效級距，請確認輸入數值。';
+      }
+
+      function syncMilestoneModeUI(mode, pctBtn, amtBtn, inputEl, pctActiveCls, amtActiveCls, idleCls) {
+        const isPct = mode !== 'amount';
+        pctBtn.className = isPct ? pctActiveCls : idleCls;
+        amtBtn.className = !isPct ? amtActiveCls : idleCls;
+        inputEl.placeholder = isPct ? '百分比（1–99），例如：10, 25, 50, 75' : '自訂金額（逗號分隔），例如：500000, 1000000, 2000000';
+      }
+
+      function buildFixedStepList(cap) {
+        const step = cap >= 1000000 ? 500000 : Math.max(10000, Math.round(cap / 4));
+        const arr = [];
+        for (let v = step; v < cap; v += step) arr.push(v);
+        return arr;
+      }
+
       function getGoalPauseState(category) {
-        const clean = stripBudgetPrefix(category);
-        const st = budgetPausedMap[clean];
-        return st && st.paused ? st : null;
+        const st = budgetPausedMap[stripBudgetPrefix(category)];
+        return st?.paused ? st : null;
       }
 
       function setGoalPauseState(category, paused, note = '') {
         const clean = stripBudgetPrefix(category);
         if (!clean) return;
-        if (paused) {
-          budgetPausedMap[clean] = {
-            paused: true,
-            sinceMonth: $('monthFilter').value || monthNow,
-            note: clampStr(note || '達成階段目標，暫停休息充電中 ☕', 80)
-          };
-        } else {
-          delete budgetPausedMap[clean];
-        }
+        if (paused) budgetPausedMap[clean] = { paused: true, sinceMonth: $('monthFilter').value || monthNow, note: clampStr(note || '達成階段目標，暫停休息充電中 ☕', 80) };
+        else delete budgetPausedMap[clean];
         savePrefs();
       }
 
-      // Lv.1 ~ Lv.99 倍升等級表（Lv.5 之後每級所需筆數以 1.05 倍遞增至 Lv.99）
-      function getLevelTitle(lv) {
-        if (lv === 1) return '🌱 Lv.1 記帳萌新';
-        if (lv === 2) return '🌿 Lv.2 精明管家';
-        if (lv === 3) return '💎 Lv.3 理財達人';
-        if (lv === 4) return '🏆 Lv.4 儲蓄大師';
-        if (lv < 15) return `👑 Lv.${lv} 財富領航員`;
-        if (lv < 30) return `🚀 Lv.${lv} 複利架構師`;
-        if (lv < 50) return `🌌 Lv.${lv} 資產配置宗師`;
-        if (lv < 75) return `⚡ Lv.${lv} 傳奇資本家`;
-        if (lv < MAX_LEVEL) return `🔥 Lv.${lv} 永恆財富主宰`;
-        return `🏅 Lv.${MAX_LEVEL} 滿級財務傳說`;
-      }
-
+      // Lv.1 ~ Lv.99 倍升等級表
       const LEVEL_TABLE = (() => {
-        const base = [
-          { lv: 1, min: 0, max: 10 },
-          { lv: 2, min: 10, max: 30 },
-          { lv: 3, min: 30, max: 80 },
-          { lv: 4, min: 80, max: 200 },
-          { lv: 5, min: 200, max: 500 }
-        ];
-        let curMin = 500;
-        for (let lv = 6; lv < MAX_LEVEL; lv++) {
-          const step = Math.round(300 * Math.pow(LEVEL_MULTIPLIER, lv - 5));
-          base.push({ lv, min: curMin, max: curMin + step });
-          curMin += step;
-        }
-        base.push({ lv: MAX_LEVEL, min: curMin, max: curMin });
+        const base = [{ lv: 1, min: 0, max: 10 }, { lv: 2, min: 10, max: 30 }, { lv: 3, min: 30, max: 80 }, { lv: 4, min: 80, max: 200 }, { lv: 5, min: 200, max: 500 }];
+        let cur = 500;
+        for (let lv = 6; lv < MAX_LEVEL; lv++) { const step = Math.round(300 * Math.pow(1.05, lv - 5)); base.push({ lv, min: cur, max: cur + step }); cur += step; }
+        base.push({ lv: MAX_LEVEL, min: cur, max: cur });
         return base;
       })();
 
-      // 自動移除誤貼的 /rest/v1/ 或 /auth/v1/ 路徑，保留純淨 Project URL
-      function normalizeSupabaseUrl(raw) {
-        return String(raw || '')
-          .trim()
-          .replace(/\/(rest|auth|storage|functions|realtime)\/v1\/?.*$/i, '')
-          .replace(/\/+$/, '');
-      }
-
-      // 預算分類與計算模式編解碼
-      function stripBudgetPrefix(rawCat) {
-        return clampStr(String(rawCat || '').replace(ALL_BUDGET_PREFIXES, ''), 40);
-      }
-
-      function encodeBudgetCategory(category, isSavings, noCarryover = false) {
-        const clean = stripBudgetPrefix(category);
-        if (isSavings) return `${GOAL_PREFIX}${clean}`;
-        return noCarryover ? `${MONTHLY_FLAT_PREFIX}${clean}` : `${MONTHLY_CARRY_PREFIX}${clean}`;
-      }
+      const getLevelTitle = lv => lv === 1 ? '🌱 Lv.1 記帳萌新' : lv === 2 ? '🌿 Lv.2 精明管家' : lv === 3 ? '💎 Lv.3 理財達人' : lv === 4 ? '🏆 Lv.4 儲蓄大師'
+        : lv < 15 ? `👑 Lv.${lv} 財富領航員` : lv < 30 ? `🚀 Lv.${lv} 複利架構師` : lv < 50 ? `🌌 Lv.${lv} 資產配置宗師`
+        : lv < 75 ? `⚡ Lv.${lv} 傳奇資本家` : lv < MAX_LEVEL ? `🔥 Lv.${lv} 永恆財富主宰` : `🏅 Lv.${MAX_LEVEL} 滿級財務傳說`;
 
       function decodeBudgetRecord(raw) {
         const rawStr = clampStr(raw?.category || '其他', 48);
-        const hasGoal = rawStr.startsWith(GOAL_PREFIX);
-        const hasFlat = rawStr.startsWith(MONTHLY_FLAT_PREFIX);
-        const hasCarry = rawStr.startsWith(MONTHLY_CARRY_PREFIX);
         const category = stripBudgetPrefix(rawStr) || '其他';
         const rawSav = typeof raw?.is_savings === 'boolean' ? raw.is_savings : raw?.isSavings;
-
-        let isSavings;
-        if (hasGoal) isSavings = true;
-        else if (hasFlat || hasCarry || rawStr.startsWith(LEGACY_MONTHLY_PREFIX)) isSavings = false;
-        else if (raw?.id && typeof budgetKindOverrides[raw.id] === 'boolean') isSavings = budgetKindOverrides[raw.id];
-        else if (typeof budgetKindOverrides[category] === 'boolean') isSavings = budgetKindOverrides[category];
-        else if (typeof rawSav === 'boolean') isSavings = rawSav;
-        else isSavings = false;
-
-        let noCarryover;
-        if (isSavings) {
-          noCarryover = false;
-        } else if (hasFlat) {
-          noCarryover = true;
-        } else if (hasCarry) {
-          noCarryover = false;
-        } else if (raw?.id && typeof budgetNoCarryOverrides[raw.id] === 'boolean') {
-          noCarryover = budgetNoCarryOverrides[raw.id];
-        } else if (typeof budgetNoCarryOverrides[category] === 'boolean') {
-          noCarryover = budgetNoCarryOverrides[category];
-        } else if (typeof raw?.noCarryover === 'boolean') {
-          noCarryover = raw.noCarryover;
-        } else {
-          noCarryover = isMonthlySavingName(category);
-        }
+        const isSavings = rawStr.startsWith(GOAL_PREFIX) ? true
+          : /^(📆::|🔁::|📅::)/.test(rawStr) ? false
+          : typeof budgetKindOverrides[raw?.id] === 'boolean' ? budgetKindOverrides[raw.id]
+          : typeof budgetKindOverrides[category] === 'boolean' ? budgetKindOverrides[category]
+          : typeof rawSav === 'boolean' ? rawSav : false;
+        const noCarryover = isSavings ? false
+          : rawStr.startsWith(MONTHLY_FLAT_PREFIX) ? true
+          : rawStr.startsWith(MONTHLY_CARRY_PREFIX) ? false
+          : typeof budgetNoCarryOverrides[raw?.id] === 'boolean' ? budgetNoCarryOverrides[raw.id]
+          : typeof budgetNoCarryOverrides[category] === 'boolean' ? budgetNoCarryOverrides[category]
+          : typeof raw?.noCarryover === 'boolean' ? raw.noCarryover : isMonthlySavingName(category);
 
         return {
-          ...raw,
-          category,
-          amount: Number(raw?.amount) || 0,
-          isSavings,
-          noCarryover,
+          ...raw, category, amount: Number(raw?.amount) || 0, isSavings, noCarryover,
           isMonthlySaving: !isSavings && isMonthlySavingName(category),
           month: raw?.month || String(raw?.date || '').slice(0, 7) || monthNow,
           createdAt: raw?.created_at || raw?.createdAt || ''
         };
       }
 
-      function mapTxFromDb(row) {
-        return {
-          id: row.id,
-          type: row.type === 'income' ? 'income' : 'expense',
-          date: row.date || today,
-          month: row.month || String(row.date || '').slice(0, 7),
-          amount: Number(row.amount) || 0,
-          category: row.category || '其他',
-          note: row.note || '',
-          allocation: row.allocation || '',
-          currency: row.currency || currency,
-          createdAt: row.created_at || row.createdAt || ''
-        };
-      }
+      const mapTxFromDb = row => ({
+        id: row.id, type: row.type === 'income' ? 'income' : 'expense', date: row.date || today,
+        month: row.month || String(row.date || '').slice(0, 7), amount: Number(row.amount) || 0,
+        category: row.category || '其他', note: row.note || '', allocation: row.allocation || '',
+        currency: row.currency || currency, createdAt: row.created_at || row.createdAt || ''
+      });
 
       function formatMoney(val, curr = currency) {
-        try {
-          return new Intl.NumberFormat('zh-TW', {
-            style: 'currency', currency: curr,
-            maximumFractionDigits: curr === 'JPY' || curr === 'KRW' ? 0 : 2
-          }).format(Number(val) || 0);
-        } catch {
-          return `${curr} ${(Number(val) || 0).toLocaleString()}`;
-        }
+        try { return new Intl.NumberFormat('zh-TW', { style: 'currency', currency: curr, maximumFractionDigits: curr === 'JPY' || curr === 'KRW' ? 0 : 2 }).format(Number(val) || 0); }
+        catch { return `${curr} ${(Number(val) || 0).toLocaleString()}`; }
       }
 
       function showStatus(msg, kind = 'info') {
@@ -682,17 +523,13 @@
         }
       }
 
-      // 激勵系統（Lv.1 ~ Lv.99 倍升進度計算 + 目標休息狀態提示）
       function updateMotivationBoard(monthBalance, monthBudgets) {
         const dateSet = new Set(transactions.map(t => t.date).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)));
         let streak = 0;
         const cursor = new Date(now.getFullYear(), now.getMonth(), now.getDate());
         const fmt = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         if (!dateSet.has(fmt(cursor))) cursor.setDate(cursor.getDate() - 1);
-        while (dateSet.has(fmt(cursor)) && streak < 3650) {
-          streak++;
-          cursor.setDate(cursor.getDate() - 1);
-        }
+        while (dateSet.has(fmt(cursor)) && streak < 3650) { streak++; cursor.setDate(cursor.getDate() - 1); }
 
         $('streakCountText').textContent = `${streak} 天`;
         $('streakBadge').textContent = streak >= 7 ? '🔥' : streak >= 3 ? '⚡' : '✨';
@@ -700,32 +537,25 @@
         const count = transactions.length;
         const tier = [...LEVEL_TABLE].reverse().find(t => count >= t.min) || LEVEL_TABLE[0];
         const isMaxLv = tier.lv >= MAX_LEVEL;
-        const stepSize = Math.max(1, tier.max - tier.min);
-        const pct = isMaxLv ? 100 : Math.min(100, Math.round(((count - tier.min) / stepSize) * 100));
-        const remain = Math.max(0, tier.max - count);
+        const pct = isMaxLv ? 100 : Math.min(100, Math.round(((count - tier.min) / Math.max(1, tier.max - tier.min)) * 100));
 
         $('levelTitle').textContent = `${getLevelTitle(tier.lv)}（累計 ${count.toLocaleString()} 筆）`;
-        $('levelProgressText').textContent = isMaxLv
-          ? `已達 Lv.${MAX_LEVEL} 最高殿堂！`
-          : `再記 ${remain.toLocaleString()} 筆升至 Lv.${tier.lv + 1}`;
+        $('levelProgressText').textContent = isMaxLv ? `已達 Lv.${MAX_LEVEL} 最高殿堂！` : `再記 ${Math.max(0, tier.max - count).toLocaleString()} 筆升至 Lv.${tier.lv + 1}`;
         $('levelProgressBar').style.width = `${pct}%`;
 
         const leveledUp = lastKnownLevel !== null && tier.lv > lastKnownLevel;
         lastKnownLevel = tier.lv;
 
         const pausedGoal = monthBudgets.find(b => b.isSavings && b.isPaused);
-        const savingsItems = monthBudgets.filter(b => (b.isSavings && !b.isPaused) || b.isMonthlySaving);
-        const totalSavedMonth = savingsItems.reduce((s, b) => s + b.spentAmount, 0);
-        let tip = '💡 隨手記下一筆，掌控每月開支與儲蓄目標！';
-        if (leveledUp) tip = `🎊 恭喜晉升至 Lv.${tier.lv}！繼續向 Lv.${MAX_LEVEL} 邁進！`;
-        else if (pausedGoal) tip = `☕ 「${pausedGoal.category}」目前暫停休息充電中，放鬆一下再出發！`;
-        else if (streak >= 7) tip = `🔥 太強了！已連續記帳 ${streak} 天，財務習慣正在發光！`;
-        else if (totalSavedMonth > 0) tip = `🎯 本月已存入 ${formatMoney(totalSavedMonth)}，繼續保持！`;
-        else if (monthBalance > 0) tip = `🌈 本月目前結餘為正數 ${formatMoney(monthBalance)}，離目標更近一步！`;
-        $('dailyMotivationTip').textContent = tip;
+        const totalSavedMonth = monthBudgets.filter(b => (b.isSavings && !b.isPaused) || b.isMonthlySaving).reduce((s, b) => s + b.spentAmount, 0);
+        $('dailyMotivationTip').textContent = leveledUp ? `🎊 恭喜晉升至 Lv.${tier.lv}！繼續向 Lv.${MAX_LEVEL} 邁進！`
+          : pausedGoal ? `☕ 「${pausedGoal.category}」目前暫停休息充電中，放鬆一下再出發！`
+          : streak >= 7 ? `🔥 太強了！已連續記帳 ${streak} 天，財務習慣正在發光！`
+          : totalSavedMonth > 0 ? `🎯 本月已存入 ${formatMoney(totalSavedMonth)}，繼續保持！`
+          : monthBalance > 0 ? `🌈 本月目前結餘為正數 ${formatMoney(monthBalance)}，離目標更近一步！`
+          : '💡 隨手記下一筆，掌控每月開支與儲蓄目標！';
       }
 
-      // 分類與預算輔助
       function getAllExpenseCats() {
         const set = new Set(EXPENSE_CATS);
         budgets.forEach(b => { const c = stripBudgetPrefix(b.category); if (c) set.add(c); });
@@ -734,25 +564,10 @@
       }
       const categoriesFor = type => type === 'income' ? INCOME_CATS : getAllExpenseCats();
 
-      function isBudgetSavings(item) {
-        if (typeof item?.isSavings === 'boolean') return item.isSavings;
-        if (item?.id && typeof budgetKindOverrides[item.id] === 'boolean') return budgetKindOverrides[item.id];
-        if (item?.category && typeof budgetKindOverrides[item.category] === 'boolean') return budgetKindOverrides[item.category];
-        return false;
-      }
-
       function setBudgetOverrides(id, category, isSavings, noCarryover) {
-        const sav = Boolean(isSavings);
-        const flat = sav ? false : Boolean(noCarryover);
-        const clean = stripBudgetPrefix(category);
-        if (id) {
-          budgetKindOverrides[id] = sav;
-          budgetNoCarryOverrides[id] = flat;
-        }
-        if (clean) {
-          budgetKindOverrides[clean] = sav;
-          budgetNoCarryOverrides[clean] = flat;
-        }
+        const sav = Boolean(isSavings), flat = sav ? false : Boolean(noCarryover), clean = stripBudgetPrefix(category);
+        if (id) { budgetKindOverrides[id] = sav; budgetNoCarryOverrides[id] = flat; }
+        if (clean) { budgetKindOverrides[clean] = sav; budgetNoCarryOverrides[clean] = flat; }
         savePrefs();
       }
 
@@ -764,25 +579,28 @@
 
       function setBudgetFormKind(isGoal) {
         budgetFormIsGoal = isGoal;
-        $('budgetKindExpense').className = isGoal
-          ? 'rounded-lg px-3 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900'
-          : 'rounded-lg bg-white px-3 py-2 text-xs font-bold text-indigo-900 shadow-sm transition';
-        $('budgetKindGoal').className = isGoal
-          ? 'rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition'
-          : 'rounded-lg px-3 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900';
+        syncTabGroup(
+          [[$('budgetKindExpense'), !isGoal], [$('budgetKindGoal'), isGoal]],
+          isGoal ? 'rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition' : 'rounded-lg bg-white px-3 py-2 text-xs font-bold text-indigo-900 shadow-sm transition',
+          'rounded-lg px-3 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900'
+        );
         $('budgetNoCarryWrap').classList.toggle('hidden', isGoal);
         $('budgetMilestonesWrap').classList.toggle('hidden', !isGoal);
         $('budgetAmountLabel').textContent = isGoal ? '總目標金額（終點）' : '每月預算／存錢金額';
+        if (isGoal) updateFormMilestonePreview();
       }
 
+      function setBudgetFormMsMode(mode) {
+        budgetFormMsMode = mode === 'amount' ? 'amount' : 'percent';
+        syncMilestoneModeUI(budgetFormMsMode, $('msFormModePercent'), $('msFormModeAmount'), $('budgetMilestonesInput'), 'rounded-md bg-emerald-600 px-2 py-0.5 text-white shadow-sm', 'rounded-md bg-teal-600 px-2 py-0.5 text-white shadow-sm', 'rounded-md px-2 py-0.5 text-slate-600 hover:text-slate-900');
+        updateFormMilestonePreview();
+      }
+
+      const updateFormMilestonePreview = () => { $('budgetMilestonesPreview').textContent = formatMilestonePreview($('budgetMilestonesInput').value, budgetFormMsMode, safeNum($('budgetAmount').value)); };
+
       function populateBudgetSelect(preferred = '') {
-        const select = $('budgetCategory');
-        const prev = preferred || select.value;
-        const cats = getAllExpenseCats();
-        select.replaceChildren(
-          ...cats.map(c => el('option', { value: c, text: `${catIcon(c)} ${c}` })),
-          el('option', { value: CUSTOM_OPT, text: '✏️ 自訂名稱…' })
-        );
+        const select = $('budgetCategory'), prev = preferred || select.value, cats = getAllExpenseCats();
+        select.replaceChildren(...cats.map(c => el('option', { value: c, text: `${catIcon(c)} ${c}` })), el('option', { value: CUSTOM_OPT, text: '✏️ 自訂名稱…' }));
         if (prev === CUSTOM_OPT || cats.includes(prev)) select.value = prev;
         syncCustomBudgetUI();
       }
@@ -802,22 +620,22 @@
         fillSelect($('recCategory'), categoriesFor($('recType').value));
       }
 
-      const loadPrefs = () => {
-        try { quickChips = JSON.parse(localStorage.getItem(KEYS.chips)) || [...DEFAULT_CHIPS]; } catch { quickChips = [...DEFAULT_CHIPS]; }
-        try { recurringTemplates = JSON.parse(localStorage.getItem(KEYS.rec)) || []; } catch { recurringTemplates = []; }
-        try { customFxRates = JSON.parse(localStorage.getItem(KEYS.fx)) || {}; } catch { customFxRates = {}; }
-        try { budgetKindOverrides = JSON.parse(localStorage.getItem(KEYS.budgetKinds)) || {}; } catch { budgetKindOverrides = {}; }
-        try { budgetNoCarryOverrides = JSON.parse(localStorage.getItem(KEYS.budgetNoCarry)) || {}; } catch { budgetNoCarryOverrides = {}; }
-        try { budgetMilestonesMap = JSON.parse(localStorage.getItem(KEYS.budgetMilestones)) || {}; } catch { budgetMilestonesMap = {}; }
-        try { budgetPausedMap = JSON.parse(localStorage.getItem(KEYS.budgetPaused)) || {}; } catch { budgetPausedMap = {}; }
-        try {
-          const cfg = JSON.parse(localStorage.getItem(KEYS.sbConfig) || 'null');
-          if (cfg?.url) { sbUrl = normalizeSupabaseUrl(cfg.url); $('sbUrlInput').value = sbUrl; }
-          if (cfg?.anonKey) { sbAnonKey = cfg.anonKey; $('sbAnonKeyInput').value = cfg.anonKey; }
-          if (typeof cfg?.prefix === 'string') { sbPrefix = cfg.prefix; $('sbTablePrefix').value = cfg.prefix; }
-        } catch {}
-      };
-      const savePrefs = () => {
+      function loadPrefs() {
+        const readJson = (k, fb) => { try { return JSON.parse(localStorage.getItem(k)) || fb; } catch { return fb; } };
+        quickChips = readJson(KEYS.chips, [...DEFAULT_CHIPS]);
+        recurringTemplates = readJson(KEYS.rec, []);
+        customFxRates = readJson(KEYS.fx, {});
+        budgetKindOverrides = readJson(KEYS.budgetKinds, {});
+        budgetNoCarryOverrides = readJson(KEYS.budgetNoCarry, {});
+        budgetMilestonesMap = readJson(KEYS.budgetMilestones, {});
+        budgetPausedMap = readJson(KEYS.budgetPaused, {});
+        const cfg = readJson(KEYS.sbConfig, null);
+        if (cfg?.url) { sbUrl = normalizeSupabaseUrl(cfg.url); $('sbUrlInput').value = sbUrl; }
+        if (cfg?.anonKey) { sbAnonKey = cfg.anonKey; $('sbAnonKeyInput').value = cfg.anonKey; }
+        if (typeof cfg?.prefix === 'string') { sbPrefix = cfg.prefix; $('sbTablePrefix').value = cfg.prefix; }
+      }
+
+      function savePrefs() {
         try {
           localStorage.setItem(KEYS.chips, JSON.stringify(quickChips));
           localStorage.setItem(KEYS.rec, JSON.stringify(recurringTemplates));
@@ -828,51 +646,37 @@
           localStorage.setItem(KEYS.budgetPaused, JSON.stringify(budgetPausedMap));
           localStorage.setItem(KEYS.sbConfig, JSON.stringify({ url: sbUrl, anonKey: sbAnonKey, prefix: sbPrefix }));
         } catch {}
-      };
+      }
 
       function renderQuickChips() {
         const wrap = $('quickChipsContainer');
-        if (!quickChips.length) {
-          wrap.replaceChildren(el('span', { className: 'text-xs text-emerald-800/70', text: '尚無快捷標籤，點擊右上角「+ 自訂標籤」建立常用項目。' }));
-          return;
-        }
+        if (!quickChips.length) return wrap.replaceChildren(el('span', { className: 'text-xs text-emerald-800/70', text: '尚無快捷標籤，點擊右上角「+ 自訂標籤」建立常用項目。' }));
         wrap.replaceChildren(...quickChips.map(chip => {
           const btn = el('button', {
-            type: 'button',
-            className: 'px-3 py-1 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100',
+            type: 'button', className: 'px-3 py-1 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100',
             text: `${catIcon(chip.category)} ${chip.label || chip.category} ${chip.type === 'income' ? '+' : ''}${formatMoney(chip.amount)}`,
             onClick: async () => {
-              const date = $('transactionDate').value || today;
-              btn.disabled = true;
+              const date = $('transactionDate').value || today; btn.disabled = true;
               try {
                 await createTx({ type: chip.type, date, month: date.slice(0, 7), amount: safeNum(chip.amount), category: chip.category, note: chip.label || '', allocation: '', currency });
                 if (!showAllTransactions) $('monthFilter').value = date.slice(0, 7);
-                renderAll();
-                celebrate(['⚡', '✨', '💰']);
+                renderAll(); celebrate(['⚡', '✨', '💰']);
                 showStatus(`快捷入帳成功：${chip.category}（${chip.label}）${formatMoney(chip.amount)}`, 'success');
-              } catch (e) { showStatus(sbError(e), 'error'); }
-              finally { btn.disabled = false; }
+              } catch (e) { showStatus(sbError(e), 'error'); } finally { btn.disabled = false; }
             }
           });
-          const del = el('button', {
-            type: 'button', text: '×', 'aria-label': `移除 ${chip.label}`,
-            className: 'border-l border-emerald-100 px-2 py-1 text-xs font-bold text-slate-400 hover:bg-rose-50 hover:text-rose-600',
-            onClick: () => { quickChips = quickChips.filter(c => c.id !== chip.id); savePrefs(); renderQuickChips(); }
-          });
+          const del = el('button', { type: 'button', text: '×', 'aria-label': `移除 ${chip.label}`, className: 'border-l border-emerald-100 px-2 py-1 text-xs font-bold text-slate-400 hover:bg-rose-50 hover:text-rose-600', onClick: () => { quickChips = quickChips.filter(c => c.id !== chip.id); savePrefs(); renderQuickChips(); } });
           return el('div', 'inline-flex items-center overflow-hidden rounded-full border border-emerald-300 bg-white shadow-sm', btn, del);
         }));
       }
 
-      // 外幣匯率換算
       function getRate(from, to) {
-        const k = `${from}_${to}`;
-        if (customFxRates[k]) return customFxRates[k];
+        if (customFxRates[`${from}_${to}`]) return customFxRates[`${from}_${to}`];
         const raw = (BASE_RATES_HKD[to] || 1) / (BASE_RATES_HKD[from] || 1);
         return Number(raw.toFixed(raw < 0.1 ? 5 : 4));
       }
       function updateFxUI(reset = false) {
-        const txCurr = $('txCurrency').value;
-        const hidden = txCurr === currency;
+        const txCurr = $('txCurrency').value, hidden = txCurr === currency;
         $('fxRateWrap').classList.toggle('hidden', hidden);
         if (hidden) return;
         $('fxRateLabel').textContent = `匯率（1 ${txCurr} = ? ${currency}）`;
@@ -880,20 +684,14 @@
         updateFxPreview();
       }
       function updateFxPreview() {
-        if ($('txCurrency').value === currency) return;
-        const val = (Number($('transactionAmount').value) || 0) * (Number($('fxRateInput').value) || 0);
-        $('fxConvertedPreview').textContent = `折合主幣別：${formatMoney(val, currency)}`;
+        if ($('txCurrency').value !== currency) $('fxConvertedPreview').textContent = `折合主幣別：${formatMoney((Number($('transactionAmount').value) || 0) * (Number($('fxRateInput').value) || 0), currency)}`;
       }
 
-      // 固定收支範本
       function renderRecurring() {
-        const list = $('recurringList');
-        const applyBtn = $('applyAllRecurringBtn');
-        const targetMonth = $('monthFilter').value || monthNow;
+        const list = $('recurringList'), applyBtn = $('applyAllRecurringBtn'), targetMonth = $('monthFilter').value || monthNow;
         if (!recurringTemplates.length) {
           applyBtn.classList.add('hidden');
-          list.replaceChildren(el('p', { className: 'rounded-xl bg-slate-50 p-3 text-xs text-slate-500', text: '尚未設定固定項目，可點擊右上角「+ 新增範本」建立每月薪資或房租。' }));
-          return;
+          return list.replaceChildren(el('p', { className: 'rounded-xl bg-slate-50 p-3 text-xs text-slate-500', text: '尚未設定固定項目，可點擊右上角「+ 新增範本」建立每月薪資或房租。' }));
         }
         applyBtn.classList.remove('hidden');
         applyBtn.textContent = `⚡ 一鍵匯入 ${targetMonth} 全部固定項目（${recurringTemplates.length} 筆）`;
@@ -901,24 +699,14 @@
           const isInc = tpl.type === 'income';
           const exists = transactions.some(tx => (tx.month || String(tx.date || '').slice(0, 7)) === targetMonth && tx.type === tpl.type && tx.category === tpl.category && Math.round(Number(tx.amount) * 100) === Math.round(Number(tpl.amount) * 100) && String(tx.note || '').includes(tpl.note));
           const importBtn = el('button', {
-            type: 'button', text: exists ? '再記一筆' : '入帳',
-            className: 'rounded-md bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-800',
+            type: 'button', text: exists ? '再記一筆' : '入帳', className: 'rounded-md bg-teal-700 px-2.5 py-1 text-xs font-semibold text-white hover:bg-teal-800',
             onClick: async () => {
               importBtn.disabled = true;
-              try {
-                await applyRecurringOne(tpl, targetMonth);
-                renderAll();
-                celebrate(['📅', '✨', '💰']);
-                showStatus(`已匯入固定項目：${tpl.note} ${formatMoney(tpl.amount)}`, 'success');
-              } catch (e) { showStatus(sbError(e), 'error'); }
-              finally { importBtn.disabled = false; }
+              try { await applyRecurringOne(tpl, targetMonth); renderAll(); celebrate(['📅', '✨', '💰']); showStatus(`已匯入固定項目：${tpl.note} ${formatMoney(tpl.amount)}`, 'success'); }
+              catch (e) { showStatus(sbError(e), 'error'); } finally { importBtn.disabled = false; }
             }
           });
-          const delBtn = el('button', {
-            type: 'button', text: '刪除',
-            className: 'rounded-md bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100',
-            onClick: () => { recurringTemplates = recurringTemplates.filter(i => i.id !== tpl.id); savePrefs(); renderRecurring(); }
-          });
+          const delBtn = el('button', { type: 'button', text: '刪除', className: 'rounded-md bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100', onClick: () => { recurringTemplates = recurringTemplates.filter(i => i.id !== tpl.id); savePrefs(); renderRecurring(); } });
           return el('div', 'flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-100 bg-slate-50/80 p-3',
             el('div', 'min-w-0 flex-1',
               el('div', 'flex flex-wrap items-center gap-1.5',
@@ -936,24 +724,18 @@
       async function applyRecurringOne(tpl, targetMonth) {
         const [y, m] = targetMonth.split('-').map(Number);
         const day = Math.min(Math.max(1, Number(tpl.day) || 1), new Date(y, m, 0).getDate());
-        await createTx({
-          type: tpl.type, date: `${targetMonth}-${String(day).padStart(2, '0')}`, month: targetMonth,
-          amount: safeNum(tpl.amount), category: tpl.category, note: `${tpl.note}（固定項目）`, allocation: '', currency
-        });
+        await createTx({ type: tpl.type, date: `${targetMonth}-${String(day).padStart(2, '0')}`, month: targetMonth, amount: safeNum(tpl.amount), category: tpl.category, note: `${tpl.note}（固定項目）`, allocation: '', currency });
       }
 
-      // 跨月預算與累積目標計算
       const nextMonthKey = m => {
-        const [y, mo] = m.split('-').map(Number);
-        const d = new Date(Date.UTC(y, mo, 1));
+        const [y, mo] = m.split('-').map(Number), d = new Date(Date.UTC(y, mo, 1));
         return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
       };
 
       function latestBudgetsForMonth(month) {
         const map = new Map();
         budgets.filter(b => b.month && b.month <= month).forEach(b => {
-          const k = String(b.category || '其他');
-          const old = map.get(k);
+          const k = String(b.category || '其他'), old = map.get(k);
           if (!old || b.month > old.month || (b.month === old.month && String(b.createdAt || '') > String(old.createdAt || ''))) map.set(k, b);
         });
         return [...map.values()];
@@ -964,55 +746,27 @@
         if (!months.length) return [];
         let m = months.sort()[0], carried = new Map(), res = [], guard = 0;
         while (m <= targetMonth && guard++ < 1200) {
-          const active = latestBudgetsForMonth(m);
-          const spentMap = new Map();
+          const active = latestBudgetsForMonth(m), spentMap = new Map();
           transactions.filter(t => t.type === 'expense' && (t.month || String(t.date || '').slice(0, 7)) === m).forEach(t => {
-            const c = String(t.category || '其他');
-            spentMap.set(c, (spentMap.get(c) || 0) + (Number(t.amount) || 0));
+            const c = String(t.category || '其他'); spentMap.set(c, (spentMap.get(c) || 0) + (Number(t.amount) || 0));
           });
           const nextCarried = new Map();
           const cur = active.map(item => {
-            const cat = String(item.category || '其他');
-            const sav = isBudgetSavings(item);
-            const noCarry = !sav && Boolean(item.noCarryover);
-            const isMonthlySaving = !sav && isMonthlySavingName(cat);
-            const base = Number(item.amount) || 0;
-            const carry = carried.get(cat) || 0;
-            const spent = spentMap.get(cat) || 0;
-
+            const cat = String(item.category || '其他'), sav = Boolean(item.isSavings), noCarry = !sav && Boolean(item.noCarryover);
+            const base = Number(item.amount) || 0, carry = carried.get(cat) || 0, spent = spentMap.get(cat) || 0;
             if (sav) {
-              const cumSaved = transactions
-                .filter(t => t.type === 'expense' && String(t.category || '其他') === cat && (t.month || String(t.date || '').slice(0, 7)) <= targetMonth)
-                .reduce((s, t) => s + (Number(t.amount) || 0), 0);
-              const milestones = getGoalMilestones(cat, base);
+              const cumSaved = transactions.filter(t => t.type === 'expense' && String(t.category || '其他') === cat && (t.month || String(t.date || '').slice(0, 7)) <= targetMonth).reduce((s, t) => s + (Number(t.amount) || 0), 0);
               const pauseInfo = getGoalPauseState(cat);
               nextCarried.set(cat, Math.max(0, cumSaved - spent));
-              return {
-                ...item,
-                isSavings: true,
-                noCarryover: false,
-                isMonthlySaving: false,
-                baseAmount: base,
-                carryOver: Math.max(0, cumSaved - spent),
-                availableAmount: base,
-                spentAmount: spent,
-                cumulativeSaved: cumSaved,
-                milestones,
-                isPaused: Boolean(pauseInfo?.paused),
-                pauseInfo
-              };
+              return { ...item, isSavings: true, noCarryover: false, isMonthlySaving: false, baseAmount: base, carryOver: Math.max(0, cumSaved - spent), availableAmount: base, spentAmount: spent, cumulativeSaved: cumSaved, milestoneMode: getGoalMilestoneConfig(cat, base).mode, milestones: resolveGoalMilestones(cat, base), isPaused: Boolean(pauseInfo?.paused), pauseInfo };
             }
-            if (noCarry) {
-              nextCarried.set(cat, 0);
-              return { ...item, isSavings: false, noCarryover: true, isMonthlySaving, baseAmount: base, carryOver: 0, availableAmount: base, spentAmount: spent };
-            }
+            if (noCarry) { nextCarried.set(cat, 0); return { ...item, isSavings: false, noCarryover: true, isMonthlySaving: isMonthlySavingName(cat), baseAmount: base, carryOver: 0, availableAmount: base, spentAmount: spent }; }
             const avail = base + carry;
             nextCarried.set(cat, avail - spent);
-            return { ...item, isSavings: false, noCarryover: false, isMonthlySaving, baseAmount: base, carryOver: carry, availableAmount: avail, spentAmount: spent };
+            return { ...item, isSavings: false, noCarryover: false, isMonthlySaving: isMonthlySavingName(cat), baseAmount: base, carryOver: carry, availableAmount: avail, spentAmount: spent };
           });
           if (m === targetMonth) res = cur;
-          carried = nextCarried;
-          m = nextMonthKey(m);
+          carried = nextCarried; m = nextMonthKey(m);
         }
         return res;
       }
@@ -1023,15 +777,12 @@
         let m = months.sort()[0], acc = 0, guard = 0;
         while (m < targetMonth && guard++ < 1200) {
           const list = transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === m);
-          const inc = list.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
-          const exp = list.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
-          acc += inc - exp;
+          acc += list.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0) - list.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
           m = nextMonthKey(m);
         }
         return acc;
       }
 
-      // Supabase Data API & Auth 網路層（走 PostgREST 連線池，自動刷新 Token）
       function sbError(err) {
         if (!err) return '操作失敗，請稍後再試。';
         if (err.name === 'AbortError') return '連線逾時，請檢查網路或 Supabase 專案狀態。';
@@ -1042,63 +793,37 @@
         if (err.status === 400) return `請求參數錯誤：${msg || '請檢查輸入格式。'}`;
         if (err.status === 401 || err.status === 403) return '登入憑證已過期或 RLS 權限不足，請重新登入並確認已執行 SQL 權限腳本。';
         if (err.status === 404 || /relation .* does not exist/i.test(msg)) return `找不到資料表（${tblName('transactions')} / ${tblName('budgets')}），請先於 Supabase SQL Editor 執行建表腳本。`;
-        if (err.name === 'TypeError') return '無法連線至 Supabase，請確認 Project URL 與 Publishable/Anon Key 是否正確。';
-        return `Supabase 錯誤：${msg || '請稍後再試。'}`;
+        return err.name === 'TypeError' ? '無法連線至 Supabase，請確認 Project URL 與 Publishable/Anon Key 是否正確。' : `Supabase 錯誤：${msg || '請稍後再試。'}`;
       }
 
       async function refreshSupabaseSession() {
         if (!sbUrl || !sbAnonKey || !sbRefreshToken) return false;
-        const res = await fetch(`${sbUrl}/auth/v1/token?grant_type=refresh_token`, {
-          method: 'POST',
-          headers: { apikey: sbAnonKey, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refresh_token: sbRefreshToken })
-        });
+        const res = await fetch(`${sbUrl}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: sbAnonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: sbRefreshToken }) });
         if (!res.ok) return false;
         const data = await res.json();
         if (!data?.access_token) return false;
-        sbAccessToken = data.access_token;
-        sbRefreshToken = data.refresh_token || sbRefreshToken;
-        sbUserId = data.user?.id || sbUserId;
+        sbAccessToken = data.access_token; sbRefreshToken = data.refresh_token || sbRefreshToken; sbUserId = data.user?.id || sbUserId;
         localStorage.setItem(KEYS.sbSession, JSON.stringify({ accessToken: sbAccessToken, refreshToken: sbRefreshToken, userId: sbUserId }));
         return true;
       }
 
       async function sbRequest(path, options = {}, allowRetry = true) {
-        const ctrl = new AbortController();
-        const timer = setTimeout(() => ctrl.abort(), 15000);
+        const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 15000);
         try {
-          const headers = {
-            apikey: sbAnonKey,
-            ...(sbAccessToken ? { Authorization: `Bearer ${sbAccessToken}` } : {}),
-            ...(options.headers || {})
-          };
-          const res = await fetch(`${sbUrl}${path}`, { ...options, headers, signal: ctrl.signal });
-          if (res.status === 401 && allowRetry && sbRefreshToken && !path.startsWith('/auth/v1/')) {
-            clearTimeout(timer);
-            if (await refreshSupabaseSession()) return sbRequest(path, options, false);
-          }
+          const res = await fetch(`${sbUrl}${path}`, { ...options, headers: { apikey: sbAnonKey, ...(sbAccessToken ? { Authorization: `Bearer ${sbAccessToken}` } : {}), ...(options.headers || {}) }, signal: ctrl.signal });
+          if (res.status === 401 && allowRetry && sbRefreshToken && !path.startsWith('/auth/v1/')) { clearTimeout(timer); if (await refreshSupabaseSession()) return sbRequest(path, options, false); }
           const text = await res.text();
           let data = null;
           if (text) { try { data = JSON.parse(text); } catch { data = { message: text }; } }
-          if (!res.ok) {
-            const e = new Error(data?.msg || data?.error_description || data?.message || `HTTP ${res.status}`);
-            e.status = res.status;
-            throw e;
-          }
+          if (!res.ok) { const e = new Error(data?.msg || data?.error_description || data?.message || `HTTP ${res.status}`); e.status = res.status; throw e; }
           return data;
-        } finally {
-          clearTimeout(timer);
-        }
+        } finally { clearTimeout(timer); }
       }
 
       async function sbSelectPaginated(baseTable, columns, orderClause) {
-        const table = encodeURIComponent(tblName(baseTable));
-        const select = encodeURIComponent(columns);
-        const uid = encodeURIComponent(sbUserId);
         const out = [];
         for (let page = 0; page < MAX_PAGES; page++) {
-          const offset = page * PAGE_LIMIT;
-          const rows = await sbRequest(`/rest/v1/${table}?select=${select}&user_id=eq.${uid}&order=${orderClause}&limit=${PAGE_LIMIT}&offset=${offset}`);
+          const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName(baseTable))}?select=${encodeURIComponent(columns)}&user_id=eq.${encodeURIComponent(sbUserId)}&order=${orderClause}&limit=${PAGE_LIMIT}&offset=${page * PAGE_LIMIT}`);
           if (!Array.isArray(rows) || !rows.length) break;
           out.push(...rows);
           if (rows.length < PAGE_LIMIT) break;
@@ -1106,130 +831,87 @@
         return out;
       }
 
-      function saveLocal() {
-        try {
-          localStorage.setItem(KEYS.tx, JSON.stringify(transactions));
-          localStorage.setItem(KEYS.budget, JSON.stringify(budgets));
-        } catch {}
+      async function sbBatchInsert(baseTable, rows) {
+        for (let i = 0; i < rows.length; i += 100) {
+          await sbRequest(`/rest/v1/${encodeURIComponent(tblName(baseTable))}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(rows.slice(i, i + 100)) });
+        }
       }
 
+      function saveLocal() { try { localStorage.setItem(KEYS.tx, JSON.stringify(transactions)); localStorage.setItem(KEYS.budget, JSON.stringify(budgets)); } catch {} }
       function loadLocal() {
         browserStorageMode = true;
-        isOwner = true;
         try { transactions = JSON.parse(localStorage.getItem(KEYS.tx) || '[]'); } catch { transactions = []; }
-        try {
-          const rawBudgets = JSON.parse(localStorage.getItem(KEYS.budget) || '[]');
-          budgets = Array.isArray(rawBudgets) ? rawBudgets.map(decodeBudgetRecord) : [];
-        } catch { budgets = []; }
+        try { const r = JSON.parse(localStorage.getItem(KEYS.budget) || '[]'); budgets = Array.isArray(r) ? r.map(decodeBudgetRecord) : []; } catch { budgets = []; }
         renderAll();
       }
 
       async function loadAccountData() {
-        if (!sbAccessToken || !sbUrl || !sbAnonKey) {
-          setConnectedUI(false);
-          return loadLocal();
-        }
+        if (!sbAccessToken || !sbUrl || !sbAnonKey) { setConnectedUI(false); return loadLocal(); }
         $('retryLoadButton').classList.add('hidden');
         try {
           const [txRows, bRows] = await Promise.all([
             sbSelectPaginated('transactions', 'id,type,date,month,amount,category,note,allocation,currency,created_at', 'date.desc,created_at.desc'),
             sbSelectPaginated('budgets', 'id,category,amount,month,currency,is_savings,created_at', 'month.asc,created_at.asc')
           ]);
-          transactions = txRows.map(mapTxFromDb);
-          budgets = bRows.map(decodeBudgetRecord);
-          browserStorageMode = false;
-          isOwner = true;
-          saveLocal();
-          hideStatus();
-          setConnectedUI(true);
-          renderAll();
-          renderRepeatSuggestion();
+          transactions = txRows.map(mapTxFromDb); budgets = bRows.map(decodeBudgetRecord); browserStorageMode = false;
+          saveLocal(); hideStatus(); setConnectedUI(true); renderAll(); renderRepeatSuggestion();
         } catch (e) {
-          if (e?.status === 401 || e?.status === 403) {
-            sbAccessToken = '';
-            sbRefreshToken = '';
-            sbUserId = '';
-            localStorage.removeItem(KEYS.sbSession);
-            setConnectedUI(false);
-          }
-          showStatus(sbError(e), 'error');
-          $('retryLoadButton').classList.remove('hidden');
+          if (e?.status === 401 || e?.status === 403) { sbAccessToken = ''; sbRefreshToken = ''; sbUserId = ''; localStorage.removeItem(KEYS.sbSession); setConnectedUI(false); }
+          showStatus(sbError(e), 'error'); $('retryLoadButton').classList.remove('hidden');
         }
       }
 
-      // 圖表渲染
       function renderCharts() {
         if (!isChartOpen) return;
         $('categoryChartPanel').classList.toggle('hidden', chartTab !== 'category');
         $('trendChartPanel').classList.toggle('hidden', chartTab === 'category');
-        if (chartTab === 'category') renderCategoryChart();
-        else renderTrendChart();
+        chartTab === 'category' ? renderCategoryChart() : renderTrendChart();
       }
 
       function renderCategoryChart() {
-        const month = $('monthFilter').value || monthNow;
-        const year = month.slice(0, 4);
+        const month = $('monthFilter').value || monthNow, year = month.slice(0, 4);
         const list = transactions.filter(t => t.type === 'expense' && (chartScope === 'month' ? (t.month || String(t.date || '').slice(0, 7)) === month : String(t.date || '').startsWith(`${year}-`)));
         $('chartScopeLabel').textContent = chartScope === 'month' ? `顯示 ${month} 各分類開支佔比` : `顯示 ${year} 全年各分類開支佔比`;
         $('chartPeriodText').textContent = chartScope === 'month' ? `${month} 總開支` : `${year} 全年總開支`;
 
-        const map = new Map();
-        let total = 0;
+        const map = new Map(); let total = 0;
         list.forEach(t => { const c = String(t.category || '其他'), a = Number(t.amount) || 0; map.set(c, (map.get(c) || 0) + a); total += a; });
         $('chartTotalExpense').textContent = formatMoney(total);
 
         const sorted = [...map.entries()].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount);
-        const svg = $('pieSvg'), bars = $('chartBars'), ns = 'http://www.w3.org/2000/svg';
+        const svg = $('pieSvg'), bars = $('chartBars'), circ = 2 * Math.PI * 84;
         svg.replaceChildren(); bars.replaceChildren();
-        const circ = 2 * Math.PI * 84;
 
         if (total <= 0 || !sorted.length) {
-          const bg = document.createElementNS(ns, 'circle');
-          Object.entries({ cx: 120, cy: 120, r: 84, fill: 'none', stroke: '#e2e8f0', 'stroke-width': 34 }).forEach(([k, v]) => bg.setAttribute(k, v));
-          svg.appendChild(bg);
-          bars.appendChild(el('p', { className: 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: '此期間尚無支出紀錄可統計。' }));
-          return;
+          svg.appendChild(svgEl('circle', { cx: 120, cy: 120, r: 84, fill: 'none', stroke: '#e2e8f0', 'stroke-width': 34 }));
+          return bars.appendChild(el('p', { className: 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: '此期間尚無支出紀錄可統計。' }));
         }
 
         let offset = 0;
         sorted.forEach((e, idx) => {
           const color = PALETTE[idx % PALETTE.length], ratio = e.amount / total, len = ratio * circ;
-          const slice = document.createElementNS(ns, 'circle');
-          Object.entries({ cx: 120, cy: 120, r: 84, fill: 'none', stroke: color, 'stroke-width': 34, 'stroke-dasharray': `${len} ${circ}`, 'stroke-dashoffset': -offset }).forEach(([k, v]) => slice.setAttribute(k, v));
-          const title = document.createElementNS(ns, 'title');
-          title.textContent = `${e.category}: ${formatMoney(e.amount)} (${(ratio * 100).toFixed(1)}%)`;
-          slice.appendChild(title);
-          svg.appendChild(slice);
+          svg.appendChild(svgEl('circle', { cx: 120, cy: 120, r: 84, fill: 'none', stroke: color, 'stroke-width': 34, 'stroke-dasharray': `${len} ${circ}`, 'stroke-dashoffset': -offset }, `${e.category}: ${formatMoney(e.amount)} (${(ratio * 100).toFixed(1)}%)`));
           offset += len;
-
           const dot = el('span', 'h-2.5 w-2.5 shrink-0 rounded-full'); dot.style.backgroundColor = color;
           const fill = el('div', 'h-full rounded-full'); fill.style.width = `${Math.max(2, ratio * 100)}%`; fill.style.backgroundColor = color;
           bars.appendChild(el('div', 'rounded-xl border border-slate-100 bg-slate-50/70 p-2.5',
-            el('div', 'flex items-center justify-between text-xs font-semibold',
-              el('span', 'inline-flex items-center gap-2 text-slate-800', dot, `${catIcon(e.category)} ${e.category} (${(ratio * 100).toFixed(1)}%)`),
-              el('span', { className: 'text-slate-700', text: formatMoney(e.amount) })
-            ),
+            el('div', 'flex items-center justify-between text-xs font-semibold', el('span', 'inline-flex items-center gap-2 text-slate-800', dot, `${catIcon(e.category)} ${e.category} (${(ratio * 100).toFixed(1)}%)`), el('span', { className: 'text-slate-700', text: formatMoney(e.amount) })),
             el('div', 'mt-1.5 h-2 overflow-hidden rounded-full bg-slate-200/70', fill)
           ));
         });
       }
 
       function renderTrendChart() {
-        const anchor = $('monthFilter').value || monthNow;
-        const [ey, em] = anchor.split('-').map(Number);
-        const months = Array.from({ length: trendRange }, (_, i) => {
-          const d = new Date(Date.UTC(ey, em - trendRange + i, 1));
-          return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-        });
-        const series = months.map(m => {
+        const anchor = $('monthFilter').value || monthNow, [ey, em] = anchor.split('-').map(Number);
+        const series = Array.from({ length: trendRange }, (_, i) => {
+          const d = new Date(Date.UTC(ey, em - trendRange + i, 1)), m = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
           const txs = transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === m);
           const inc = txs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
           const exp = txs.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
           return { month: m, income: inc, expense: exp, acc: accumulatedBefore(m) + inc - exp };
         });
 
-        const svg = $('trendSvg'), ns = 'http://www.w3.org/2000/svg';
-        svg.replaceChildren();
+        const svg = $('trendSvg'); svg.replaceChildren();
         const W = 720, H = 260, pL = 62, pR = 24, pT = 24, pB = 38, pW = W - pL - pR, pH = H - pT - pB;
         const vals = [0, ...series.flatMap(s => [s.income, s.expense, s.acc])];
         let maxV = Math.max(...vals, 100), minV = Math.min(...vals, 0);
@@ -1238,11 +920,8 @@
 
         for (let g = 0; g <= 4; g++) {
           const v = maxV - (span * g) / 4, y = yOf(v);
-          const line = document.createElementNS(ns, 'line');
-          Object.entries({ x1: pL, x2: W - pR, y1: y, y2: y, stroke: g === 4 ? '#cbd5e1' : '#e2e8f0', 'stroke-dasharray': g === 4 ? '' : '3 3' }).forEach(([k, val]) => line.setAttribute(k, val));
-          svg.appendChild(line);
-          const lbl = document.createElementNS(ns, 'text');
-          Object.entries({ x: pL - 8, y: y + 4, 'text-anchor': 'end', 'font-size': 10, fill: '#64748b' }).forEach(([k, val]) => lbl.setAttribute(k, val));
+          svg.appendChild(svgEl('line', { x1: pL, x2: W - pR, y1: y, y2: y, stroke: g === 4 ? '#cbd5e1' : '#e2e8f0', 'stroke-dasharray': g === 4 ? '' : '3 3' }));
+          const lbl = svgEl('text', { x: pL - 8, y: y + 4, 'text-anchor': 'end', 'font-size': 10, fill: '#64748b' });
           lbl.textContent = Math.abs(v) >= 1000 ? `${(v / 1000).toFixed(1)}k` : String(Math.round(v));
           svg.appendChild(lbl);
         }
@@ -1252,44 +931,24 @@
           const cx = pL + step * (i + 0.5);
           [['income', '#10b981', cx - barW - 2, '新增收入'], ['expense', '#f43f5e', cx + 2, '支出']].forEach(([key, fill, x, lbl]) => {
             const h = Math.max(0, y0 - yOf(pt[key]));
-            const rect = document.createElementNS(ns, 'rect');
-            Object.entries({ x, y: y0 - h, width: barW, height: h, rx: 3, fill }).forEach(([k, v]) => rect.setAttribute(k, v));
-            const t = document.createElementNS(ns, 'title'); t.textContent = `${pt.month} ${lbl}：${formatMoney(pt[key])}`; rect.appendChild(t);
-            svg.appendChild(rect);
+            svg.appendChild(svgEl('rect', { x, y: y0 - h, width: barW, height: h, rx: 3, fill }, `${pt.month} ${lbl}：${formatMoney(pt[key])}`));
           });
-          const xTxt = document.createElementNS(ns, 'text');
-          Object.entries({ x: cx, y: H - 12, 'text-anchor': 'middle', 'font-size': 11, fill: '#475569' }).forEach(([k, v]) => xTxt.setAttribute(k, v));
-          xTxt.textContent = pt.month.slice(2);
-          svg.appendChild(xTxt);
+          const xTxt = svgEl('text', { x: cx, y: H - 12, 'text-anchor': 'middle', 'font-size': 11, fill: '#475569' });
+          xTxt.textContent = pt.month.slice(2); svg.appendChild(xTxt);
           pts.push({ x: cx, y: yOf(pt.acc), pt });
         });
 
-        if (pts.length > 1) {
-          const poly = document.createElementNS(ns, 'polyline');
-          Object.entries({ fill: 'none', stroke: '#0284c7', 'stroke-width': 2.5, points: pts.map(p => `${p.x},${p.y}`).join(' ') }).forEach(([k, v]) => poly.setAttribute(k, v));
-          svg.appendChild(poly);
-        }
-        pts.forEach(p => {
-          const dot = document.createElementNS(ns, 'circle');
-          Object.entries({ cx: p.x, cy: p.y, r: 4.5, fill: p.pt.acc < 0 ? '#e11d48' : '#0284c7', stroke: '#fff', 'stroke-width': 1.5 }).forEach(([k, v]) => dot.setAttribute(k, v));
-          const t = document.createElementNS(ns, 'title'); t.textContent = `${p.pt.month} 月底累積結餘：${formatMoney(p.pt.acc)}`; dot.appendChild(t);
-          svg.appendChild(dot);
-        });
+        if (pts.length > 1) svg.appendChild(svgEl('polyline', { fill: 'none', stroke: '#0284c7', 'stroke-width': 2.5, points: pts.map(p => `${p.x},${p.y}`).join(' ') }));
+        pts.forEach(p => svg.appendChild(svgEl('circle', { cx: p.x, cy: p.y, r: 4.5, fill: p.pt.acc < 0 ? '#e11d48' : '#0284c7', stroke: '#fff', 'stroke-width': 1.5 }, `${p.pt.month} 月底累積結餘：${formatMoney(p.pt.acc)}`)));
 
-        const avgInc = series.reduce((s, x) => s + x.income, 0) / series.length;
-        const avgExp = series.reduce((s, x) => s + x.expense, 0) / series.length;
-        const lastAcc = series[series.length - 1]?.acc || 0;
+        const avgInc = series.reduce((s, x) => s + x.income, 0) / series.length, avgExp = series.reduce((s, x) => s + x.expense, 0) / series.length, lastAcc = series[series.length - 1]?.acc || 0;
         $('trendSummaryStats').replaceChildren(...[
           [`近 ${trendRange} 個月平均新增收入`, formatMoney(avgInc), 'text-emerald-700'],
           [`近 ${trendRange} 個月平均月支出`, formatMoney(avgExp), 'text-rose-700'],
           [`${anchor} 月底累積結餘`, formatMoney(lastAcc), lastAcc < 0 ? 'text-rose-700' : 'text-sky-700']
-        ].map(([l, v, cls]) => el('div', 'rounded-xl border border-slate-100 bg-slate-50/80 p-3',
-          el('p', { className: 'text-xs text-slate-500', text: l }),
-          el('p', { className: `mt-1 text-base font-extrabold ${cls}`, text: v })
-        )));
+        ].map(([l, v, cls]) => el('div', 'rounded-xl border border-slate-100 bg-slate-50/80 p-3', el('p', { className: 'text-xs text-slate-500', text: l }), el('p', { className: `mt-1 text-base font-extrabold ${cls}`, text: v }))));
       }
 
-      // 主渲染函式
       function renderAll() {
         refreshSelects();
         const month = $('monthFilter').value || monthNow;
@@ -1298,15 +957,11 @@
         const monthTxs = transactions.filter(t => t.month === month);
         const newInc = monthTxs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
         const exp = monthTxs.filter(t => t.type === 'expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
-        const accBefore = accumulatedBefore(month);
-        const totalInc = newInc + accBefore;
-        const balance = totalInc - exp;
+        const accBefore = accumulatedBefore(month), totalInc = newInc + accBefore, balance = totalInc - exp;
 
         const monthBudgets = budgetsWithCarryover(month);
-        const monthlyGroup = monthBudgets.filter(b => !b.isSavings);
-        const goalGroup = monthBudgets.filter(b => b.isSavings);
-        const activeGoals = goalGroup.filter(b => !b.isPaused);
-        const pausedGoalCount = goalGroup.length - activeGoals.length;
+        const monthlyGroup = monthBudgets.filter(b => !b.isSavings), goalGroup = monthBudgets.filter(b => b.isSavings);
+        const activeGoals = goalGroup.filter(b => !b.isPaused), pausedCnt = goalGroup.length - activeGoals.length;
         const monthlyCapSum = monthlyGroup.reduce((s, b) => s + (Number(b.availableAmount) || 0), 0);
         const goalCapSum = activeGoals.reduce((s, b) => s + (Number(b.availableAmount) || 0), 0);
         const budgetSum = monthlyCapSum + goalCapSum;
@@ -1320,12 +975,8 @@
         $('accumulatedSummaryHint').textContent = `將結轉至下月累積結餘：${formatMoney(balance)}`;
         $('budgetTotal').textContent = formatMoney(budgetSum);
         $('budgetTotal').className = `mt-2 text-2xl font-extrabold ${budgetSum < 0 ? 'text-rose-700' : 'text-indigo-700'}`;
-        $('budgetTotalBreakdown').textContent = monthBudgets.length
-          ? `📅 每月 ${formatMoney(monthlyCapSum)} ・ 🎯 進行中目標 ${formatMoney(goalCapSum)}${pausedGoalCount ? `（${pausedGoalCount} 項休息中）` : ''}`
-          : '';
-        $('budgetRemaining').textContent = monthBudgets.length
-          ? `共 ${monthlyGroup.length} 項每月項目、${goalGroup.length} 項目前目標${pausedGoalCount ? `（含 ${pausedGoalCount} 項暫停休息中）` : ''}`
-          : '尚未設定預算或目標';
+        $('budgetTotalBreakdown').textContent = monthBudgets.length ? `📅 每月 ${formatMoney(monthlyCapSum)} ・ 🎯 進行中目標 ${formatMoney(goalCapSum)}${pausedCnt ? `（${pausedCnt} 項休息中）` : ''}` : '';
+        $('budgetRemaining').textContent = monthBudgets.length ? `共 ${monthlyGroup.length} 項每月項目、${goalGroup.length} 項目前目標${pausedCnt ? `（含 ${pausedCnt} 項暫停休息中）` : ''}` : '尚未設定預算或目標';
 
         updateMotivationBoard(balance, monthBudgets);
         renderBudgetList(month, monthTxs, monthlyGroup, goalGroup);
@@ -1334,190 +985,84 @@
         renderCharts();
       }
 
-      // 單張預算／目標卡片建構（含階段小目標里程碑與暫停休息控制）
       function buildBudgetCard(item, monthTxs, remDays) {
         const spent = monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((s, t) => s + (Number(t.amount) || 0), 0);
         const cap = Number(item.availableAmount) || 0, base = Number(item.baseAmount) || 0, carry = Number(item.carryOver) || 0;
         const bar = el('div', 'h-full rounded-full transition-all duration-500');
-        let amtTxt, amtCls, detailTxt, detailCls = 'mt-1 text-xs text-slate-500', statusTxt, statusCls = 'text-xs text-slate-500';
-        let milestoneBlock = null;
+        let amtTxt, amtCls, detailTxt, detailCls = 'mt-1 text-xs text-slate-500', statusTxt, statusCls = 'text-xs text-slate-500', milestoneBlock = null;
 
         if (item.isSavings) {
-          const totalSaved = Number(item.cumulativeSaved) || 0;
-          const priorSaved = Math.max(0, totalSaved - spent);
-          const met = totalSaved >= cap;
-          const isPaused = Boolean(item.isPaused);
-          const milestones = Array.isArray(item.milestones) ? item.milestones : [];
-
+          const totalSaved = Number(item.cumulativeSaved) || 0, priorSaved = Math.max(0, totalSaved - spent), met = totalSaved >= cap, isPaused = Boolean(item.isPaused);
           amtTxt = `已存 ${formatMoney(totalSaved)} / 目標 ${formatMoney(cap)}`;
           amtCls = `text-sm ${isPaused ? 'font-bold text-amber-800' : met ? 'font-bold text-emerald-700' : 'text-slate-700'}`;
-
-          if (isPaused) {
-            detailTxt = `☕ ${item.pauseInfo?.note || '暫停休息充電中'}（自 ${item.pauseInfo?.sinceMonth || monthNow} 起，已累積進度完整保留）`;
-            detailCls = 'mt-1 text-xs font-semibold text-amber-800';
-          } else {
-            detailTxt = priorSaved > 0
-              ? `總目標 ${formatMoney(base)}（前期累積 ${formatMoney(priorSaved)} ＋ 本月新增 ${formatMoney(spent)}）`
-              : `總目標 ${formatMoney(base)}（本月累積 ${formatMoney(spent)}）`;
-          }
-
+          detailTxt = isPaused ? `☕ ${item.pauseInfo?.note || '暫停休息充電中'}（自 ${item.pauseInfo?.sinceMonth || monthNow} 起，已累積進度完整保留）`
+            : priorSaved > 0 ? `總目標 ${formatMoney(base)}（前期累積 ${formatMoney(priorSaved)} ＋ 本月新增 ${formatMoney(spent)}）` : `總目標 ${formatMoney(base)}（本月累積 ${formatMoney(spent)}）`;
+          if (isPaused) detailCls = 'mt-1 text-xs font-semibold text-amber-800';
           bar.classList.add('bg-gradient-to-r', ...(isPaused ? ['from-amber-400', 'to-orange-400'] : ['from-emerald-500', 'to-teal-500']));
           bar.style.width = `${cap > 0 ? Math.min(100, (totalSaved / cap) * 100) : 100}%`;
+          statusCls = isPaused ? 'text-xs font-bold text-amber-800' : met ? 'text-xs font-bold text-emerald-700' : 'text-xs text-slate-500';
+          statusTxt = isPaused ? `☕ 暫停休息中（總進度 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%，隨時可點選「恢復目標」）`
+            : met ? (totalSaved > cap ? `🎉 已達成總目標！超越目標 ${formatMoney(totalSaved - cap)}` : '🎉 恭喜達成總目標！可設定下一階段目標或休息一陣')
+            : `總進度 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%（尚差 ${formatMoney(cap - totalSaved)} 達成總目標）`;
 
-          if (isPaused) {
-            statusCls = 'text-xs font-bold text-amber-800';
-            statusTxt = `☕ 暫停休息中（總進度 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%，隨時可點選「恢復目標」）`;
-          } else if (met) {
-            statusCls = 'text-xs font-bold text-emerald-700';
-            statusTxt = totalSaved > cap ? `🎉 已達成總目標！超越目標 ${formatMoney(totalSaved - cap)}` : '🎉 恭喜達成總目標！可設定下一階段目標或休息一陣';
-          } else {
-            statusTxt = `總進度 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%（尚差 ${formatMoney(cap - totalSaved)} 達成總目標）`;
-          }
-
-          // 階段小目標進度與里程碑徽章
-          if (milestones.length) {
-            const nextIdx = milestones.findIndex(m => totalSaved < m);
-            const activeTarget = nextIdx === -1 ? cap : milestones[nextIdx];
-            const stageNum = nextIdx === -1 ? milestones.length + 1 : nextIdx + 1;
-            const totalStages = milestones.length + 1;
-            const stageRatio = activeTarget > 0 ? Math.min(100, (totalSaved / activeTarget) * 100) : 100;
-            const stageMet = totalSaved >= activeTarget;
-
+          if (item.milestones?.length) {
+            const allStages = [...item.milestones, { amount: cap, pct: 100, isFinal: true }];
+            const nextIdx = item.milestones.findIndex(m => totalSaved < m.amount);
+            const activeStage = nextIdx === -1 ? allStages[allStages.length - 1] : item.milestones[nextIdx];
+            const stageNum = nextIdx === -1 ? allStages.length : nextIdx + 1, stageRatio = activeStage.amount > 0 ? Math.min(100, (totalSaved / activeStage.amount) * 100) : 100;
             const stageFill = el('div', `h-full rounded-full transition-all duration-500 ${isPaused ? 'bg-amber-500' : 'bg-gradient-to-r from-teal-500 to-cyan-500'}`);
             stageFill.style.width = `${stageRatio}%`;
 
-            const pills = [...milestones, cap].map((val, idx) => {
-              const isFinal = idx === milestones.length;
-              const done = totalSaved >= val;
-              const isCurrent = !done && (idx === 0 || totalSaved >= milestones[idx - 1]);
-              const cls = done
-                ? 'border-emerald-300 bg-emerald-100/90 text-emerald-900'
-                : isCurrent
-                  ? (isPaused ? 'border-amber-300 bg-amber-100 text-amber-950 ring-1 ring-amber-300' : 'border-cyan-400 bg-cyan-50 text-cyan-950 ring-1 ring-cyan-300')
-                  : 'border-slate-200 bg-white/80 text-slate-500';
-              const prefix = done ? '✅' : isFinal ? '🏁' : isCurrent ? '🚩' : '🔒';
-              return el('span', {
-                className: `inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${cls}`,
-                text: `${prefix} ${isFinal ? '終點' : `第${idx + 1}站`} ${formatMoney(val)}`
-              });
-            });
-
             milestoneBlock = el('div', `mt-2.5 space-y-2 rounded-xl border p-2.5 ${isPaused ? 'border-amber-200/80 bg-white/80' : 'border-emerald-200/80 bg-white/90'}`,
               el('div', 'flex flex-wrap items-center justify-between gap-1 text-xs font-bold',
-                el('span', {
-                  className: isPaused ? 'text-amber-900' : 'text-teal-900',
-                  text: nextIdx === -1
-                    ? `🏁 全部小目標已達標！衝刺最終終點（第 ${stageNum}/${totalStages} 站）`
-                    : `🚩 當前小目標（第 ${stageNum}/${totalStages} 站）：${formatMoney(activeTarget)}`
-                }),
-                el('span', {
-                  className: stageMet ? 'text-emerald-700' : 'text-slate-600',
-                  text: stageMet
-                    ? '✅ 本站已達標！'
-                    : `達成 ${Math.round(stageRatio)}%・還差 ${formatMoney(activeTarget - totalSaved)}`
-                })
+                el('span', { className: isPaused ? 'text-amber-900' : 'text-teal-900', text: nextIdx === -1 ? `🏁 全部小目標已達標！衝刺最終終點（第 ${stageNum}/${allStages.length} 站・100%）` : `🚩 當前小目標（第 ${stageNum}/${allStages.length} 站・${activeStage.pct}%）：${formatMoney(activeStage.amount)}` }),
+                el('span', { className: totalSaved >= activeStage.amount ? 'text-emerald-700' : 'text-slate-600', text: totalSaved >= activeStage.amount ? '✅ 本站已達標！' : `達成 ${Math.round(stageRatio)}%・還差 ${formatMoney(activeStage.amount - totalSaved)}` })
               ),
               el('div', 'h-2 overflow-hidden rounded-full bg-slate-200/80', stageFill),
-              el('div', 'flex flex-wrap gap-1.5 pt-0.5', ...pills)
+              el('div', 'flex flex-wrap gap-1.5 pt-0.5', ...allStages.map((st, idx) => {
+                const done = totalSaved >= st.amount, isCur = !done && (idx === 0 || totalSaved >= allStages[idx - 1].amount);
+                const cls = done ? 'border-emerald-300 bg-emerald-100/90 text-emerald-900' : isCur ? (isPaused ? 'border-amber-300 bg-amber-100 text-amber-950 ring-1 ring-amber-300' : 'border-cyan-400 bg-cyan-50 text-cyan-950 ring-1 ring-cyan-300') : 'border-slate-200 bg-white/80 text-slate-500';
+                return el('span', { className: `inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${cls}`, text: `${done ? '✅' : st.isFinal ? '🏁' : isCur ? '🚩' : '🔒'} ${st.isFinal ? '終點 (100%)' : `第${idx + 1}站 (${st.pct}%)`} ${formatMoney(st.amount)}` });
+              }))
             );
           }
         } else if (item.isMonthlySaving) {
-          const met = spent >= cap && cap > 0;
-          const ratio = cap > 0 ? spent / cap : 0;
+          const met = spent >= cap && cap > 0, ratio = cap > 0 ? spent / cap : 0;
           amtTxt = `已存 ${formatMoney(spent)} / ${formatMoney(cap)}`;
           amtCls = `text-sm ${met ? 'font-bold text-emerald-700' : 'font-semibold text-teal-800'}`;
-          detailTxt = item.noCarryover
-            ? `本月存錢額度 ${formatMoney(base)}（每個月獨立計算，不結轉上月）`
-            : (carry > 0 ? `本月存錢額度 ${formatMoney(base)} ＋ 上月結轉 ${formatMoney(carry)}` : `本月存錢額度 ${formatMoney(base)}`);
+          detailTxt = item.noCarryover ? `本月存錢額度 ${formatMoney(base)}（每個月獨立計算，不結轉上月）` : carry > 0 ? `本月存錢額度 ${formatMoney(base)} ＋ 上月結轉 ${formatMoney(carry)}` : `本月存錢額度 ${formatMoney(base)}`;
           detailCls = 'mt-1 text-xs font-medium text-teal-700';
           bar.classList.add('bg-gradient-to-r', 'from-emerald-500', 'to-teal-500');
           bar.style.width = `${cap > 0 ? Math.min(100, ratio * 100) : 0}%`;
-          if (met) {
-            statusCls = 'text-xs font-bold text-emerald-700';
-            statusTxt = spent > cap ? `🎉 已達成本月存錢目標（多存 ${formatMoney(spent - cap)}）` : '🎉 已達成本月存錢目標';
-          } else {
-            statusCls = 'text-xs font-medium text-teal-800';
-            statusTxt = `本月已存 ${Math.round(ratio * 100)}%（尚差 ${formatMoney(Math.max(0, cap - spent))} 達成）`;
-          }
+          statusCls = met ? 'text-xs font-bold text-emerald-700' : 'text-xs text-slate-500';
+          statusTxt = met ? (spent > cap ? `🎉 已達成本月存錢目標（多存 ${formatMoney(spent - cap)}）` : '🎉 已達成本月存錢目標') : `本月已存 ${Math.round(ratio * 100)}%（尚差 ${formatMoney(Math.max(0, cap - spent))} 達成）`;
         } else {
           const over = spent > cap || cap <= 0, ratio = cap > 0 ? spent / cap : 1, warn = !over && ratio >= 0.8;
           amtTxt = `${formatMoney(spent)} / ${formatMoney(cap)}`;
           amtCls = `text-sm ${over ? 'font-bold text-rose-700' : warn ? 'font-bold text-amber-700' : 'text-slate-700'}`;
-          detailTxt = item.noCarryover
-            ? `本月預算 ${formatMoney(base)}（每個月獨立計算，不結轉上月）`
-            : carry > 0 ? `本月預算 ${formatMoney(base)} ＋ 上月結轉 ${formatMoney(carry)}`
-            : carry < 0 ? `本月預算 ${formatMoney(base)} − 上月超支結轉 ${formatMoney(Math.abs(carry))}`
-            : `本月預算 ${formatMoney(base)}（無上月結轉）`;
+          detailTxt = item.noCarryover ? `本月預算 ${formatMoney(base)}（每個月獨立計算，不結轉上月）` : carry > 0 ? `本月預算 ${formatMoney(base)} ＋ 上月結轉 ${formatMoney(carry)}` : carry < 0 ? `本月預算 ${formatMoney(base)} − 上月超支結轉 ${formatMoney(Math.abs(carry))}` : `本月預算 ${formatMoney(base)}（無上月結轉）`;
           if (!item.noCarryover && carry < 0) detailCls = 'mt-1 text-xs font-medium text-rose-700';
           bar.classList.add(over ? 'bg-rose-500' : warn ? 'bg-amber-500' : 'bg-indigo-500');
           bar.style.width = `${cap > 0 ? Math.min(100, ratio * 100) : 100}%`;
-          if (over) {
-            statusCls = 'text-xs font-bold text-rose-700';
-            statusTxt = item.noCarryover ? `超出本月預算 ${formatMoney(spent - cap)}` : `超出 ${formatMoney(spent - cap)}（將繼續從下月扣除）`;
-          } else {
-            const rem = cap - spent;
-            const daily = remDays > 0 ? `・剩 ${remDays} 天，每日可用 ${formatMoney(rem / remDays)}` : '';
-            statusCls = warn ? 'text-xs font-bold text-amber-700' : 'text-xs text-slate-500';
-            statusTxt = warn ? `⚠️ 已達 ${Math.round(ratio * 100)}% 警戒線（餘 ${formatMoney(rem)}${daily}）` : `已使用 ${Math.round(ratio * 100)}%${daily}`;
-          }
+          if (over) { statusCls = 'text-xs font-bold text-rose-700'; statusTxt = item.noCarryover ? `超出本月預算 ${formatMoney(spent - cap)}` : `超出 ${formatMoney(spent - cap)}（將繼續從下月扣除）`; }
+          else { const rem = cap - spent, daily = remDays > 0 ? `・剩 ${remDays} 天，每日可用 ${formatMoney(rem / remDays)}` : ''; statusCls = warn ? 'text-xs font-bold text-amber-700' : 'text-xs text-slate-500'; statusTxt = warn ? `⚠️ 已達 ${Math.round(ratio * 100)}% 警戒線（餘 ${formatMoney(rem)}${daily}）` : `已使用 ${Math.round(ratio * 100)}%${daily}`; }
         }
 
-        const cardTone = item.isSavings
-          ? (item.isPaused ? 'border-amber-200 bg-amber-50/45' : 'border-emerald-100 bg-emerald-50/35')
-          : item.isMonthlySaving
-            ? 'border-teal-200/80 bg-teal-50/35'
-            : 'border-indigo-100/80 bg-slate-50/60';
-        const row = el('div', `rounded-2xl border p-3.5 transition ${cardTone}`);
-
-        const milestoneBtn = isOwner && item.isSavings && el('button', {
-          type: 'button',
-          text: item.milestones?.length ? `🚩 小目標 (${item.milestones.length})` : '🚩 設定小目標',
-          className: 'rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900 shadow-sm hover:bg-teal-100',
-          onClick: () => toggleMilestoneEditor(item, row)
-        });
-
-        const pauseBtn = isOwner && item.isSavings && el('button', {
-          type: 'button',
-          text: item.isPaused ? '▶️ 恢復目標' : '☕ 暫停休息',
-          className: item.isPaused
-            ? 'ml-1.5 rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800'
-            : 'ml-1.5 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 shadow-sm hover:bg-amber-100',
+        const row = el('div', `rounded-2xl border p-3.5 transition ${item.isSavings ? (item.isPaused ? 'border-amber-200 bg-amber-50/45' : 'border-emerald-100 bg-emerald-50/35') : item.isMonthlySaving ? 'border-teal-200/80 bg-teal-50/35' : 'border-indigo-100/80 bg-slate-50/60'}`);
+        const milestoneBtn = item.isSavings && el('button', { type: 'button', text: item.milestones?.length ? `🚩 小目標 (${item.milestones.length}站・${item.milestoneMode === 'percent' ? '%' : '自訂'})` : '🚩 設定小目標', className: 'rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900 shadow-sm hover:bg-teal-100', onClick: () => toggleMilestoneEditor(item, row) });
+        const pauseBtn = item.isSavings && el('button', {
+          type: 'button', text: item.isPaused ? '▶️ 恢復目標' : '☕ 暫停休息',
+          className: item.isPaused ? 'ml-1.5 rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800' : 'ml-1.5 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 shadow-sm hover:bg-amber-100',
           onClick: () => {
-            const nextPaused = !item.isPaused;
-            setGoalPauseState(item.category, nextPaused);
-            renderAll();
-            if (nextPaused) {
-              celebrate(['☕', '🌿', '✨']);
-              showStatus(`已將「${item.category}」設為暫停休息一陣，已存進度完整保留！`, 'info');
-            } else {
-              celebrate(['🚀', '🎯', '✨']);
-              showStatus(`已恢復「${item.category}」累積目標，繼續朝下一站前進！`, 'success');
-            }
+            const nextPaused = !item.isPaused; setGoalPauseState(item.category, nextPaused); renderAll();
+            celebrate(nextPaused ? ['☕', '🌿', '✨'] : ['🚀', '🎯', '✨']);
+            showStatus(nextPaused ? `已將「${item.category}」設為暫停休息一陣，已存進度完整保留！` : `已恢復「${item.category}」累積目標，繼續朝下一站前進！`, nextPaused ? 'info' : 'success');
           }
         });
+        const editBtn = el('button', { type: 'button', text: '編輯', className: `${item.isSavings ? 'ml-1.5' : ''} rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-indigo-800 shadow-sm hover:bg-indigo-50`, onClick: () => toggleBudgetEditor(item, row) });
+        const delBtn = el('button', { type: 'button', text: '刪除', className: 'ml-1.5 rounded-md bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100', onClick: () => deleteRecord('budgets', item.id, () => { budgets = budgets.filter(b => b.id !== item.id); [item.id, item.category].forEach(k => { delete budgetKindOverrides[k]; delete budgetNoCarryOverrides[k]; }); delete budgetMilestonesMap[item.category]; delete budgetPausedMap[item.category]; savePrefs(); }, `已刪除「${item.category}」。`) });
 
-        const editBtn = isOwner && el('button', {
-          type: 'button', text: '編輯',
-          className: `${item.isSavings ? 'ml-1.5' : ''} rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-indigo-800 shadow-sm hover:bg-indigo-50`,
-          onClick: () => toggleBudgetEditor(item, row)
-        });
-
-        const delBtn = isOwner && el('button', {
-          type: 'button', text: '刪除',
-          className: 'ml-1.5 rounded-md bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100',
-          onClick: () => deleteRecord('budgets', item.id, () => {
-            budgets = budgets.filter(b => b.id !== item.id);
-            delete budgetKindOverrides[item.id];
-            delete budgetKindOverrides[item.category];
-            delete budgetNoCarryOverrides[item.id];
-            delete budgetNoCarryOverrides[item.category];
-            delete budgetMilestonesMap[item.category];
-            delete budgetPausedMap[item.category];
-            savePrefs();
-          }, `已刪除「${item.category}」。`)
-        });
-
-        row.append(
+        row.append(...[
           el('div', 'flex items-center justify-between gap-2',
             el('div', 'flex flex-wrap items-center gap-1.5',
               el('span', { className: 'font-bold text-slate-800', text: `${catIcon(item.category)} ${item.category}` }),
@@ -1529,162 +1074,89 @@
           el('p', { className: detailCls, text: detailTxt }),
           milestoneBlock,
           el('div', 'mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200/70', bar),
-          el('div', 'mt-2 flex flex-wrap items-center justify-between gap-2',
-            el('span', { className: statusCls, text: statusTxt }),
-            el('div', 'flex flex-wrap items-center gap-y-1', milestoneBtn, pauseBtn, editBtn, delBtn)
-          )
-        );
+          el('div', 'mt-2 flex flex-wrap items-center justify-between gap-2', el('span', { className: statusCls, text: statusTxt }), el('div', 'flex flex-wrap items-center gap-y-1', milestoneBtn, pauseBtn, editBtn, delBtn))
+        ].filter(Boolean));
         return row;
       }
 
-      // 內嵌小目標快速設定面板
       function toggleMilestoneEditor(item, row) {
         const next = row.nextElementSibling;
         if (next?.dataset.editor === 'milestones') return next.remove();
         if (next?.dataset.editor) next.remove();
 
-        const cap = Number(item.baseAmount || item.amount) || 0;
-        const currentList = getGoalMilestones(item.category, cap);
-        const input = el('input', {
-          type: 'text',
-          maxlength: 180,
-          value: currentList.join(', '),
-          placeholder: '逗號分隔小目標金額，例如：600000, 1000000, 1500000, 2000000',
-          className: 'mt-1.5 block w-full rounded-lg border border-teal-300 bg-white px-3 py-1.5 text-xs font-semibold focus:border-teal-600 focus:outline-none'
-        });
+        const cap = Number(item.baseAmount || item.amount) || 0, currentCfg = getGoalMilestoneConfig(item.category, cap);
+        let editorMode = currentCfg.values.length ? currentCfg.mode : 'percent';
+        const modePctBtn = el('button', { type: 'button', text: '📊 終點百分比 (%)' }), modeAmtBtn = el('button', { type: 'button', text: '💰 自訂金額級距' });
+        const previewEl = el('p', 'text-[11px] leading-relaxed text-teal-900/90');
+        const input = el('input', { type: 'text', maxlength: 180, value: currentCfg.values.join(', '), className: 'block w-full rounded-lg border border-teal-300 bg-white px-3 py-1.5 text-xs font-semibold focus:border-teal-600 focus:outline-none' });
 
-        const makePresetBtn = (label, fn) => el('button', {
-          type: 'button',
-          text: label,
-          className: 'rounded-md border border-teal-200 bg-white px-2.5 py-1 text-[11px] font-bold text-teal-900 hover:bg-teal-100',
-          onClick: () => {
-            const generated = fn();
-            input.value = generated.join(', ');
-          }
-        });
-
-        const splitEven = parts => Array.from({ length: parts - 1 }, (_, i) => Math.round((cap * (i + 1)) / parts));
-        const splitStep500k = () => {
-          const step = cap >= 1000000 ? 500000 : Math.max(10000, Math.round(cap / 4));
-          const arr = [];
-          for (let v = step; v < cap; v += step) arr.push(v);
-          return arr;
+        const refreshPreview = () => { previewEl.textContent = formatMilestonePreview(input.value, editorMode, cap); };
+        const setEditorMode = nextMode => {
+          editorMode = nextMode === 'amount' ? 'amount' : 'percent';
+          syncMilestoneModeUI(editorMode, modePctBtn, modeAmtBtn, input, 'rounded-md bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm', 'rounded-md bg-teal-700 px-2.5 py-1 text-[11px] font-bold text-white shadow-sm', 'rounded-md px-2.5 py-1 text-[11px] font-bold text-slate-600 hover:text-slate-900');
+          refreshPreview();
         };
+        modePctBtn.addEventListener('click', () => setEditorMode('percent'));
+        modeAmtBtn.addEventListener('click', () => setEditorMode('amount'));
+        input.addEventListener('input', () => { /%/.test(input.value) && editorMode !== 'percent' ? setEditorMode('percent') : refreshPreview(); });
+
+        const makePresetBtn = (label, targetMode, fn) => el('button', { type: 'button', text: label, className: 'rounded-md border border-teal-200 bg-white px-2 py-1 text-[11px] font-bold text-teal-900 hover:bg-teal-100', onClick: () => { setEditorMode(targetMode); input.value = fn().join(', '); refreshPreview(); } });
 
         const form = el('form', {
-          dataset: { editor: 'milestones' },
-          className: 'mt-2 space-y-2.5 rounded-2xl border border-teal-200 bg-teal-50/85 p-3.5',
+          dataset: { editor: 'milestones' }, className: 'mt-2 space-y-2.5 rounded-2xl border border-teal-200 bg-teal-50/85 p-3.5',
           onSubmit: e => {
             e.preventDefault();
-            const parsed = parseMilestones(input.value, cap);
-            setGoalMilestones(item.category, parsed, cap);
-            renderAll();
-            celebrate(['🚩', '🎯', '✨']);
-            showStatus(
-              parsed.length
-                ? `已為「${item.category}」設定 ${parsed.length} 個階段小目標！達成後可隨時暫停休息。`
-                : `已清除「${item.category}」的階段小目標。`,
-              'success'
-            );
+            const parsed = parseMilestoneConfig(input.value, editorMode, cap);
+            setGoalMilestones(item.category, parsed.values, parsed.mode, cap);
+            renderAll(); celebrate(['🚩', '🎯', '✨']);
+            showStatus(parsed.values.length ? `已為「${item.category}」設定 ${parsed.values.length} 個階段小目標！` : `已清除「${item.category}」的階段小目標。`, 'success');
           }
         },
+          el('div', 'flex flex-wrap items-center justify-between gap-2', el('span', { className: 'text-xs font-extrabold text-teal-950', text: `🚩 「${item.category}」階段小目標（終點 ${formatMoney(cap)}）` }), el('div', 'inline-flex rounded-lg border border-teal-200 bg-white p-0.5', modePctBtn, modeAmtBtn)),
+          el('div', 'flex flex-wrap gap-1.5', makePresetBtn('10%・25%・50%・75%', 'percent', () => [10, 25, 50, 75]), makePresetBtn('20%・40%・60%・80%', 'percent', () => [20, 40, 60, 80]), makePresetBtn('25%・50%・75%', 'percent', () => [25, 50, 75]), makePresetBtn(cap >= 1000000 ? '每 50 萬一級' : '每 10 萬一級', 'amount', () => buildFixedStepList(cap))),
+          input, previewEl,
           el('div', 'flex flex-wrap items-center justify-between gap-2',
-            el('span', { className: 'text-xs font-extrabold text-teal-950', text: `🚩 設定「${item.category}」階段小目標（總目標 ${formatMoney(cap)}）` }),
-            el('div', 'flex flex-wrap gap-1.5',
-              makePresetBtn('均分 3 站', () => splitEven(3)),
-              makePresetBtn('均分 4 站', () => splitEven(4)),
-              makePresetBtn('均分 5 站', () => splitEven(5)),
-              cap >= 1000000 && makePresetBtn('每 50 萬一站', splitStep500k)
-            )
-          ),
-          input,
-          el('div', 'flex flex-wrap items-center justify-between gap-2',
-            el('button', {
-              type: 'button',
-              text: '清空小目標',
-              className: 'rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50',
-              onClick: () => {
-                setGoalMilestones(item.category, [], cap);
-                renderAll();
-                showStatus(`已清空「${item.category}」的小目標。`, 'info');
-              }
-            }),
-            el('div', 'flex gap-2',
-              el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }),
-              el('button', { type: 'submit', text: '儲存小目標', className: 'rounded-lg bg-teal-700 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-800' })
-            )
+            el('button', { type: 'button', text: '清空小目標', className: 'rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50', onClick: () => { setGoalMilestones(item.category, [], 'percent', cap); renderAll(); showStatus(`已清空「${item.category}」的小目標。`, 'info'); } }),
+            el('div', 'flex gap-2', el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }), el('button', { type: 'submit', text: '儲存小目標', className: 'rounded-lg bg-teal-700 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-800' }))
           )
         );
+        setEditorMode(editorMode);
         row.after(form);
       }
 
-      // 預算使用情況：分成「每個月」與「目前目標」兩大分類區塊
       function renderBudgetList(month, monthTxs, monthlyGroup, goalGroup) {
         const box = $('budgetList');
-        if (!monthlyGroup.length && !goalGroup.length) {
-          box.replaceChildren(el('p', { className: 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: '這個月還沒有設定預算或目標。可從左側新增「每個月」預算／存錢或「目前目標」累積儲蓄。' }));
-          return;
-        }
-        const [y, m] = month.split('-').map(Number);
-        const daysInM = new Date(y, m, 0).getDate();
+        if (!monthlyGroup.length && !goalGroup.length) return box.replaceChildren(el('p', { className: 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: '這個月還沒有設定預算或目標。可從左側新增「每個月」預算／存錢或「目前目標」累積儲蓄。' }));
+        const [y, m] = month.split('-').map(Number), daysInM = new Date(y, m, 0).getDate();
         const remDays = month < monthNow ? 0 : month > monthNow ? daysInM : Math.max(1, daysInM - now.getDate() + 1);
         const byName = (a, b) => String(a.category).localeCompare(String(b.category), 'zh-TW');
-
         const sections = [];
 
-        if (budgetViewFilter === 'all' || budgetViewFilter === 'monthly') {
-          const expItems = monthlyGroup.filter(i => !i.isMonthlySaving);
-          const savItems = monthlyGroup.filter(i => i.isMonthlySaving);
-          const mExpSpent = expItems.reduce((s, item) => s + monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0), 0);
-          const mExpCap = expItems.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
-          const mSavDone = savItems.reduce((s, item) => s + monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0), 0);
-          const mSavCap = savItems.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
-
-          const summaryParts = [];
-          if (expItems.length) summaryParts.push(`開支已用 ${formatMoney(mExpSpent)} / ${formatMoney(mExpCap)}`);
-          if (savItems.length) summaryParts.push(`本月存錢 ${formatMoney(mSavDone)} / ${formatMoney(mSavCap)}`);
-
+        if (budgetViewFilter !== 'goal') {
+          const expItems = monthlyGroup.filter(i => !i.isMonthlySaving), savItems = monthlyGroup.filter(i => i.isMonthlySaving);
+          const sumSpent = arr => arr.reduce((s, item) => s + monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0), 0);
+          const sumCap = arr => arr.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
+          const summaryParts = [...(expItems.length ? [`開支已用 ${formatMoney(sumSpent(expItems))} / ${formatMoney(sumCap(expItems))}`] : []), ...(savItems.length ? [`本月存錢 ${formatMoney(sumSpent(savItems))} / ${formatMoney(sumCap(savItems))}`] : [])];
           sections.push(el('div', 'space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50/30 p-3.5',
             el('div', 'flex flex-wrap items-center justify-between gap-2 border-b border-indigo-100 pb-2.5',
-              el('div', 'flex items-center gap-2',
-                el('span', { className: 'text-sm font-extrabold text-indigo-950', text: '📅 每個月（月度預算／存錢）' }),
-                el('span', { className: 'rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-800', text: `${monthlyGroup.length} 項` })
-              ),
-              summaryParts.length > 0 && el('span', {
-                className: 'text-xs font-bold text-indigo-800',
-                text: summaryParts.join(' ・ ')
-              })
+              el('div', 'flex items-center gap-2', el('span', { className: 'text-sm font-extrabold text-indigo-950', text: '📅 每個月（月度預算／存錢）' }), el('span', { className: 'rounded-full bg-indigo-100 px-2 py-0.5 text-[11px] font-bold text-indigo-800', text: `${monthlyGroup.length} 項` })),
+              summaryParts.length > 0 && el('span', { className: 'text-xs font-bold text-indigo-800', text: summaryParts.join(' ・ ') })
             ),
-            monthlyGroup.length
-              ? el('div', 'space-y-2.5', ...monthlyGroup.sort(byName).map(item => buildBudgetCard(item, monthTxs, remDays)))
-              : el('p', { className: 'py-2 text-xs text-slate-500', text: '尚未設定每個月預算或存錢項目。' })
+            monthlyGroup.length ? el('div', 'space-y-2.5', ...monthlyGroup.sort(byName).map(item => buildBudgetCard(item, monthTxs, remDays))) : el('p', { className: 'py-2 text-xs text-slate-500', text: '尚未設定每個月預算或存錢項目。' })
           ));
         }
 
-        if (budgetViewFilter === 'all' || budgetViewFilter === 'goal') {
-          const gSaved = goalGroup.reduce((s, item) => s + (Number(item.cumulativeSaved) || 0), 0);
-          const gCap = goalGroup.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
-          const gPct = gCap > 0 ? Math.round((gSaved / gCap) * 100) : 0;
+        if (budgetViewFilter !== 'monthly') {
+          const gSaved = goalGroup.reduce((s, i) => s + (Number(i.cumulativeSaved) || 0), 0), gCap = goalGroup.reduce((s, i) => s + (Number(i.availableAmount) || 0), 0);
           const pausedCnt = goalGroup.filter(g => g.isPaused).length;
-
           sections.push(el('div', 'space-y-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/35 p-3.5',
             el('div', 'flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 pb-2.5',
-              el('div', 'flex flex-wrap items-center gap-2',
-                el('span', { className: 'text-sm font-extrabold text-emerald-950', text: '🎯 目前目標（累積儲蓄）' }),
-                el('span', { className: 'rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800', text: `${goalGroup.length} 項` }),
-                pausedCnt > 0 && el('span', { className: 'rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900', text: `☕ ${pausedCnt} 項休息中` })
-              ),
-              goalGroup.length > 0 && el('span', {
-                className: 'text-xs font-bold text-emerald-800',
-                text: `已存 ${formatMoney(gSaved)} / ${formatMoney(gCap)}（達成 ${gPct}%）`
-              })
+              el('div', 'flex flex-wrap items-center gap-2', el('span', { className: 'text-sm font-extrabold text-emerald-950', text: '🎯 目前目標（累積儲蓄）' }), el('span', { className: 'rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800', text: `${goalGroup.length} 項` }), pausedCnt > 0 && el('span', { className: 'rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900', text: `☕ ${pausedCnt} 項休息中` })),
+              goalGroup.length > 0 && el('span', { className: 'text-xs font-bold text-emerald-800', text: `已存 ${formatMoney(gSaved)} / ${formatMoney(gCap)}（達成 ${gCap > 0 ? Math.round((gSaved / gCap) * 100) : 0}%）` })
             ),
-            goalGroup.length
-              ? el('div', 'space-y-2.5', ...goalGroup.sort(byName).map(item => buildBudgetCard(item, monthTxs, remDays)))
-              : el('p', { className: 'py-2 text-xs text-slate-500', text: '尚未設定目前目標，可在左側切換至「🎯 目前目標」建立累積儲蓄計畫。' })
+            goalGroup.length ? el('div', 'space-y-2.5', ...goalGroup.sort(byName).map(item => buildBudgetCard(item, monthTxs, remDays))) : el('p', { className: 'py-2 text-xs text-slate-500', text: '尚未設定目前目標，可在左側切換至「🎯 目前目標」建立累積儲蓄計畫。' })
           ));
         }
-
         box.replaceChildren(...sections);
       }
 
@@ -1695,87 +1167,53 @@
 
         const nameIn = el('input', { type: 'text', required: true, maxlength: 40, value: item.category, className: 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
         const amtIn = el('input', { type: 'number', min: '0.01', max: '999999999', step: '0.01', required: true, value: String(item.baseAmount || item.amount), className: 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
-        const kindSel = el('select', 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold',
-          el('option', { value: 'monthly', text: '📅 每個月（月度預算／存錢）' }),
-          el('option', { value: 'goal', text: '🎯 目前目標（累積儲蓄）' })
-        );
+        const kindSel = el('select', 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold', el('option', { value: 'monthly', text: '📅 每個月（月度預算／存錢）' }), el('option', { value: 'goal', text: '🎯 目前目標（累積儲蓄）' }));
         kindSel.value = item.isSavings ? 'goal' : 'monthly';
 
         const noCarryChk = el('input', { type: 'checkbox', checked: Boolean(item.noCarryover), className: 'h-4 w-4 accent-indigo-700' });
-        const noCarryLbl = el('label', `flex cursor-pointer items-center gap-2 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 ${item.isSavings ? 'hidden' : ''}`,
-          noCarryChk,
-          el('span', { text: '每個月獨立計算（不結轉上月餘額或差額）' })
-        );
+        const noCarryLbl = el('label', `flex cursor-pointer items-center gap-2 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 ${item.isSavings ? 'hidden' : ''}`, noCarryChk, el('span', { text: '每個月獨立計算（不結轉上月餘額或差額）' }));
 
-        const msIn = el('input', {
-          type: 'text',
-          maxlength: 180,
-          value: getGoalMilestones(item.category, Number(item.baseAmount || item.amount)).join(', '),
-          placeholder: '逗號分隔小目標，例如：600000, 1000000, 2000000',
-          className: 'mt-1 block w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold'
-        });
+        const existingMs = getGoalMilestoneConfig(item.category, Number(item.baseAmount || item.amount));
+        const msModeSel = el('select', 'rounded-lg border border-emerald-200 bg-white px-2 py-1 text-xs font-semibold', el('option', { value: 'percent', text: '📊 依終點百分比 (%)' }), el('option', { value: 'amount', text: '💰 依自訂金額級距' }));
+        msModeSel.value = existingMs.values.length ? existingMs.mode : 'percent';
+        const msIn = el('input', { type: 'text', maxlength: 180, value: existingMs.values.join(', '), placeholder: '百分比（如 10, 25, 50, 75）或金額', className: 'block w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold' });
+        const msPreview = el('p', 'text-[11px] text-emerald-800');
+        const refreshEditMsPreview = () => { msPreview.textContent = formatMilestonePreview(msIn.value, msModeSel.value, safeNum(amtIn.value)); };
+        [msModeSel, msIn, amtIn].forEach(n => n.addEventListener(n === msModeSel ? 'change' : 'input', refreshEditMsPreview));
+        refreshEditMsPreview();
+
         const pauseChk = el('input', { type: 'checkbox', checked: Boolean(item.isPaused), className: 'h-4 w-4 accent-amber-600' });
         const goalOptsWrap = el('div', `space-y-2 rounded-xl border border-emerald-200 bg-white/90 p-2.5 ${item.isSavings ? '' : 'hidden'}`,
-          el('label', { className: 'block text-xs font-semibold text-emerald-950', text: '🚩 階段小目標（選填，逗號分隔）' }, msIn),
-          el('label', 'flex cursor-pointer items-center gap-2 text-xs font-semibold text-amber-900',
-            pauseChk,
-            el('span', { text: '☕ 暫停休息一陣（保留累積進度，不計入當月新增壓力）' })
-          )
+          el('div', 'flex flex-wrap items-center justify-between gap-2', el('span', { className: 'text-xs font-semibold text-emerald-950', text: '🚩 階段小目標（選填）' }), msModeSel),
+          msIn, msPreview,
+          el('label', 'flex cursor-pointer items-center gap-2 text-xs font-semibold text-amber-900', pauseChk, el('span', { text: '☕ 暫停休息一陣（保留累積進度，不計入當月新增壓力）' }))
         );
 
-        kindSel.addEventListener('change', () => {
-          const isGoal = kindSel.value === 'goal';
-          noCarryLbl.classList.toggle('hidden', isGoal);
-          goalOptsWrap.classList.toggle('hidden', !isGoal);
-        });
-        nameIn.addEventListener('input', () => {
-          if (isMonthlySavingName(nameIn.value)) noCarryChk.checked = true;
-        });
+        kindSel.addEventListener('change', () => { const isGoal = kindSel.value === 'goal'; noCarryLbl.classList.toggle('hidden', isGoal); goalOptsWrap.classList.toggle('hidden', !isGoal); });
+        nameIn.addEventListener('input', () => { if (isMonthlySavingName(nameIn.value)) noCarryChk.checked = true; });
 
         const form = el('form', {
-          dataset: { editor: 'budget' },
-          className: 'mt-2 space-y-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/80 p-3.5',
+          dataset: { editor: 'budget' }, className: 'mt-2 space-y-2.5 rounded-2xl border border-indigo-200 bg-indigo-50/80 p-3.5',
           onSubmit: async e => {
             e.preventDefault();
-            const newName = stripBudgetPrefix(nameIn.value), newAmt = safeNum(amtIn.value), newSav = kindSel.value === 'goal';
-            const newNoCarry = newSav ? false : Boolean(noCarryChk.checked);
+            const newName = stripBudgetPrefix(nameIn.value), newAmt = safeNum(amtIn.value), newSav = kindSel.value === 'goal', newNoCarry = newSav ? false : Boolean(noCarryChk.checked);
             if (!newName || !newAmt) return showStatus('請輸入有效的項目名稱與金額。', 'error');
             const encodedCategory = encodeBudgetCategory(newName, newSav, newNoCarry);
             try {
               setBudgetOverrides(item.id, newName, newSav, newNoCarry);
-              if (item.category && item.category !== newName) {
-                delete budgetKindOverrides[item.category];
-                delete budgetNoCarryOverrides[item.category];
-                delete budgetMilestonesMap[item.category];
-                delete budgetPausedMap[item.category];
-              }
-              if (newSav) {
-                setGoalMilestones(newName, msIn.value, newAmt);
-                setGoalPauseState(newName, pauseChk.checked, item.pauseInfo?.note);
-              } else {
-                delete budgetMilestonesMap[newName];
-                delete budgetPausedMap[newName];
-              }
+              if (item.category && item.category !== newName) { delete budgetKindOverrides[item.category]; delete budgetNoCarryOverrides[item.category]; delete budgetMilestonesMap[item.category]; delete budgetPausedMap[item.category]; }
+              if (newSav) { setGoalMilestones(newName, msIn.value, msModeSel.value, newAmt); setGoalPauseState(newName, pauseChk.checked, item.pauseInfo?.note); }
+              else { delete budgetMilestonesMap[newName]; delete budgetPausedMap[newName]; }
               savePrefs();
-              await patchRecord('budgets', item.id, { category: encodedCategory, amount: newAmt, is_savings: newSav }, upd => {
-                budgets = budgets.map(b => b.id === item.id ? decodeBudgetRecord({ ...b, ...upd, category: encodedCategory, amount: newAmt, is_savings: newSav, noCarryover: newNoCarry }) : b);
-              });
+              await patchRecord('budgets', item.id, { category: encodedCategory, amount: newAmt, is_savings: newSav }, upd => { budgets = budgets.map(b => b.id === item.id ? decodeBudgetRecord({ ...b, ...upd, category: encodedCategory, amount: newAmt, is_savings: newSav, noCarryover: newNoCarry }) : b); });
               renderAll();
               showStatus(`已更新「${newName}」（${newSav ? (pauseChk.checked ? '🎯 目前目標・☕ 暫停休息中' : '🎯 目前目標') : newNoCarry ? '📅 每個月獨立計算' : '📅 每個月'}）：${formatMoney(newAmt)}`, 'success');
             } catch (err) { showStatus(sbError(err), 'error'); }
           }
         },
-          el('div', 'grid gap-2 sm:grid-cols-3',
-            el('label', { className: 'text-xs font-semibold text-slate-700', text: '歸入分類' }, kindSel),
-            el('label', { className: 'text-xs font-semibold text-slate-700', text: '項目名稱' }, nameIn),
-            el('label', { className: 'text-xs font-semibold text-slate-700', text: '基準／總目標金額' }, amtIn)
-          ),
-          noCarryLbl,
-          goalOptsWrap,
-          el('div', 'flex justify-end gap-2',
-            el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }),
-            el('button', { type: 'submit', text: '儲存修改', className: 'rounded-lg bg-indigo-700 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-800' })
-          )
+          el('div', 'grid gap-2 sm:grid-cols-3', el('label', { className: 'text-xs font-semibold text-slate-700', text: '歸入分類' }, kindSel), el('label', { className: 'text-xs font-semibold text-slate-700', text: '項目名稱' }, nameIn), el('label', { className: 'text-xs font-semibold text-slate-700', text: '基準／總目標金額' }, amtIn)),
+          noCarryLbl, goalOptsWrap,
+          el('div', 'flex justify-end gap-2', el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }), el('button', { type: 'submit', text: '儲存修改', className: 'rounded-lg bg-indigo-700 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-800' }))
         );
         row.after(form);
       }
@@ -1786,45 +1224,26 @@
         $('toggleAllRecords').setAttribute('aria-expanded', String(showAllTransactions));
         $('recordScopeText').textContent = showAllTransactions ? '顯示所有月份的交易紀錄；本月摘要維持不變。' : '顯示所選月份的收支。';
 
-        const q = $('recordSearch').value.trim().toLocaleLowerCase('zh-TW');
-        const tf = $('recordTypeFilter').value;
+        const q = $('recordSearch').value.trim().toLocaleLowerCase('zh-TW'), tf = $('recordTypeFilter').value;
         const sorted = (showAllTransactions ? transactions : monthTxs)
           .filter(t => (tf === 'all' || t.type === tf) && (!q || [t.note, t.category, t.date, t.allocation].some(f => String(f || '').toLocaleLowerCase('zh-TW').includes(q))))
           .sort((a, b) => `${b.date || ''}${b.createdAt || ''}`.localeCompare(`${a.date || ''}${a.createdAt || ''}`));
 
         $('transactionCount').textContent = `${sorted.length} 筆`;
-        if (!sorted.length) {
-          list.replaceChildren(el('p', { className: 'mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: q || tf !== 'all' ? '沒有符合搜尋條件的紀錄。' : '尚無收支紀錄，從左側表單新增第一筆吧！' }));
-          return;
-        }
+        if (!sorted.length) return list.replaceChildren(el('p', { className: 'mt-3 rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: q || tf !== 'all' ? '沒有符合搜尋條件的紀錄。' : '尚無收支紀錄，從左側表單新增第一筆吧！' }));
 
         list.replaceChildren(...sorted.map(item => {
-          const isInc = item.type === 'income';
-          const row = el('div', 'flex items-start justify-between gap-3 py-3.5');
-          const editBtn = isOwner && el('button', {
-            type: 'button', text: '編輯',
-            className: 'mt-1.5 rounded-md bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-800 hover:bg-cyan-100',
-            onClick: () => toggleTxEditor(item, row)
-          });
-          const delBtn = isOwner && el('button', {
-            type: 'button', text: '刪除',
-            className: 'ml-2 shrink-0 rounded-md bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100',
-            onClick: () => deleteRecord('transactions', item.id, () => { transactions = transactions.filter(t => t.id !== item.id); }, '已刪除該筆收支紀錄。')
-          });
-
+          const isInc = item.type === 'income', row = el('div', 'flex items-start justify-between gap-3 py-3.5');
           row.append(
             el('div', 'min-w-0 flex-1',
-              el('div', 'flex flex-wrap items-center gap-2',
-                el('span', { className: `rounded-md px-2 py-0.5 text-xs font-bold ${isInc ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`, text: `${catIcon(item.category)} ${item.category || '其他'}` }),
-                el('span', { className: 'text-xs font-medium text-slate-500', text: item.date || '' })
-              ),
+              el('div', 'flex flex-wrap items-center gap-2', el('span', { className: `rounded-md px-2 py-0.5 text-xs font-bold ${isInc ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-800'}`, text: `${catIcon(item.category)} ${item.category || '其他'}` }), el('span', { className: 'text-xs font-medium text-slate-500', text: item.date || '' })),
               item.note && el('p', { className: 'mt-1 truncate text-sm font-medium text-slate-800', text: item.note }),
               isInc && item.allocation && el('p', { className: 'mt-1 text-xs text-emerald-700', text: `用途分配：${item.allocation}` }),
-              editBtn
+              el('button', { type: 'button', text: '編輯', className: 'mt-1.5 rounded-md bg-cyan-50 px-2.5 py-1 text-xs font-semibold text-cyan-800 hover:bg-cyan-100', onClick: () => toggleTxEditor(item, row) })
             ),
             el('div', 'flex shrink-0 items-center',
               el('span', { className: `text-base font-extrabold ${isInc ? 'text-emerald-700' : 'text-rose-700'}`, text: `${isInc ? '+' : '-'}${formatMoney(item.amount)}` }),
-              delBtn
+              el('button', { type: 'button', text: '刪除', className: 'ml-2 shrink-0 rounded-md bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-100', onClick: () => deleteRecord('transactions', item.id, () => { transactions = transactions.filter(t => t.id !== item.id); }, '已刪除該筆收支紀錄。') })
             )
           );
           return row;
@@ -1834,174 +1253,92 @@
       function toggleTxEditor(item, row) {
         const next = row.nextElementSibling;
         if (next?.dataset.editor === 'tx') return next.remove();
-        const typeSel = el('select', 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold',
-          el('option', { value: 'expense', text: '支出' }), el('option', { value: 'income', text: '收入' })
-        );
+        const typeSel = el('select', 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold', el('option', { value: 'expense', text: '支出' }), el('option', { value: 'income', text: '收入' }));
         typeSel.value = item.type || 'expense';
         const dateIn = el('input', { type: 'date', required: true, value: item.date || '', className: 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs' });
         const amtIn = el('input', { type: 'number', min: '0.01', max: '999999999', step: '0.01', required: true, value: String(item.amount || ''), className: 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
         const catSel = el('select', 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs');
         fillSelect(catSel, categoriesFor(typeSel.value), false);
         if (categoriesFor(typeSel.value).includes(item.category)) catSel.value = item.category;
-
         const noteIn = el('input', { type: 'text', maxlength: 120, placeholder: '備註', value: item.note || '', className: 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs' });
         const allocIn = el('input', { type: 'text', maxlength: 180, placeholder: '收入用途', value: item.allocation || '', className: `rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs ${typeSel.value === 'income' ? '' : 'hidden'}` });
 
-        typeSel.addEventListener('change', () => {
-          fillSelect(catSel, categoriesFor(typeSel.value), false);
-          allocIn.classList.toggle('hidden', typeSel.value !== 'income');
-        });
+        typeSel.addEventListener('change', () => { fillSelect(catSel, categoriesFor(typeSel.value), false); allocIn.classList.toggle('hidden', typeSel.value !== 'income'); });
 
         const form = el('form', {
-          dataset: { editor: 'tx' },
-          className: 'my-2 space-y-2.5 rounded-2xl border border-cyan-200 bg-cyan-50/80 p-3.5',
+          dataset: { editor: 'tx' }, className: 'my-2 space-y-2.5 rounded-2xl border border-cyan-200 bg-cyan-50/80 p-3.5',
           onSubmit: async e => {
             e.preventDefault();
             const newAmt = safeNum(amtIn.value), newDate = dateIn.value;
             if (!newDate || !newAmt) return showStatus('請輸入有效的日期與金額。', 'error');
-            const patch = {
-              type: typeSel.value, date: newDate, month: newDate.slice(0, 7), amount: newAmt,
-              category: catSel.value, note: clampStr(noteIn.value, 120),
-              allocation: typeSel.value === 'income' ? clampStr(allocIn.value, 180) : ''
-            };
+            const patch = { type: typeSel.value, date: newDate, month: newDate.slice(0, 7), amount: newAmt, category: catSel.value, note: clampStr(noteIn.value, 120), allocation: typeSel.value === 'income' ? clampStr(allocIn.value, 180) : '' };
             try {
-              await patchRecord('transactions', item.id, patch, upd => {
-                transactions = transactions.map(t => t.id === item.id ? { ...t, ...upd, month: upd.month || patch.month } : t);
-              });
+              await patchRecord('transactions', item.id, patch, upd => { transactions = transactions.map(t => t.id === item.id ? { ...t, ...upd, month: upd.month || patch.month } : t); });
               if (!showAllTransactions) $('monthFilter').value = patch.month;
-              renderAll();
-              showStatus(`已更新收支紀錄：${patch.category} ${formatMoney(newAmt)}`, 'success');
+              renderAll(); showStatus(`已更新收支紀錄：${patch.category} ${formatMoney(newAmt)}`, 'success');
             } catch (err) { showStatus(sbError(err), 'error'); }
           }
         },
           el('div', 'grid gap-2 sm:grid-cols-4', typeSel, dateIn, amtIn, catSel),
           el('div', 'grid gap-2 sm:grid-cols-2', noteIn, allocIn),
-          el('div', 'flex justify-end gap-2',
-            el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }),
-            el('button', { type: 'submit', text: '儲存修改', className: 'rounded-lg bg-cyan-700 px-3 py-1 text-xs font-semibold text-white hover:bg-cyan-800' })
-          )
+          el('div', 'flex justify-end gap-2', el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }), el('button', { type: 'submit', text: '儲存修改', className: 'rounded-lg bg-cyan-700 px-3 py-1 text-xs font-semibold text-white hover:bg-cyan-800' }))
         );
         row.after(form);
       }
 
-      // 統一儲存 / 更新 / 刪除抽象層
       async function createTx(payload) {
-        if (browserStorageMode) {
-          const item = { ...payload, id: makeId(), createdAt: new Date().toISOString() };
-          transactions.unshift(item);
-          saveLocal();
-          return item;
-        }
-        const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
-          body: JSON.stringify({ ...payload, user_id: sbUserId })
-        });
-        const created = Array.isArray(rows) ? rows[0] : rows;
-        const item = mapTxFromDb({ ...payload, ...(created || {}) });
-        transactions.unshift(item);
-        saveLocal();
-        return item;
+        if (browserStorageMode) { const item = { ...payload, id: makeId(), createdAt: new Date().toISOString() }; transactions.unshift(item); saveLocal(); return item; }
+        const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ ...payload, user_id: sbUserId }) });
+        const item = mapTxFromDb({ ...payload, ...((Array.isArray(rows) ? rows[0] : rows) || {}) });
+        transactions.unshift(item); saveLocal(); return item;
       }
 
       async function patchRecord(baseTable, id, patch, applyState) {
         if (browserStorageMode) { applyState(patch); saveLocal(); return; }
         if (!id || !sbAccessToken) throw { status: 401 };
-        const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName(baseTable))}?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(sbUserId)}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
-          body: JSON.stringify(patch)
-        });
-        const updated = Array.isArray(rows) ? rows[0] : rows;
-        applyState({ ...(updated || {}), ...patch });
-        saveLocal();
+        const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName(baseTable))}?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(patch) });
+        applyState({ ...((Array.isArray(rows) ? rows[0] : rows) || {}), ...patch }); saveLocal();
       }
 
       async function deleteRecord(baseTable, id, applyState, msg) {
         try {
-          if (!browserStorageMode) {
-            if (!id || !sbAccessToken) return;
-            await sbRequest(`/rest/v1/${encodeURIComponent(tblName(baseTable))}?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' });
-          }
-          applyState();
-          saveLocal();
-          renderAll();
-          showStatus(msg, 'success');
+          if (!browserStorageMode && id && sbAccessToken) await sbRequest(`/rest/v1/${encodeURIComponent(tblName(baseTable))}?id=eq.${encodeURIComponent(id)}&user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' });
+          applyState(); saveLocal(); renderAll(); showStatus(msg, 'success');
         } catch (e) { showStatus(sbError(e), 'error'); }
       }
 
-      // CSV（防公式注入）與 JSON（結構清洗 + 批次寫入節流）匯出匯入
-      const csvCell = v => {
-        let s = String(v ?? '').replace(/\r?\n/g, ' ');
-        if (/^[=+\-@\t\r]/.test(s)) s = `'${s}`;
-        return `"${s.replace(/"/g, '""')}"`;
-      };
-
+      const csvCell = v => { const s = String(v ?? '').replace(/\r?\n/g, ' '); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
       function downloadFile(content, filename, type) {
-        const url = URL.createObjectURL(new Blob([content], { type }));
-        const a = el('a', { href: url, download: filename });
-        document.body.appendChild(a); a.click(); a.remove();
-        URL.revokeObjectURL(url);
+        const url = URL.createObjectURL(new Blob([content], { type })), a = el('a', { href: url, download: filename });
+        document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
       }
 
       function exportCsv(scope) {
         const month = $('monthFilter').value || monthNow;
         const rows = scope === 'month' ? transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === month) : transactions;
         if (!rows.length) return showStatus('目前沒有可匯出的收支紀錄。', 'info');
-        const lines = [
-          ['日期', '月份', '類型', '分類', '金額', '主幣別', '備註', '收入用途'].map(csvCell).join(','),
-          ...rows.slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).map(t =>
-            [t.date || '', t.month || String(t.date || '').slice(0, 7), t.type === 'income' ? '收入' : '支出', t.category || '', Number(t.amount) || 0, t.currency || currency, t.note || '', t.allocation || ''].map(csvCell).join(',')
-          )
-        ];
+        const lines = [['日期', '月份', '類型', '分類', '金額', '主幣別', '備註', '收入用途'].map(csvCell).join(','), ...rows.slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).map(t => [t.date || '', t.month || String(t.date || '').slice(0, 7), t.type === 'income' ? '收入' : '支出', t.category || '', Number(t.amount) || 0, t.currency || currency, t.note || '', t.allocation || ''].map(csvCell).join(','))];
         const fn = scope === 'month' ? `收支明細_${month}.csv` : `全部收支明細_${today}.csv`;
         downloadFile('\uFEFF' + lines.join('\r\n'), fn, 'text/csv;charset=utf-8;');
         showStatus(`已安全匯出 ${rows.length} 筆紀錄至 ${fn}`, 'success');
       }
 
       function sanitizeTx(raw) {
-        if (!raw || typeof raw !== 'object') return null;
-        const amount = safeNum(raw.amount);
-        const date = /^\d{4}-\d{2}-\d{2}$/.test(String(raw.date || '')) ? raw.date : today;
-        if (!amount) return null;
-        return {
-          id: makeId(),
-          type: raw.type === 'income' ? 'income' : 'expense',
-          date,
-          month: date.slice(0, 7),
-          amount,
-          category: clampStr(raw.category || '其他', 40),
-          note: clampStr(raw.note, 120),
-          allocation: raw.type === 'income' ? clampStr(raw.allocation, 180) : '',
-          currency: clampStr(raw.currency || currency, 8),
-          createdAt: new Date().toISOString()
-        };
+        const amount = safeNum(raw?.amount), date = /^\d{4}-\d{2}-\d{2}$/.test(String(raw?.date || '')) ? raw.date : today;
+        return amount ? { id: makeId(), type: raw.type === 'income' ? 'income' : 'expense', date, month: date.slice(0, 7), amount, category: clampStr(raw.category || '其他', 40), note: clampStr(raw.note, 120), allocation: raw.type === 'income' ? clampStr(raw.allocation, 180) : '', currency: clampStr(raw.currency || currency, 8), createdAt: new Date().toISOString() } : null;
       }
 
       function sanitizeBudget(raw) {
-        if (!raw || typeof raw !== 'object') return null;
-        const amount = safeNum(raw.amount);
-        if (!amount || !raw.category) return null;
-        const decoded = decodeBudgetRecord({
-          id: makeId(),
-          category: raw.category,
-          amount,
-          month: /^\d{4}-\d{2}$/.test(String(raw.month || '')) ? raw.month : monthNow,
-          currency: clampStr(raw.currency || currency, 8),
-          isSavings: typeof raw.isSavings === 'boolean' ? raw.isSavings : (typeof raw.is_savings === 'boolean' ? raw.is_savings : undefined),
-          noCarryover: typeof raw.noCarryover === 'boolean' ? raw.noCarryover : undefined,
-          createdAt: new Date().toISOString()
-        });
+        const amount = safeNum(raw?.amount);
+        if (!amount || !raw?.category) return null;
+        const decoded = decodeBudgetRecord({ id: makeId(), category: raw.category, amount, month: /^\d{4}-\d{2}$/.test(String(raw.month || '')) ? raw.month : monthNow, currency: clampStr(raw.currency || currency, 8), isSavings: typeof raw.isSavings === 'boolean' ? raw.isSavings : (typeof raw.is_savings === 'boolean' ? raw.is_savings : undefined), noCarryover: typeof raw.noCarryover === 'boolean' ? raw.noCarryover : undefined, createdAt: new Date().toISOString() });
         setBudgetOverrides(decoded.id, decoded.category, decoded.isSavings, decoded.noCarryover);
-        if (decoded.isSavings && Array.isArray(raw.milestones)) {
-          setGoalMilestones(decoded.category, raw.milestones, amount);
-        }
+        if (decoded.isSavings && raw.milestones) setGoalMilestones(decoded.category, Array.isArray(raw.milestones) ? raw.milestones : (raw.milestones.values || []), Array.isArray(raw.milestones) ? 'amount' : (raw.milestones.mode || 'percent'), amount);
         return decoded;
       }
 
       $('importJsonInput').addEventListener('change', async e => {
-        const file = e.target.files?.[0];
-        e.target.value = '';
+        const file = e.target.files?.[0]; e.target.value = '';
         if (!file) return;
         try {
           const parsed = JSON.parse(await file.text());
@@ -2009,242 +1346,143 @@
           const cleanTxs = parsed.transactions.slice(0, 2000).map(sanitizeTx).filter(Boolean);
           const cleanBudgets = parsed.budgets.slice(0, 500).map(sanitizeBudget).filter(Boolean);
 
-          if (parsed.budgetMilestones && typeof parsed.budgetMilestones === 'object') {
-            Object.entries(parsed.budgetMilestones).forEach(([cat, list]) => setGoalMilestones(cat, list));
-          }
-          if (parsed.budgetPaused && typeof parsed.budgetPaused === 'object') {
-            Object.entries(parsed.budgetPaused).forEach(([cat, info]) => {
-              if (info?.paused) budgetPausedMap[stripBudgetPrefix(cat)] = { paused: true, sinceMonth: clampStr(info.sinceMonth || monthNow, 10), note: clampStr(info.note || '', 80) };
-            });
-            savePrefs();
-          }
+          if (parsed.budgetMilestones && typeof parsed.budgetMilestones === 'object') Object.entries(parsed.budgetMilestones).forEach(([cat, entry]) => setGoalMilestones(cat, Array.isArray(entry) ? entry : (entry?.values || []), Array.isArray(entry) ? 'amount' : (entry?.mode || 'percent')));
+          if (parsed.budgetPaused && typeof parsed.budgetPaused === 'object') { Object.entries(parsed.budgetPaused).forEach(([cat, info]) => { if (info?.paused) budgetPausedMap[stripBudgetPrefix(cat)] = { paused: true, sinceMonth: clampStr(info.sinceMonth || monthNow, 10), note: clampStr(info.note || '', 80) }; }); savePrefs(); }
 
-          if (browserStorageMode) {
-            transactions = cleanTxs; budgets = cleanBudgets; saveLocal(); renderAll();
-            showStatus(`已安全還原 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標。`, 'success');
-          } else {
+          if (browserStorageMode) { transactions = cleanTxs; budgets = cleanBudgets; saveLocal(); renderAll(); showStatus(`已安全還原 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標。`, 'success'); }
+          else {
             showStatus(`正在批次寫入 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標…`, 'info');
-            for (let i = 0; i < cleanTxs.length; i += 100) {
-              const chunk = cleanTxs.slice(i, i + 100).map(tx => ({
-                user_id: sbUserId, type: tx.type, date: tx.date, month: tx.month,
-                amount: tx.amount, category: tx.category, note: tx.note, allocation: tx.allocation, currency: tx.currency
-              }));
-              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(chunk)
-              });
-            }
-            for (let i = 0; i < cleanBudgets.length; i += 100) {
-              const chunk = cleanBudgets.slice(i, i + 100).map(b => ({
-                user_id: sbUserId, category: encodeBudgetCategory(b.category, b.isSavings, b.noCarryover),
-                amount: b.amount, month: b.month, currency: b.currency, is_savings: b.isSavings
-              }));
-              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}`, {
-                method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(chunk)
-              });
-            }
-            await loadAccountData();
-            showStatus('備份資料已全數安全批次同步至 Supabase！', 'success');
+            await sbBatchInsert('transactions', cleanTxs.map(tx => ({ user_id: sbUserId, type: tx.type, date: tx.date, month: tx.month, amount: tx.amount, category: tx.category, note: tx.note, allocation: tx.allocation, currency: tx.currency })));
+            await sbBatchInsert('budgets', cleanBudgets.map(b => ({ user_id: sbUserId, category: encodeBudgetCategory(b.category, b.isSavings, b.noCarryover), amount: b.amount, month: b.month, currency: b.currency, is_savings: b.isSavings })));
+            await loadAccountData(); showStatus('備份資料已全數安全批次同步至 Supabase！', 'success');
           }
         } catch (err) { showStatus(err?.status ? sbError(err) : '還原失敗：JSON 檔案格式無效或包含不支援內容。', 'error'); }
       });
 
-      // 重複金額智慧提示
       function renderRepeatSuggestion() {
         const box = $('repeatSuggestion'), date = $('transactionDate').value, amt = safeNum($('transactionAmount').value), type = $('transactionType').value;
         if (!date || !amt) { box.classList.add('hidden'); $('repeatApply').checked = false; repeatCandidate = null; return; }
         const end = Date.parse(`${date}T00:00:00Z`), start = end - 6 * 86400000;
         const matches = transactions.filter(t => t.type === type && Math.round(Number(t.amount) * 100) === Math.round(amt * 100) && t.date && Date.parse(`${t.date}T00:00:00Z`) >= start && Date.parse(`${t.date}T00:00:00Z`) <= end);
         if (matches.length < 3) { box.classList.add('hidden'); $('repeatApply').checked = false; repeatCandidate = null; return; }
-        repeatCandidate = matches[0];
-        $('repeatSuggestionText').textContent = `最近 7 天已有 ${matches.length} 筆金額為 ${formatMoney(amt)} 的紀錄。`;
-        box.classList.remove('hidden');
+        repeatCandidate = matches[0]; $('repeatSuggestionText').textContent = `最近 7 天已有 ${matches.length} 筆金額為 ${formatMoney(amt)} 的紀錄。`; box.classList.remove('hidden');
       }
 
-      // 表單事件綁定
       $('transactionForm').addEventListener('submit', async e => {
         e.preventDefault();
         const type = $('transactionType').value, date = $('transactionDate').value, rawAmt = safeNum($('transactionAmount').value), txCurr = $('txCurrency').value, category = $('transactionCategory').value;
-        let note = clampStr($('transactionNote').value, 120);
+        let note = clampStr($('transactionNote').value, 120), finalAmt = rawAmt;
         const allocation = type === 'income' ? clampStr($('incomeAllocation').value, 180) : '';
         if (!date || !rawAmt) return showStatus('請填寫有效的日期與金額。', 'error');
 
-        let finalAmt = rawAmt;
         if (txCurr !== currency) {
           const rate = safeNum($('fxRateInput').value, 1000000);
           if (!rate) return showStatus('請輸入大於 0 的有效匯率。', 'error');
           customFxRates[`${txCurr}_${currency}`] = rate; savePrefs();
           finalAmt = Math.round(rawAmt * rate * 100) / 100;
-          const tag = `[${txCurr} ${rawAmt.toLocaleString()} @ ${rate}]`;
-          note = clampStr(note ? `${tag} ${note}` : tag, 120);
+          note = clampStr(note ? `[${txCurr} ${rawAmt.toLocaleString()} @ ${rate}] ${note}` : `[${txCurr} ${rawAmt.toLocaleString()} @ ${rate}]`, 120);
         }
 
-        const btn = $('transactionSubmit');
-        btn.disabled = true; btn.textContent = '儲存中…';
+        const btn = $('transactionSubmit'); btn.disabled = true; btn.textContent = '儲存中…';
         try {
           await createTx({ type, date, month: date.slice(0, 7), amount: finalAmt, category, note, allocation, currency });
-          $('transactionAmount').value = ''; $('transactionNote').value = ''; $('incomeAllocation').value = '';
-          $('txCurrency').value = currency; updateFxUI();
+          $('transactionAmount').value = ''; $('transactionNote').value = ''; $('incomeAllocation').value = ''; $('txCurrency').value = currency; updateFxUI();
           $('repeatApply').checked = false; $('repeatSuggestion').classList.add('hidden');
           if (!showAllTransactions) $('monthFilter').value = date.slice(0, 7);
-          renderAll();
-          celebrate(type === 'income' ? ['💰', '🌟', '🎉'] : ['✨', '👏', '🎯']);
+          renderAll(); celebrate(type === 'income' ? ['💰', '🌟', '🎉'] : ['✨', '👏', '🎯']);
           showStatus(`已新增${type === 'income' ? '收入' : '支出'}：${category} ${formatMoney(finalAmt)}`, 'success');
-        } catch (err) { showStatus(sbError(err), 'error'); }
-        finally { btn.disabled = false; btn.textContent = '✨ 新增紀錄'; }
+        } catch (err) { showStatus(sbError(err), 'error'); } finally { btn.disabled = false; btn.textContent = '✨ 新增紀錄'; }
       });
 
-      $('autoSplitMilestonesBtn').addEventListener('click', () => {
+      $('msFormModePercent').addEventListener('click', () => setBudgetFormMsMode('percent'));
+      $('msFormModeAmount').addEventListener('click', () => setBudgetFormMsMode('amount'));
+      [['msPreset10_25_50_75', 'percent', () => '10, 25, 50, 75'], ['msPreset20_40_60_80', 'percent', () => '20, 40, 60, 80'], ['msPreset25_50_75', 'percent', () => '25, 50, 75'], ['msPresetFixedStep', 'amount', () => {
         const goalAmt = safeNum($('budgetAmount').value);
-        if (!goalAmt) return showStatus('請先輸入「總目標金額」，再點選自動切分小目標。', 'info');
-        const parts = [0.25, 0.5, 0.75].map(r => Math.round(goalAmt * r)).filter(v => v > 0 && v < goalAmt);
-        $('budgetMilestonesInput').value = parts.join(', ');
-      });
+        if (!goalAmt) { showStatus('請先輸入「總目標金額」，再點選固定金額級距。', 'info'); return null; }
+        return buildFixedStepList(goalAmt).join(', ');
+      }]].forEach(([id, mode, fn]) => $(id).addEventListener('click', () => { const v = fn(); if (v != null) { setBudgetFormMsMode(mode); $('budgetMilestonesInput').value = v; updateFormMilestonePreview(); } }));
+
+      $('budgetMilestonesInput').addEventListener('input', () => { /%/.test($('budgetMilestonesInput').value) && budgetFormMsMode !== 'percent' ? setBudgetFormMsMode('percent') : updateFormMilestonePreview(); });
+      $('budgetAmount').addEventListener('input', () => { if (budgetFormIsGoal) updateFormMilestonePreview(); });
 
       $('budgetForm').addEventListener('submit', async e => {
         e.preventDefault();
-        const isCustom = $('budgetCategory').value === CUSTOM_OPT;
-        const category = stripBudgetPrefix(isCustom ? $('budgetCustomName').value : $('budgetCategory').value);
-        const amount = safeNum($('budgetAmount').value);
-        const month = $('monthFilter').value || monthNow;
-        const isSavings = budgetFormIsGoal;
-        const noCarryover = isSavings ? false : Boolean($('budgetFormNoCarry').checked);
-        const rawMilestones = $('budgetMilestonesInput').value;
+        const category = stripBudgetPrefix($('budgetCategory').value === CUSTOM_OPT ? $('budgetCustomName').value : $('budgetCategory').value);
+        const amount = safeNum($('budgetAmount').value), month = $('monthFilter').value || monthNow, isSavings = budgetFormIsGoal;
+        const noCarryover = isSavings ? false : Boolean($('budgetFormNoCarry').checked), rawMilestones = $('budgetMilestonesInput').value;
         if (!category || !amount) return showStatus('請輸入有效的項目名稱與金額。', 'error');
         const encodedCategory = encodeBudgetCategory(category, isSavings, noCarryover);
 
-        const btn = $('budgetSubmit');
-        btn.disabled = true; btn.textContent = '儲存中…';
+        const btn = $('budgetSubmit'); btn.disabled = true; btn.textContent = '儲存中…';
         try {
           const existing = budgets.find(b => b.month === month && b.category === category);
           if (browserStorageMode) {
-            const id = existing?.id || makeId();
-            setBudgetOverrides(id, category, isSavings, noCarryover);
-            if (existing) budgets = budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, category: encodedCategory, amount, currency, isSavings, noCarryover }) : b);
-            else budgets.push(decodeBudgetRecord({ id, category: encodedCategory, amount, month, currency, isSavings, noCarryover, createdAt: new Date().toISOString() }));
+            const id = existing?.id || makeId(); setBudgetOverrides(id, category, isSavings, noCarryover);
+            budgets = existing ? budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, category: encodedCategory, amount, currency, isSavings, noCarryover }) : b) : [...budgets, decodeBudgetRecord({ id, category: encodedCategory, amount, month, currency, isSavings, noCarryover, createdAt: new Date().toISOString() })];
             saveLocal();
           } else if (existing?.id) {
             setBudgetOverrides(existing.id, category, isSavings, noCarryover);
-            await patchRecord('budgets', existing.id, { category: encodedCategory, amount, currency, is_savings: isSavings }, upd => {
-              budgets = budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, ...upd, category: encodedCategory, amount, is_savings: isSavings, noCarryover }) : b);
-            });
+            await patchRecord('budgets', existing.id, { category: encodedCategory, amount, currency, is_savings: isSavings }, upd => { budgets = budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, ...upd, category: encodedCategory, amount, is_savings: isSavings, noCarryover }) : b); });
           } else {
-            const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
-              body: JSON.stringify({ user_id: sbUserId, category: encodedCategory, amount, month, currency, is_savings: isSavings })
-            });
+            const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ user_id: sbUserId, category: encodedCategory, amount, month, currency, is_savings: isSavings }) });
             const created = Array.isArray(rows) ? rows[0] : rows;
             setBudgetOverrides(created?.id, category, isSavings, noCarryover);
-            budgets.push(decodeBudgetRecord({ ...(created || {}), category: encodedCategory, amount, month, currency, is_savings: isSavings, noCarryover }));
-            saveLocal();
+            budgets.push(decodeBudgetRecord({ ...(created || {}), category: encodedCategory, amount, month, currency, is_savings: isSavings, noCarryover })); saveLocal();
           }
 
-          if (isSavings) {
-            setGoalMilestones(category, rawMilestones, amount);
-          } else {
-            delete budgetMilestonesMap[category];
-            delete budgetPausedMap[category];
-            savePrefs();
-          }
+          if (isSavings) setGoalMilestones(category, rawMilestones, budgetFormMsMode, amount);
+          else { delete budgetMilestonesMap[category]; delete budgetPausedMap[category]; savePrefs(); }
 
-          const savedMsCount = isSavings ? getGoalMilestones(category, amount).length : 0;
-          $('budgetAmount').value = ''; $('budgetCustomName').value = ''; $('budgetMilestonesInput').value = '';
-          populateBudgetSelect(category);
-          renderAll();
+          const savedMsCount = isSavings ? resolveGoalMilestones(category, amount).length : 0;
+          $('budgetAmount').value = ''; $('budgetCustomName').value = ''; $('budgetMilestonesInput').value = ''; updateFormMilestonePreview();
+          populateBudgetSelect(category); renderAll();
           celebrate(isSavings || isMonthlySavingName(category) ? ['🎯', '🐷', '🎉'] : ['📅', '✨', '💪']);
-          showStatus(
-            `已儲存 ${month}「${category}」（${isSavings ? `目前目標${savedMsCount ? `・含 ${savedMsCount} 個小目標` : ''}` : noCarryover ? '每個月獨立計算' : '每個月'}）：${formatMoney(amount)}`,
-            'success'
-          );
-        } catch (err) { showStatus(sbError(err), 'error'); }
-        finally { btn.disabled = false; btn.textContent = '💾 儲存此項目'; }
+          showStatus(`已儲存 ${month}「${category}」（${isSavings ? `目前目標${savedMsCount ? `・含 ${savedMsCount} 個小目標` : ''}` : noCarryover ? '每個月獨立計算' : '每個月'}）：${formatMoney(amount)}`, 'success');
+        } catch (err) { showStatus(sbError(err), 'error'); } finally { btn.disabled = false; btn.textContent = '💾 儲存此項目'; }
       });
 
-      // 控制登入區塊顯示：登入後直接隱藏，僅在需要登入時顯示
-      function setConnectedUI(connected) {
-        $('sbSyncSection').classList.toggle('hidden', connected);
-        $('footerLogoutBtn').classList.toggle('hidden', !connected);
-      }
+      const setConnectedUI = connected => { $('sbSyncSection').classList.toggle('hidden', connected); $('footerLogoutBtn').classList.toggle('hidden', !connected); };
 
       function readSbInputs() {
-        const cleanUrl = normalizeSupabaseUrl($('sbUrlInput').value);
-        $('sbUrlInput').value = cleanUrl;
-        const key = $('sbAnonKeyInput').value.trim();
-        const prefix = $('sbTablePrefix').value.trim();
+        const cleanUrl = normalizeSupabaseUrl($('sbUrlInput').value); $('sbUrlInput').value = cleanUrl;
+        const key = $('sbAnonKeyInput').value.trim(), prefix = $('sbTablePrefix').value.trim();
         if (!/^https:\/\/[a-zA-Z0-9.-]+/.test(cleanUrl)) throw new Error('請輸入有效的 Supabase Project URL（https://...supabase.co）。');
         if (key.length < 20) throw new Error('請輸入有效的 Supabase Publishable 或 Anon Key。');
         if (!/^[a-zA-Z0-9_]{0,24}$/.test(prefix)) throw new Error('資料表前綴僅限英數字與底線（例如 fin_）。');
-        sbUrl = cleanUrl; sbAnonKey = key; sbPrefix = prefix;
-        savePrefs();
+        sbUrl = cleanUrl; sbAnonKey = key; sbPrefix = prefix; savePrefs();
       }
 
-      $('sbLoginForm').addEventListener('submit', async e => {
-        e.preventDefault();
-        const btn = $('sbLoginButton'); btn.disabled = true; btn.textContent = '登入中…';
+      async function handleAuth(endpoint, btn, idleText, busyText) {
+        btn.disabled = true; btn.textContent = busyText;
         try {
           readSbInputs();
           const email = $('sbEmail').value.trim(), password = $('sbPassword').value;
-          const auth = await sbRequest('/auth/v1/token?grant_type=password', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password })
-          });
-          sbAccessToken = auth?.access_token || '';
-          sbRefreshToken = auth?.refresh_token || '';
-          sbUserId = auth?.user?.id || '';
-          $('sbPassword').value = '';
-          localStorage.setItem(KEYS.sbSession, JSON.stringify({ accessToken: sbAccessToken, refreshToken: sbRefreshToken, userId: sbUserId }));
-          setConnectedUI(true);
-          await loadAccountData();
-        } catch (err) {
-          setConnectedUI(false);
-          showStatus(err?.status ? sbError(err) : err.message, 'error');
-        }
-        finally { btn.disabled = false; btn.textContent = '登入'; }
-      });
-
-      $('sbSignupButton').addEventListener('click', async () => {
-        const btn = $('sbSignupButton'); btn.disabled = true; btn.textContent = '註冊中…';
-        try {
-          readSbInputs();
-          const email = $('sbEmail').value.trim(), password = $('sbPassword').value;
-          if (!email || password.length < 6) throw new Error('請先填寫電郵與至少 6 位密碼再點選註冊。');
-          const res = await sbRequest('/auth/v1/signup', {
-            method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password })
-          });
+          if (!email || password.length < 6) throw new Error('請填寫電郵與至少 6 位密碼。');
+          const res = await sbRequest(endpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, password }) });
           $('sbPassword').value = '';
           if (res?.access_token) {
-            sbAccessToken = res.access_token;
-            sbRefreshToken = res.refresh_token || '';
-            sbUserId = res.user?.id || '';
+            sbAccessToken = res.access_token; sbRefreshToken = res.refresh_token || ''; sbUserId = res.user?.id || '';
             localStorage.setItem(KEYS.sbSession, JSON.stringify({ accessToken: sbAccessToken, refreshToken: sbRefreshToken, userId: sbUserId }));
-            setConnectedUI(true);
-            await loadAccountData();
-          } else {
-            showStatus('註冊成功！請前往電郵點擊驗證連結後再點選「登入」。', 'success');
-          }
-        } catch (err) { showStatus(err?.status ? sbError(err) : err.message, 'error'); }
-        finally { btn.disabled = false; btn.textContent = '註冊'; }
-      });
+            setConnectedUI(true); await loadAccountData();
+          } else showStatus('註冊成功！請前往電郵點擊驗證連結後再點選「登入」。', 'success');
+        } catch (err) { if (endpoint.includes('token')) setConnectedUI(false); showStatus(err?.status ? sbError(err) : err.message, 'error'); }
+        finally { btn.disabled = false; btn.textContent = idleText; }
+      }
 
+      $('sbLoginForm').addEventListener('submit', e => { e.preventDefault(); handleAuth('/auth/v1/token?grant_type=password', $('sbLoginButton'), '登入', '登入中…'); });
+      $('sbSignupButton').addEventListener('click', () => handleAuth('/auth/v1/signup', $('sbSignupButton'), '註冊', '註冊中…'));
       $('footerLogoutBtn').addEventListener('click', async () => {
         try { if (sbAccessToken && sbUrl && sbAnonKey) await sbRequest('/auth/v1/logout', { method: 'POST' }, false); } catch {}
-        sbAccessToken = ''; sbRefreshToken = ''; sbUserId = '';
-        localStorage.removeItem(KEYS.sbSession);
-        setConnectedUI(false);
-        loadLocal();
+        sbAccessToken = ''; sbRefreshToken = ''; sbUserId = ''; localStorage.removeItem(KEYS.sbSession); setConnectedUI(false); loadLocal();
         showStatus('已安全登出，請重新登入以同步雲端資料。', 'info');
       });
 
-      // 預算歸類與篩選控制
       $('budgetKindExpense').addEventListener('click', () => setBudgetFormKind(false));
       $('budgetKindGoal').addEventListener('click', () => setBudgetFormKind(true));
 
       function setBudgetViewFilter(filter) {
         budgetViewFilter = filter;
-        const activeCls = 'rounded-lg bg-white px-2.5 py-1.5 text-slate-900 shadow-sm';
-        const idleCls = 'rounded-lg px-2.5 py-1.5 text-slate-600 hover:text-slate-900';
-        $('budgetFilterAll').className = filter === 'all' ? activeCls : idleCls;
-        $('budgetFilterMonthly').className = filter === 'monthly' ? activeCls : idleCls;
-        $('budgetFilterGoal').className = filter === 'goal' ? activeCls : idleCls;
+        syncTabGroup([[$('budgetFilterAll'), filter === 'all'], [$('budgetFilterMonthly'), filter === 'monthly'], [$('budgetFilterGoal'), filter === 'goal']], 'rounded-lg bg-white px-2.5 py-1.5 text-slate-900 shadow-sm', 'rounded-lg px-2.5 py-1.5 text-slate-600 hover:text-slate-900');
         renderAll();
       }
       $('budgetFilterAll').addEventListener('click', () => setBudgetViewFilter('all'));
@@ -2252,17 +1490,13 @@
       $('budgetFilterGoal').addEventListener('click', () => setBudgetViewFilter('goal'));
 
       $('budgetCategory').addEventListener('change', () => {
-        const val = $('budgetCategory').value;
-        syncCustomBudgetUI();
-        if (val === CUSTOM_OPT) {
-          $('budgetCustomName').focus();
-        } else {
-          const existing = budgets.find(b => b.category === val);
-          const isGoal = existing ? Boolean(existing.isSavings) : false;
-          setBudgetFormKind(isGoal);
-          $('budgetFormNoCarry').checked = existing ? Boolean(existing.noCarryover) : isMonthlySavingName(val);
-          $('budgetMilestonesInput').value = isGoal ? getGoalMilestones(val, Number(existing?.amount || 0)).join(', ') : '';
-        }
+        const val = $('budgetCategory').value; syncCustomBudgetUI();
+        if (val === CUSTOM_OPT) return $('budgetCustomName').focus();
+        const existing = budgets.find(b => b.category === val), isGoal = existing ? Boolean(existing.isSavings) : false;
+        setBudgetFormKind(isGoal);
+        $('budgetFormNoCarry').checked = existing ? Boolean(existing.noCarryover) : isMonthlySavingName(val);
+        if (isGoal) { const cfg = getGoalMilestoneConfig(val, Number(existing?.amount || 0)); setBudgetFormMsMode(cfg.values.length ? cfg.mode : 'percent'); $('budgetMilestonesInput').value = cfg.values.join(', '); updateFormMilestonePreview(); }
+        else $('budgetMilestonesInput').value = '';
       });
       $('toggleCustomBudgetBtn').addEventListener('click', () => {
         const toCustom = $('budgetCategory').value !== CUSTOM_OPT;
@@ -2270,23 +1504,16 @@
         syncCustomBudgetUI(); if (toCustom) $('budgetCustomName').focus();
       });
       $('budgetCustomName').addEventListener('input', e => {
-        const v = e.target.value;
-        if (isMonthlySavingName(v)) {
-          setBudgetFormKind(false);
-          $('budgetFormNoCarry').checked = true;
-        } else if (/目標|基金|定期/.test(v)) {
-          setBudgetFormKind(true);
-        }
+        if (isMonthlySavingName(e.target.value)) { setBudgetFormKind(false); $('budgetFormNoCarry').checked = true; }
+        else if (/目標|基金|定期/.test(e.target.value)) setBudgetFormKind(true);
       });
 
-      // 其餘控制項事件
       $('toggleQuickChipManager').addEventListener('click', () => $('quickChipManager').classList.toggle('hidden'));
       $('qcType').addEventListener('change', () => fillSelect($('qcCategory'), categoriesFor($('qcType').value), false));
       $('addQuickChipBtn').addEventListener('click', () => {
         const amount = safeNum($('qcAmount').value), category = $('qcCategory').value, label = clampStr($('qcLabel').value || category, 20);
         if (!amount) return showStatus('請輸入有效的快捷金額。', 'error');
-        quickChips.push({ id: makeId(), type: $('qcType').value, category, amount, label });
-        savePrefs(); renderQuickChips();
+        quickChips.push({ id: makeId(), type: $('qcType').value, category, amount, label }); savePrefs(); renderQuickChips();
         $('qcAmount').value = ''; $('qcLabel').value = ''; $('quickChipManager').classList.add('hidden');
       });
 
@@ -2303,12 +1530,8 @@
       $('applyAllRecurringBtn').addEventListener('click', async () => {
         const targetMonth = $('monthFilter').value || monthNow, btn = $('applyAllRecurringBtn');
         btn.disabled = true; btn.textContent = '匯入中…';
-        try {
-          for (const tpl of recurringTemplates) await applyRecurringOne(tpl, targetMonth);
-          renderAll(); celebrate(['⚡', '📅', '🎉']);
-          showStatus(`已批次匯入 ${recurringTemplates.length} 筆固定項目！`, 'success');
-        } catch (err) { showStatus(sbError(err), 'error'); }
-        finally { btn.disabled = false; renderRecurring(); }
+        try { for (const tpl of recurringTemplates) await applyRecurringOne(tpl, targetMonth); renderAll(); celebrate(['⚡', '📅', '🎉']); showStatus(`已批次匯入 ${recurringTemplates.length} 筆固定項目！`, 'success'); }
+        catch (err) { showStatus(sbError(err), 'error'); } finally { btn.disabled = false; renderRecurring(); }
       });
 
       $('repeatApply').addEventListener('change', e => {
@@ -2316,27 +1539,22 @@
           repeatSnapshot = { cat: $('transactionCategory').value, note: $('transactionNote').value, alloc: $('incomeAllocation').value };
           if (categoriesFor($('transactionType').value).includes(repeatCandidate.category)) $('transactionCategory').value = repeatCandidate.category;
           $('transactionNote').value = repeatCandidate.note || ''; $('incomeAllocation').value = repeatCandidate.allocation || '';
-        } else if (repeatSnapshot) {
-          $('transactionCategory').value = repeatSnapshot.cat; $('transactionNote').value = repeatSnapshot.note; $('incomeAllocation').value = repeatSnapshot.alloc;
-        }
+        } else if (repeatSnapshot) { $('transactionCategory').value = repeatSnapshot.cat; $('transactionNote').value = repeatSnapshot.note; $('incomeAllocation').value = repeatSnapshot.alloc; }
       });
 
       $('exportMonthCsvBtn').addEventListener('click', () => exportCsv('month'));
       $('exportAllCsvBtn').addEventListener('click', () => exportCsv('all'));
-      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify({ version: 3, backend: 'supabase', exportedAt: new Date().toISOString(), currency, transactions, budgets, budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, quickChips, recurringTemplates }, null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
+      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify({ version: 4, backend: 'supabase', exportedAt: new Date().toISOString(), currency, transactions, budgets, budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, quickChips, recurringTemplates }, null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
 
-      const setTabStyle = (activeBtn, otherBtn) => {
-        activeBtn.className = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm';
-        otherBtn.className = 'rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900';
-      };
+      const tabActive = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm', tabIdle = 'rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900';
       $('toggleChartBtn').addEventListener('click', () => { isChartOpen = !isChartOpen; $('chartSection').classList.toggle('hidden', !isChartOpen); renderCharts(); });
       $('closeChartBtn').addEventListener('click', () => { isChartOpen = false; $('chartSection').classList.add('hidden'); });
-      $('chartTabCategory').addEventListener('click', () => { chartTab = 'category'; setTabStyle($('chartTabCategory'), $('chartTabTrend')); renderCharts(); });
-      $('chartTabTrend').addEventListener('click', () => { chartTab = 'trend'; setTabStyle($('chartTabTrend'), $('chartTabCategory')); renderCharts(); });
-      $('chartScopeMonth').addEventListener('click', () => { chartScope = 'month'; setTabStyle($('chartScopeMonth'), $('chartScopeYear')); renderCategoryChart(); });
-      $('chartScopeYear').addEventListener('click', () => { chartScope = 'year'; setTabStyle($('chartScopeYear'), $('chartScopeMonth')); renderCategoryChart(); });
-      $('trendMonths6').addEventListener('click', () => { trendRange = 6; setTabStyle($('trendMonths6'), $('trendMonths12')); renderTrendChart(); });
-      $('trendMonths12').addEventListener('click', () => { trendRange = 12; setTabStyle($('trendMonths12'), $('trendMonths6')); renderTrendChart(); });
+      $('chartTabCategory').addEventListener('click', () => { chartTab = 'category'; syncTabGroup([[$('chartTabCategory'), true], [$('chartTabTrend'), false]], tabActive, tabIdle); renderCharts(); });
+      $('chartTabTrend').addEventListener('click', () => { chartTab = 'trend'; syncTabGroup([[$('chartTabTrend'), true], [$('chartTabCategory'), false]], tabActive, tabIdle); renderCharts(); });
+      $('chartScopeMonth').addEventListener('click', () => { chartScope = 'month'; syncTabGroup([[$('chartScopeMonth'), true], [$('chartScopeYear'), false]], tabActive, tabIdle); renderCategoryChart(); });
+      $('chartScopeYear').addEventListener('click', () => { chartScope = 'year'; syncTabGroup([[$('chartScopeYear'), true], [$('chartScopeMonth'), false]], tabActive, tabIdle); renderCategoryChart(); });
+      $('trendMonths6').addEventListener('click', () => { trendRange = 6; syncTabGroup([[$('trendMonths6'), true], [$('trendMonths12'), false]], tabActive, tabIdle); renderTrendChart(); });
+      $('trendMonths12').addEventListener('click', () => { trendRange = 12; syncTabGroup([[$('trendMonths12'), true], [$('trendMonths6'), false]], tabActive, tabIdle); renderTrendChart(); });
 
       $('retryLoadButton').addEventListener('click', loadAccountData);
       $('monthFilter').addEventListener('change', renderAll);
@@ -2350,26 +1568,16 @@
       $('recordSearch').addEventListener('input', renderAll);
       $('recordTypeFilter').addEventListener('change', renderAll);
 
-      // 初始化
-      loadPrefs();
-      refreshSelects();
-      renderQuickChips();
+      loadPrefs(); refreshSelects(); renderQuickChips();
       (async function init() {
         try {
           const saved = JSON.parse(localStorage.getItem(KEYS.sbSession) || 'null');
           if (sbUrl && sbAnonKey && saved?.accessToken && saved?.userId) {
-            sbAccessToken = saved.accessToken;
-            sbRefreshToken = saved.refreshToken || '';
-            sbUserId = saved.userId;
-            setConnectedUI(true);
-            return await loadAccountData();
+            sbAccessToken = saved.accessToken; sbRefreshToken = saved.refreshToken || ''; sbUserId = saved.userId;
+            setConnectedUI(true); return await loadAccountData();
           }
-        } catch {
-          localStorage.removeItem(KEYS.sbSession);
-          sbAccessToken = ''; sbRefreshToken = ''; sbUserId = '';
-        }
-        setConnectedUI(false);
-        loadLocal();
+        } catch { localStorage.removeItem(KEYS.sbSession); sbAccessToken = ''; sbRefreshToken = ''; sbUserId = ''; }
+        setConnectedUI(false); loadLocal();
       })();
     </script>
   </body>
