@@ -310,7 +310,7 @@
           <section class="rounded-3xl border border-indigo-100 bg-gradient-to-br from-white to-indigo-50/80 p-5 shadow-lg shadow-indigo-900/5 sm:p-6">
             <div class="mb-4">
               <h2 class="text-lg font-extrabold">🎯 設定每月預算與目標</h2>
-              <p class="mt-1 text-sm text-slate-500">「每個月」支援跨月結轉或每月獨立計算（如存錢）；「目前目標」累積長期儲蓄進度。</p>
+              <p class="mt-1 text-sm text-slate-500">「每個月」控管月度開支；「目前目標」支援拆解階段小目標與隨時暫停休息。</p>
             </div>
             <form id="budgetForm" class="space-y-4">
               <div>
@@ -339,9 +339,20 @@
                 <span>每個月獨立計算（不結轉上月餘額或差額，適合「存錢」等月度定額項目）</span>
               </label>
 
-              <label class="block text-sm font-medium">每月預算／目標金額
+              <label class="block text-sm font-medium"><span id="budgetAmountLabel">每月預算／目標金額</span>
                 <input id="budgetAmount" type="number" min="0.01" max="999999999" step="0.01" required placeholder="例如 8000" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-indigo-600 focus:outline-none" />
               </label>
+
+              <!-- 階段小目標設定（選擇「目前目標」時顯示） -->
+              <div id="budgetMilestonesWrap" class="hidden space-y-2 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-3.5">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <label for="budgetMilestonesInput" class="text-xs font-bold text-emerald-950">🚩 階段小目標（選填，達標後可暫停休息）</label>
+                  <button id="autoSplitMilestonesBtn" type="button" class="rounded-md border border-emerald-300 bg-white px-2.5 py-1 text-[11px] font-bold text-emerald-800 shadow-sm hover:bg-emerald-100">✨ 自動切分 4 階段</button>
+                </div>
+                <input id="budgetMilestonesInput" type="text" maxlength="180" placeholder="逗號分隔，例如：600000, 1000000, 1500000, 2000000" class="block w-full rounded-lg border border-emerald-200 bg-white px-3 py-2 text-xs font-semibold focus:border-emerald-600 focus:outline-none" />
+                <p class="text-[11px] leading-relaxed text-emerald-800/80">將大目標拆成數個小站點，每完成一站即可點選「☕ 暫停休息」犒賞自己。</p>
+              </div>
+
               <p id="budgetMonthLabel" class="text-sm text-slate-500"></p>
               <button id="budgetSubmit" type="submit" class="w-full rounded-xl bg-indigo-700 px-4 py-2.5 font-bold text-white shadow-md shadow-indigo-900/10 transition hover:bg-indigo-800 disabled:opacity-60">💾 儲存此項目</button>
             </form>
@@ -354,7 +365,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <h2 class="text-lg font-extrabold">📊 預算使用情況</h2>
-                <p class="mt-1 text-sm text-slate-500">清楚區分「每個月」月度控管與「目前目標」累積進度。</p>
+                <p class="mt-1 text-sm text-slate-500">清楚區分「每個月」月度控管與「目前目標」階段累積進度。</p>
               </div>
               <div class="inline-flex rounded-xl border border-slate-200 bg-slate-100 p-0.5 text-xs font-bold">
                 <button id="budgetFilterAll" type="button" class="rounded-lg bg-white px-2.5 py-1.5 text-slate-900 shadow-sm">全部</button>
@@ -421,6 +432,8 @@
         budget: 'financeLocalBudgets',
         budgetKinds: 'financeBudgetKinds',
         budgetNoCarry: 'financeBudgetNoCarry',
+        budgetMilestones: 'financeBudgetMilestones',
+        budgetPaused: 'financeBudgetPaused',
         chips: 'financeQuickChips',
         rec: 'financeRecurringTemplates',
         fx: 'financeCustomFxRates'
@@ -441,7 +454,8 @@
       $('monthFilter').value = monthNow;
       $('transactionDate').value = today;
 
-      let transactions = [], budgets = [], quickChips = [], recurringTemplates = [], customFxRates = {}, budgetKindOverrides = {}, budgetNoCarryOverrides = {};
+      let transactions = [], budgets = [], quickChips = [], recurringTemplates = [], customFxRates = {};
+      let budgetKindOverrides = {}, budgetNoCarryOverrides = {}, budgetMilestonesMap = {}, budgetPausedMap = {};
       let isOwner = false, currency = 'HKD', browserStorageMode = false, showAllTransactions = false;
       let repeatCandidate = null, repeatSnapshot = null;
       let sbUrl = 'https://malzsozlmawfohsqpbro.supabase.co';
@@ -480,6 +494,53 @@
       const clampStr = (v, max = 120) => String(v ?? '').trim().slice(0, max);
       const tblName = base => `${/^[a-zA-Z0-9_]{0,24}$/.test(sbPrefix) ? sbPrefix : 'fin_'}${base}`;
       const isMonthlySavingName = name => /存錢|儲蓄/.test(String(name || ''));
+
+      // 解析並正規化階段小目標陣列（支援逗號分隔與千分位格式）
+      function parseMilestones(raw, maxGoal = 0) {
+        let nums = [];
+        if (Array.isArray(raw)) {
+          nums = raw.map(v => safeNum(v));
+        } else {
+          const matches = String(raw || '').match(/\d{1,3}(?:,\d{3})*(?:\.\d+)?|\d+(?:\.\d+)?/g) || [];
+          nums = matches.map(m => safeNum(m.replace(/,/g, '')));
+        }
+        return [...new Set(nums.filter(n => n > 0 && (!maxGoal || n < maxGoal)))].sort((a, b) => a - b);
+      }
+
+      function getGoalMilestones(category, maxGoal = 0) {
+        const clean = stripBudgetPrefix(category);
+        return parseMilestones(budgetMilestonesMap[clean] || [], maxGoal);
+      }
+
+      function setGoalMilestones(category, rawList, maxGoal = 0) {
+        const clean = stripBudgetPrefix(category);
+        if (!clean) return;
+        const parsed = parseMilestones(rawList, maxGoal);
+        if (parsed.length) budgetMilestonesMap[clean] = parsed;
+        else delete budgetMilestonesMap[clean];
+        savePrefs();
+      }
+
+      function getGoalPauseState(category) {
+        const clean = stripBudgetPrefix(category);
+        const st = budgetPausedMap[clean];
+        return st && st.paused ? st : null;
+      }
+
+      function setGoalPauseState(category, paused, note = '') {
+        const clean = stripBudgetPrefix(category);
+        if (!clean) return;
+        if (paused) {
+          budgetPausedMap[clean] = {
+            paused: true,
+            sinceMonth: $('monthFilter').value || monthNow,
+            note: clampStr(note || '達成階段目標，暫停休息充電中 ☕', 80)
+          };
+        } else {
+          delete budgetPausedMap[clean];
+        }
+        savePrefs();
+      }
 
       // Lv.1 ~ Lv.99 倍升等級表（Lv.5 之後每級所需筆數以 1.05 倍遞增至 Lv.99）
       function getLevelTitle(lv) {
@@ -521,7 +582,7 @@
           .replace(/\/+$/, '');
       }
 
-      // 預算分類與計算模式編解碼（支援「目前目標」「每個月跨月結轉」「每個月獨立計算」）
+      // 預算分類與計算模式編解碼
       function stripBudgetPrefix(rawCat) {
         return clampStr(String(rawCat || '').replace(ALL_BUDGET_PREFIXES, ''), 40);
       }
@@ -621,7 +682,7 @@
         }
       }
 
-      // 激勵系統（Lv.1 ~ Lv.99 倍升進度計算）
+      // 激勵系統（Lv.1 ~ Lv.99 倍升進度計算 + 目標休息狀態提示）
       function updateMotivationBoard(monthBalance, monthBudgets) {
         const dateSet = new Set(transactions.map(t => t.date).filter(d => /^\d{4}-\d{2}-\d{2}$/.test(d)));
         let streak = 0;
@@ -652,10 +713,12 @@
         const leveledUp = lastKnownLevel !== null && tier.lv > lastKnownLevel;
         lastKnownLevel = tier.lv;
 
-        const savingsItems = monthBudgets.filter(b => b.isSavings || b.isMonthlySaving);
+        const pausedGoal = monthBudgets.find(b => b.isSavings && b.isPaused);
+        const savingsItems = monthBudgets.filter(b => (b.isSavings && !b.isPaused) || b.isMonthlySaving);
         const totalSavedMonth = savingsItems.reduce((s, b) => s + b.spentAmount, 0);
         let tip = '💡 隨手記下一筆，掌控每月開支與儲蓄目標！';
         if (leveledUp) tip = `🎊 恭喜晉升至 Lv.${tier.lv}！繼續向 Lv.${MAX_LEVEL} 邁進！`;
+        else if (pausedGoal) tip = `☕ 「${pausedGoal.category}」目前暫停休息充電中，放鬆一下再出發！`;
         else if (streak >= 7) tip = `🔥 太強了！已連續記帳 ${streak} 天，財務習慣正在發光！`;
         else if (totalSavedMonth > 0) tip = `🎯 本月已存入 ${formatMoney(totalSavedMonth)}，繼續保持！`;
         else if (monthBalance > 0) tip = `🌈 本月目前結餘為正數 ${formatMoney(monthBalance)}，離目標更近一步！`;
@@ -708,6 +771,8 @@
           ? 'rounded-lg bg-emerald-600 px-3 py-2 text-xs font-bold text-white shadow-sm transition'
           : 'rounded-lg px-3 py-2 text-xs font-bold text-slate-600 transition hover:text-slate-900';
         $('budgetNoCarryWrap').classList.toggle('hidden', isGoal);
+        $('budgetMilestonesWrap').classList.toggle('hidden', !isGoal);
+        $('budgetAmountLabel').textContent = isGoal ? '總目標金額（終點）' : '每月預算／存錢金額';
       }
 
       function populateBudgetSelect(preferred = '') {
@@ -743,6 +808,8 @@
         try { customFxRates = JSON.parse(localStorage.getItem(KEYS.fx)) || {}; } catch { customFxRates = {}; }
         try { budgetKindOverrides = JSON.parse(localStorage.getItem(KEYS.budgetKinds)) || {}; } catch { budgetKindOverrides = {}; }
         try { budgetNoCarryOverrides = JSON.parse(localStorage.getItem(KEYS.budgetNoCarry)) || {}; } catch { budgetNoCarryOverrides = {}; }
+        try { budgetMilestonesMap = JSON.parse(localStorage.getItem(KEYS.budgetMilestones)) || {}; } catch { budgetMilestonesMap = {}; }
+        try { budgetPausedMap = JSON.parse(localStorage.getItem(KEYS.budgetPaused)) || {}; } catch { budgetPausedMap = {}; }
         try {
           const cfg = JSON.parse(localStorage.getItem(KEYS.sbConfig) || 'null');
           if (cfg?.url) { sbUrl = normalizeSupabaseUrl(cfg.url); $('sbUrlInput').value = sbUrl; }
@@ -757,6 +824,8 @@
           localStorage.setItem(KEYS.fx, JSON.stringify(customFxRates));
           localStorage.setItem(KEYS.budgetKinds, JSON.stringify(budgetKindOverrides));
           localStorage.setItem(KEYS.budgetNoCarry, JSON.stringify(budgetNoCarryOverrides));
+          localStorage.setItem(KEYS.budgetMilestones, JSON.stringify(budgetMilestonesMap));
+          localStorage.setItem(KEYS.budgetPaused, JSON.stringify(budgetPausedMap));
           localStorage.setItem(KEYS.sbConfig, JSON.stringify({ url: sbUrl, anonKey: sbAnonKey, prefix: sbPrefix }));
         } catch {}
       };
@@ -873,7 +942,7 @@
         });
       }
 
-      // 跨月預算與結餘計算（支援「每個月獨立計算」不結轉上月）
+      // 跨月預算與累積目標計算
       const nextMonthKey = m => {
         const [y, mo] = m.split('-').map(Number);
         const d = new Date(Date.UTC(y, mo, 1));
@@ -912,9 +981,26 @@
             const spent = spentMap.get(cat) || 0;
 
             if (sav) {
-              const avail = carry < 0 ? base + Math.abs(carry) : base;
-              nextCarried.set(cat, carry + spent - base);
-              return { ...item, isSavings: true, noCarryover: false, isMonthlySaving: false, baseAmount: base, carryOver: carry, availableAmount: avail, spentAmount: spent };
+              const cumSaved = transactions
+                .filter(t => t.type === 'expense' && String(t.category || '其他') === cat && (t.month || String(t.date || '').slice(0, 7)) <= targetMonth)
+                .reduce((s, t) => s + (Number(t.amount) || 0), 0);
+              const milestones = getGoalMilestones(cat, base);
+              const pauseInfo = getGoalPauseState(cat);
+              nextCarried.set(cat, Math.max(0, cumSaved - spent));
+              return {
+                ...item,
+                isSavings: true,
+                noCarryover: false,
+                isMonthlySaving: false,
+                baseAmount: base,
+                carryOver: Math.max(0, cumSaved - spent),
+                availableAmount: base,
+                spentAmount: spent,
+                cumulativeSaved: cumSaved,
+                milestones,
+                isPaused: Boolean(pauseInfo?.paused),
+                pauseInfo
+              };
             }
             if (noCarry) {
               nextCarried.set(cat, 0);
@@ -1219,8 +1305,10 @@
         const monthBudgets = budgetsWithCarryover(month);
         const monthlyGroup = monthBudgets.filter(b => !b.isSavings);
         const goalGroup = monthBudgets.filter(b => b.isSavings);
+        const activeGoals = goalGroup.filter(b => !b.isPaused);
+        const pausedGoalCount = goalGroup.length - activeGoals.length;
         const monthlyCapSum = monthlyGroup.reduce((s, b) => s + (Number(b.availableAmount) || 0), 0);
-        const goalCapSum = goalGroup.reduce((s, b) => s + (Number(b.availableAmount) || 0), 0);
+        const goalCapSum = activeGoals.reduce((s, b) => s + (Number(b.availableAmount) || 0), 0);
         const budgetSum = monthlyCapSum + goalCapSum;
 
         $('incomeTotal').textContent = formatMoney(totalInc);
@@ -1233,10 +1321,10 @@
         $('budgetTotal').textContent = formatMoney(budgetSum);
         $('budgetTotal').className = `mt-2 text-2xl font-extrabold ${budgetSum < 0 ? 'text-rose-700' : 'text-indigo-700'}`;
         $('budgetTotalBreakdown').textContent = monthBudgets.length
-          ? `📅 每月 ${formatMoney(monthlyCapSum)} ・ 🎯 目標 ${formatMoney(goalCapSum)}`
+          ? `📅 每月 ${formatMoney(monthlyCapSum)} ・ 🎯 進行中目標 ${formatMoney(goalCapSum)}${pausedGoalCount ? `（${pausedGoalCount} 項休息中）` : ''}`
           : '';
         $('budgetRemaining').textContent = monthBudgets.length
-          ? `共 ${monthlyGroup.length} 項每月項目、${goalGroup.length} 項目前目標`
+          ? `共 ${monthlyGroup.length} 項每月項目、${goalGroup.length} 項目前目標${pausedGoalCount ? `（含 ${pausedGoalCount} 項暫停休息中）` : ''}`
           : '尚未設定預算或目標';
 
         updateMotivationBoard(balance, monthBudgets);
@@ -1246,31 +1334,92 @@
         renderCharts();
       }
 
-      // 單張預算／目標卡片建構
+      // 單張預算／目標卡片建構（含階段小目標里程碑與暫停休息控制）
       function buildBudgetCard(item, monthTxs, remDays) {
         const spent = monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((s, t) => s + (Number(t.amount) || 0), 0);
         const cap = Number(item.availableAmount) || 0, base = Number(item.baseAmount) || 0, carry = Number(item.carryOver) || 0;
         const bar = el('div', 'h-full rounded-full transition-all duration-500');
         let amtTxt, amtCls, detailTxt, detailCls = 'mt-1 text-xs text-slate-500', statusTxt, statusCls = 'text-xs text-slate-500';
+        let milestoneBlock = null;
 
         if (item.isSavings) {
-          const carriedSaved = carry > base ? carry - base : Math.max(0, carry);
-          const totalSaved = spent + carriedSaved;
+          const totalSaved = Number(item.cumulativeSaved) || 0;
+          const priorSaved = Math.max(0, totalSaved - spent);
           const met = totalSaved >= cap;
+          const isPaused = Boolean(item.isPaused);
+          const milestones = Array.isArray(item.milestones) ? item.milestones : [];
+
           amtTxt = `已存 ${formatMoney(totalSaved)} / 目標 ${formatMoney(cap)}`;
-          amtCls = `text-sm ${met ? 'font-bold text-emerald-700' : 'text-slate-700'}`;
-          detailTxt = carry > base ? `本月目標 ${formatMoney(base)}（上月結轉 ${formatMoney(carry)} 扣抵基準後淨存 ${formatMoney(carriedSaved)} ＋ 本月新增 ${formatMoney(spent)}）`
-            : carry > 0 ? `本月目標 ${formatMoney(base)}（含上月結轉 ${formatMoney(carry)} ＋ 本月新增 ${formatMoney(spent)}）`
-            : carry < 0 ? `本月目標 ${formatMoney(base)} ＋ 上月待補存差額 ${formatMoney(Math.abs(carry))}`
-            : `本月目標 ${formatMoney(base)}（無上月結轉）`;
-          if (carry !== 0) detailCls = `mt-1 text-xs font-medium ${carry > 0 ? 'text-emerald-700' : 'text-amber-700'}`;
-          bar.classList.add('bg-gradient-to-r', 'from-emerald-500', 'to-teal-500');
-          bar.style.width = `${cap > 0 ? Math.min(100, (totalSaved / cap) * 100) : 100}%`;
-          if (met) {
-            statusCls = 'text-xs font-bold text-emerald-700';
-            statusTxt = totalSaved > cap ? `🎉 已達成目標！多存 ${formatMoney(totalSaved - cap)}（結轉至下月）` : '🎉 已達成本月儲蓄目標';
+          amtCls = `text-sm ${isPaused ? 'font-bold text-amber-800' : met ? 'font-bold text-emerald-700' : 'text-slate-700'}`;
+
+          if (isPaused) {
+            detailTxt = `☕ ${item.pauseInfo?.note || '暫停休息充電中'}（自 ${item.pauseInfo?.sinceMonth || monthNow} 起，已累積進度完整保留）`;
+            detailCls = 'mt-1 text-xs font-semibold text-amber-800';
           } else {
-            statusTxt = `已存 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%（尚差 ${formatMoney(cap - totalSaved)} 達成目標）`;
+            detailTxt = priorSaved > 0
+              ? `總目標 ${formatMoney(base)}（前期累積 ${formatMoney(priorSaved)} ＋ 本月新增 ${formatMoney(spent)}）`
+              : `總目標 ${formatMoney(base)}（本月累積 ${formatMoney(spent)}）`;
+          }
+
+          bar.classList.add('bg-gradient-to-r', ...(isPaused ? ['from-amber-400', 'to-orange-400'] : ['from-emerald-500', 'to-teal-500']));
+          bar.style.width = `${cap > 0 ? Math.min(100, (totalSaved / cap) * 100) : 100}%`;
+
+          if (isPaused) {
+            statusCls = 'text-xs font-bold text-amber-800';
+            statusTxt = `☕ 暫停休息中（總進度 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%，隨時可點選「恢復目標」）`;
+          } else if (met) {
+            statusCls = 'text-xs font-bold text-emerald-700';
+            statusTxt = totalSaved > cap ? `🎉 已達成總目標！超越目標 ${formatMoney(totalSaved - cap)}` : '🎉 恭喜達成總目標！可設定下一階段目標或休息一陣';
+          } else {
+            statusTxt = `總進度 ${Math.round(cap ? (totalSaved / cap) * 100 : 0)}%（尚差 ${formatMoney(cap - totalSaved)} 達成總目標）`;
+          }
+
+          // 階段小目標進度與里程碑徽章
+          if (milestones.length) {
+            const nextIdx = milestones.findIndex(m => totalSaved < m);
+            const activeTarget = nextIdx === -1 ? cap : milestones[nextIdx];
+            const stageNum = nextIdx === -1 ? milestones.length + 1 : nextIdx + 1;
+            const totalStages = milestones.length + 1;
+            const stageRatio = activeTarget > 0 ? Math.min(100, (totalSaved / activeTarget) * 100) : 100;
+            const stageMet = totalSaved >= activeTarget;
+
+            const stageFill = el('div', `h-full rounded-full transition-all duration-500 ${isPaused ? 'bg-amber-500' : 'bg-gradient-to-r from-teal-500 to-cyan-500'}`);
+            stageFill.style.width = `${stageRatio}%`;
+
+            const pills = [...milestones, cap].map((val, idx) => {
+              const isFinal = idx === milestones.length;
+              const done = totalSaved >= val;
+              const isCurrent = !done && (idx === 0 || totalSaved >= milestones[idx - 1]);
+              const cls = done
+                ? 'border-emerald-300 bg-emerald-100/90 text-emerald-900'
+                : isCurrent
+                  ? (isPaused ? 'border-amber-300 bg-amber-100 text-amber-950 ring-1 ring-amber-300' : 'border-cyan-400 bg-cyan-50 text-cyan-950 ring-1 ring-cyan-300')
+                  : 'border-slate-200 bg-white/80 text-slate-500';
+              const prefix = done ? '✅' : isFinal ? '🏁' : isCurrent ? '🚩' : '🔒';
+              return el('span', {
+                className: `inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-bold ${cls}`,
+                text: `${prefix} ${isFinal ? '終點' : `第${idx + 1}站`} ${formatMoney(val)}`
+              });
+            });
+
+            milestoneBlock = el('div', `mt-2.5 space-y-2 rounded-xl border p-2.5 ${isPaused ? 'border-amber-200/80 bg-white/80' : 'border-emerald-200/80 bg-white/90'}`,
+              el('div', 'flex flex-wrap items-center justify-between gap-1 text-xs font-bold',
+                el('span', {
+                  className: isPaused ? 'text-amber-900' : 'text-teal-900',
+                  text: nextIdx === -1
+                    ? `🏁 全部小目標已達標！衝刺最終終點（第 ${stageNum}/${totalStages} 站）`
+                    : `🚩 當前小目標（第 ${stageNum}/${totalStages} 站）：${formatMoney(activeTarget)}`
+                }),
+                el('span', {
+                  className: stageMet ? 'text-emerald-700' : 'text-slate-600',
+                  text: stageMet
+                    ? '✅ 本站已達標！'
+                    : `達成 ${Math.round(stageRatio)}%・還差 ${formatMoney(activeTarget - totalSaved)}`
+                })
+              ),
+              el('div', 'h-2 overflow-hidden rounded-full bg-slate-200/80', stageFill),
+              el('div', 'flex flex-wrap gap-1.5 pt-0.5', ...pills)
+            );
           }
         } else if (item.isMonthlySaving) {
           const met = spent >= cap && cap > 0;
@@ -1314,16 +1463,45 @@
         }
 
         const cardTone = item.isSavings
-          ? 'border-emerald-100 bg-emerald-50/35'
+          ? (item.isPaused ? 'border-amber-200 bg-amber-50/45' : 'border-emerald-100 bg-emerald-50/35')
           : item.isMonthlySaving
             ? 'border-teal-200/80 bg-teal-50/35'
             : 'border-indigo-100/80 bg-slate-50/60';
-        const row = el('div', `rounded-2xl border p-3.5 ${cardTone}`);
+        const row = el('div', `rounded-2xl border p-3.5 transition ${cardTone}`);
+
+        const milestoneBtn = isOwner && item.isSavings && el('button', {
+          type: 'button',
+          text: item.milestones?.length ? `🚩 小目標 (${item.milestones.length})` : '🚩 設定小目標',
+          className: 'rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900 shadow-sm hover:bg-teal-100',
+          onClick: () => toggleMilestoneEditor(item, row)
+        });
+
+        const pauseBtn = isOwner && item.isSavings && el('button', {
+          type: 'button',
+          text: item.isPaused ? '▶️ 恢復目標' : '☕ 暫停休息',
+          className: item.isPaused
+            ? 'ml-1.5 rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-semibold text-white shadow-sm hover:bg-emerald-800'
+            : 'ml-1.5 rounded-md border border-amber-300 bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-900 shadow-sm hover:bg-amber-100',
+          onClick: () => {
+            const nextPaused = !item.isPaused;
+            setGoalPauseState(item.category, nextPaused);
+            renderAll();
+            if (nextPaused) {
+              celebrate(['☕', '🌿', '✨']);
+              showStatus(`已將「${item.category}」設為暫停休息一陣，已存進度完整保留！`, 'info');
+            } else {
+              celebrate(['🚀', '🎯', '✨']);
+              showStatus(`已恢復「${item.category}」累積目標，繼續朝下一站前進！`, 'success');
+            }
+          }
+        });
+
         const editBtn = isOwner && el('button', {
           type: 'button', text: '編輯',
-          className: 'rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-indigo-800 shadow-sm hover:bg-indigo-50',
+          className: `${item.isSavings ? 'ml-1.5' : ''} rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-indigo-800 shadow-sm hover:bg-indigo-50`,
           onClick: () => toggleBudgetEditor(item, row)
         });
+
         const delBtn = isOwner && el('button', {
           type: 'button', text: '刪除',
           className: 'ml-1.5 rounded-md bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100',
@@ -1333,26 +1511,111 @@
             delete budgetKindOverrides[item.category];
             delete budgetNoCarryOverrides[item.id];
             delete budgetNoCarryOverrides[item.category];
+            delete budgetMilestonesMap[item.category];
+            delete budgetPausedMap[item.category];
             savePrefs();
           }, `已刪除「${item.category}」。`)
         });
 
         row.append(
           el('div', 'flex items-center justify-between gap-2',
-            el('div', 'flex items-center gap-1.5',
+            el('div', 'flex flex-wrap items-center gap-1.5',
               el('span', { className: 'font-bold text-slate-800', text: `${catIcon(item.category)} ${item.category}` }),
+              item.isSavings && item.isPaused && el('span', { className: 'rounded-full bg-amber-200/90 px-2 py-0.5 text-[10px] font-extrabold text-amber-950', text: '☕ 暫停休息中' }),
               !item.isSavings && item.noCarryover && el('span', { className: 'rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800', text: '每月獨立' })
             ),
             el('span', { className: amtCls, text: amtTxt })
           ),
           el('p', { className: detailCls, text: detailTxt }),
+          milestoneBlock,
           el('div', 'mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200/70', bar),
           el('div', 'mt-2 flex flex-wrap items-center justify-between gap-2',
             el('span', { className: statusCls, text: statusTxt }),
-            el('div', 'flex items-center', editBtn, delBtn)
+            el('div', 'flex flex-wrap items-center gap-y-1', milestoneBtn, pauseBtn, editBtn, delBtn)
           )
         );
         return row;
+      }
+
+      // 內嵌小目標快速設定面板
+      function toggleMilestoneEditor(item, row) {
+        const next = row.nextElementSibling;
+        if (next?.dataset.editor === 'milestones') return next.remove();
+        if (next?.dataset.editor) next.remove();
+
+        const cap = Number(item.baseAmount || item.amount) || 0;
+        const currentList = getGoalMilestones(item.category, cap);
+        const input = el('input', {
+          type: 'text',
+          maxlength: 180,
+          value: currentList.join(', '),
+          placeholder: '逗號分隔小目標金額，例如：600000, 1000000, 1500000, 2000000',
+          className: 'mt-1.5 block w-full rounded-lg border border-teal-300 bg-white px-3 py-1.5 text-xs font-semibold focus:border-teal-600 focus:outline-none'
+        });
+
+        const makePresetBtn = (label, fn) => el('button', {
+          type: 'button',
+          text: label,
+          className: 'rounded-md border border-teal-200 bg-white px-2.5 py-1 text-[11px] font-bold text-teal-900 hover:bg-teal-100',
+          onClick: () => {
+            const generated = fn();
+            input.value = generated.join(', ');
+          }
+        });
+
+        const splitEven = parts => Array.from({ length: parts - 1 }, (_, i) => Math.round((cap * (i + 1)) / parts));
+        const splitStep500k = () => {
+          const step = cap >= 1000000 ? 500000 : Math.max(10000, Math.round(cap / 4));
+          const arr = [];
+          for (let v = step; v < cap; v += step) arr.push(v);
+          return arr;
+        };
+
+        const form = el('form', {
+          dataset: { editor: 'milestones' },
+          className: 'mt-2 space-y-2.5 rounded-2xl border border-teal-200 bg-teal-50/85 p-3.5',
+          onSubmit: e => {
+            e.preventDefault();
+            const parsed = parseMilestones(input.value, cap);
+            setGoalMilestones(item.category, parsed, cap);
+            renderAll();
+            celebrate(['🚩', '🎯', '✨']);
+            showStatus(
+              parsed.length
+                ? `已為「${item.category}」設定 ${parsed.length} 個階段小目標！達成後可隨時暫停休息。`
+                : `已清除「${item.category}」的階段小目標。`,
+              'success'
+            );
+          }
+        },
+          el('div', 'flex flex-wrap items-center justify-between gap-2',
+            el('span', { className: 'text-xs font-extrabold text-teal-950', text: `🚩 設定「${item.category}」階段小目標（總目標 ${formatMoney(cap)}）` }),
+            el('div', 'flex flex-wrap gap-1.5',
+              makePresetBtn('均分 3 站', () => splitEven(3)),
+              makePresetBtn('均分 4 站', () => splitEven(4)),
+              makePresetBtn('均分 5 站', () => splitEven(5)),
+              cap >= 1000000 && makePresetBtn('每 50 萬一站', splitStep500k)
+            )
+          ),
+          input,
+          el('div', 'flex flex-wrap items-center justify-between gap-2',
+            el('button', {
+              type: 'button',
+              text: '清空小目標',
+              className: 'rounded-lg border border-rose-200 bg-white px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-50',
+              onClick: () => {
+                setGoalMilestones(item.category, [], cap);
+                renderAll();
+                showStatus(`已清空「${item.category}」的小目標。`, 'info');
+              }
+            }),
+            el('div', 'flex gap-2',
+              el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }),
+              el('button', { type: 'submit', text: '儲存小目標', className: 'rounded-lg bg-teal-700 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-800' })
+            )
+          )
+        );
+        row.after(form);
       }
 
       // 預算使用情況：分成「每個月」與「目前目標」兩大分類區塊
@@ -1399,20 +1662,17 @@
         }
 
         if (budgetViewFilter === 'all' || budgetViewFilter === 'goal') {
-          const gSaved = goalGroup.reduce((s, item) => {
-            const spent = monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0);
-            const base = Number(item.baseAmount) || 0, carry = Number(item.carryOver) || 0;
-            const carriedSaved = carry > base ? carry - base : Math.max(0, carry);
-            return s + spent + carriedSaved;
-          }, 0);
+          const gSaved = goalGroup.reduce((s, item) => s + (Number(item.cumulativeSaved) || 0), 0);
           const gCap = goalGroup.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
           const gPct = gCap > 0 ? Math.round((gSaved / gCap) * 100) : 0;
+          const pausedCnt = goalGroup.filter(g => g.isPaused).length;
 
           sections.push(el('div', 'space-y-3 rounded-2xl border border-emerald-200/80 bg-emerald-50/35 p-3.5',
             el('div', 'flex flex-wrap items-center justify-between gap-2 border-b border-emerald-100 pb-2.5',
-              el('div', 'flex items-center gap-2',
+              el('div', 'flex flex-wrap items-center gap-2',
                 el('span', { className: 'text-sm font-extrabold text-emerald-950', text: '🎯 目前目標（累積儲蓄）' }),
-                el('span', { className: 'rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800', text: `${goalGroup.length} 項` })
+                el('span', { className: 'rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800', text: `${goalGroup.length} 項` }),
+                pausedCnt > 0 && el('span', { className: 'rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-900', text: `☕ ${pausedCnt} 項休息中` })
               ),
               goalGroup.length > 0 && el('span', {
                 className: 'text-xs font-bold text-emerald-800',
@@ -1431,6 +1691,8 @@
       function toggleBudgetEditor(item, row) {
         const next = row.nextElementSibling;
         if (next?.dataset.editor === 'budget') return next.remove();
+        if (next?.dataset.editor) next.remove();
+
         const nameIn = el('input', { type: 'text', required: true, maxlength: 40, value: item.category, className: 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
         const amtIn = el('input', { type: 'number', min: '0.01', max: '999999999', step: '0.01', required: true, value: String(item.baseAmount || item.amount), className: 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
         const kindSel = el('select', 'mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold',
@@ -1445,8 +1707,26 @@
           el('span', { text: '每個月獨立計算（不結轉上月餘額或差額）' })
         );
 
+        const msIn = el('input', {
+          type: 'text',
+          maxlength: 180,
+          value: getGoalMilestones(item.category, Number(item.baseAmount || item.amount)).join(', '),
+          placeholder: '逗號分隔小目標，例如：600000, 1000000, 2000000',
+          className: 'mt-1 block w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold'
+        });
+        const pauseChk = el('input', { type: 'checkbox', checked: Boolean(item.isPaused), className: 'h-4 w-4 accent-amber-600' });
+        const goalOptsWrap = el('div', `space-y-2 rounded-xl border border-emerald-200 bg-white/90 p-2.5 ${item.isSavings ? '' : 'hidden'}`,
+          el('label', { className: 'block text-xs font-semibold text-emerald-950', text: '🚩 階段小目標（選填，逗號分隔）' }, msIn),
+          el('label', 'flex cursor-pointer items-center gap-2 text-xs font-semibold text-amber-900',
+            pauseChk,
+            el('span', { text: '☕ 暫停休息一陣（保留累積進度，不計入當月新增壓力）' })
+          )
+        );
+
         kindSel.addEventListener('change', () => {
-          noCarryLbl.classList.toggle('hidden', kindSel.value === 'goal');
+          const isGoal = kindSel.value === 'goal';
+          noCarryLbl.classList.toggle('hidden', isGoal);
+          goalOptsWrap.classList.toggle('hidden', !isGoal);
         });
         nameIn.addEventListener('input', () => {
           if (isMonthlySavingName(nameIn.value)) noCarryChk.checked = true;
@@ -1466,22 +1746,32 @@
               if (item.category && item.category !== newName) {
                 delete budgetKindOverrides[item.category];
                 delete budgetNoCarryOverrides[item.category];
-                savePrefs();
+                delete budgetMilestonesMap[item.category];
+                delete budgetPausedMap[item.category];
               }
+              if (newSav) {
+                setGoalMilestones(newName, msIn.value, newAmt);
+                setGoalPauseState(newName, pauseChk.checked, item.pauseInfo?.note);
+              } else {
+                delete budgetMilestonesMap[newName];
+                delete budgetPausedMap[newName];
+              }
+              savePrefs();
               await patchRecord('budgets', item.id, { category: encodedCategory, amount: newAmt, is_savings: newSav }, upd => {
                 budgets = budgets.map(b => b.id === item.id ? decodeBudgetRecord({ ...b, ...upd, category: encodedCategory, amount: newAmt, is_savings: newSav, noCarryover: newNoCarry }) : b);
               });
               renderAll();
-              showStatus(`已更新「${newName}」（${newSav ? '🎯 目前目標' : newNoCarry ? '📅 每個月獨立計算' : '📅 每個月'}）：${formatMoney(newAmt)}`, 'success');
+              showStatus(`已更新「${newName}」（${newSav ? (pauseChk.checked ? '🎯 目前目標・☕ 暫停休息中' : '🎯 目前目標') : newNoCarry ? '📅 每個月獨立計算' : '📅 每個月'}）：${formatMoney(newAmt)}`, 'success');
             } catch (err) { showStatus(sbError(err), 'error'); }
           }
         },
           el('div', 'grid gap-2 sm:grid-cols-3',
             el('label', { className: 'text-xs font-semibold text-slate-700', text: '歸入分類' }, kindSel),
             el('label', { className: 'text-xs font-semibold text-slate-700', text: '項目名稱' }, nameIn),
-            el('label', { className: 'text-xs font-semibold text-slate-700', text: '每月基準金額' }, amtIn)
+            el('label', { className: 'text-xs font-semibold text-slate-700', text: '基準／總目標金額' }, amtIn)
           ),
           noCarryLbl,
+          goalOptsWrap,
           el('div', 'flex justify-end gap-2',
             el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }),
             el('button', { type: 'submit', text: '儲存修改', className: 'rounded-lg bg-indigo-700 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-800' })
@@ -1703,6 +1993,9 @@
           createdAt: new Date().toISOString()
         });
         setBudgetOverrides(decoded.id, decoded.category, decoded.isSavings, decoded.noCarryover);
+        if (decoded.isSavings && Array.isArray(raw.milestones)) {
+          setGoalMilestones(decoded.category, raw.milestones, amount);
+        }
         return decoded;
       }
 
@@ -1715,6 +2008,16 @@
           if (!Array.isArray(parsed?.transactions) || !Array.isArray(parsed?.budgets)) return showStatus('備份檔格式不正確。', 'error');
           const cleanTxs = parsed.transactions.slice(0, 2000).map(sanitizeTx).filter(Boolean);
           const cleanBudgets = parsed.budgets.slice(0, 500).map(sanitizeBudget).filter(Boolean);
+
+          if (parsed.budgetMilestones && typeof parsed.budgetMilestones === 'object') {
+            Object.entries(parsed.budgetMilestones).forEach(([cat, list]) => setGoalMilestones(cat, list));
+          }
+          if (parsed.budgetPaused && typeof parsed.budgetPaused === 'object') {
+            Object.entries(parsed.budgetPaused).forEach(([cat, info]) => {
+              if (info?.paused) budgetPausedMap[stripBudgetPrefix(cat)] = { paused: true, sinceMonth: clampStr(info.sinceMonth || monthNow, 10), note: clampStr(info.note || '', 80) };
+            });
+            savePrefs();
+          }
 
           if (browserStorageMode) {
             transactions = cleanTxs; budgets = cleanBudgets; saveLocal(); renderAll();
@@ -1790,6 +2093,13 @@
         finally { btn.disabled = false; btn.textContent = '✨ 新增紀錄'; }
       });
 
+      $('autoSplitMilestonesBtn').addEventListener('click', () => {
+        const goalAmt = safeNum($('budgetAmount').value);
+        if (!goalAmt) return showStatus('請先輸入「總目標金額」，再點選自動切分小目標。', 'info');
+        const parts = [0.25, 0.5, 0.75].map(r => Math.round(goalAmt * r)).filter(v => v > 0 && v < goalAmt);
+        $('budgetMilestonesInput').value = parts.join(', ');
+      });
+
       $('budgetForm').addEventListener('submit', async e => {
         e.preventDefault();
         const isCustom = $('budgetCategory').value === CUSTOM_OPT;
@@ -1798,6 +2108,7 @@
         const month = $('monthFilter').value || monthNow;
         const isSavings = budgetFormIsGoal;
         const noCarryover = isSavings ? false : Boolean($('budgetFormNoCarry').checked);
+        const rawMilestones = $('budgetMilestonesInput').value;
         if (!category || !amount) return showStatus('請輸入有效的項目名稱與金額。', 'error');
         const encodedCategory = encodeBudgetCategory(category, isSavings, noCarryover);
 
@@ -1827,11 +2138,24 @@
             budgets.push(decodeBudgetRecord({ ...(created || {}), category: encodedCategory, amount, month, currency, is_savings: isSavings, noCarryover }));
             saveLocal();
           }
-          $('budgetAmount').value = ''; $('budgetCustomName').value = '';
+
+          if (isSavings) {
+            setGoalMilestones(category, rawMilestones, amount);
+          } else {
+            delete budgetMilestonesMap[category];
+            delete budgetPausedMap[category];
+            savePrefs();
+          }
+
+          const savedMsCount = isSavings ? getGoalMilestones(category, amount).length : 0;
+          $('budgetAmount').value = ''; $('budgetCustomName').value = ''; $('budgetMilestonesInput').value = '';
           populateBudgetSelect(category);
           renderAll();
           celebrate(isSavings || isMonthlySavingName(category) ? ['🎯', '🐷', '🎉'] : ['📅', '✨', '💪']);
-          showStatus(`已儲存 ${month}「${category}」（${isSavings ? '目前目標' : noCarryover ? '每個月獨立計算' : '每個月'}）：${formatMoney(amount)}`, 'success');
+          showStatus(
+            `已儲存 ${month}「${category}」（${isSavings ? `目前目標${savedMsCount ? `・含 ${savedMsCount} 個小目標` : ''}` : noCarryover ? '每個月獨立計算' : '每個月'}）：${formatMoney(amount)}`,
+            'success'
+          );
         } catch (err) { showStatus(sbError(err), 'error'); }
         finally { btn.disabled = false; btn.textContent = '💾 儲存此項目'; }
       });
@@ -1937,6 +2261,7 @@
           const isGoal = existing ? Boolean(existing.isSavings) : false;
           setBudgetFormKind(isGoal);
           $('budgetFormNoCarry').checked = existing ? Boolean(existing.noCarryover) : isMonthlySavingName(val);
+          $('budgetMilestonesInput').value = isGoal ? getGoalMilestones(val, Number(existing?.amount || 0)).join(', ') : '';
         }
       });
       $('toggleCustomBudgetBtn').addEventListener('click', () => {
@@ -1998,7 +2323,7 @@
 
       $('exportMonthCsvBtn').addEventListener('click', () => exportCsv('month'));
       $('exportAllCsvBtn').addEventListener('click', () => exportCsv('all'));
-      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify({ version: 2, backend: 'supabase', exportedAt: new Date().toISOString(), currency, transactions, budgets, quickChips, recurringTemplates }, null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
+      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify({ version: 3, backend: 'supabase', exportedAt: new Date().toISOString(), currency, transactions, budgets, budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, quickChips, recurringTemplates }, null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
 
       const setTabStyle = (activeBtn, otherBtn) => {
         activeBtn.className = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm';
