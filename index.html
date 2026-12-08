@@ -545,7 +545,11 @@
         lastKnownLevel = tier.lv;
 
         const pausedGoal = monthBudgets.find(b => b.isSavings && b.isPaused);
-        const totalSavedMonth = monthBudgets.filter(b => (b.isSavings && !b.isPaused) || b.isMonthlySaving).reduce((s, b) => s + b.spentAmount, 0);
+        const activeGoalOverlap = monthBudgets.filter(b => b.isSavings && !b.isPaused).reduce((s, g) => s + (Number(g.spentAmount) || 0), 0);
+        const totalSavedMonth = monthBudgets
+          .filter(b => (b.isSavings && !b.isPaused) || b.isMonthlySaving)
+          .reduce((s, b) => s + (b.isMonthlySaving && b.linkedGoalSpent > 0 ? Math.max(0, b.spentAmount - activeGoalOverlap) : b.spentAmount), 0);
+
         $('dailyMotivationTip').textContent = leveledUp ? `🎊 恭喜晉升至 Lv.${tier.lv}！繼續向 Lv.${MAX_LEVEL} 邁進！`
           : pausedGoal ? `☕ 「${pausedGoal.category}」目前暫停休息充電中，放鬆一下再出發！`
           : streak >= 7 ? `🔥 太強了！已連續記帳 ${streak} 天，財務習慣正在發光！`
@@ -748,20 +752,27 @@
           transactions.filter(t => t.type === 'expense' && (t.month || String(t.date || '').slice(0, 7)) === m).forEach(t => {
             const c = String(t.category || '其他'); spentMap.set(c, (spentMap.get(c) || 0) + (Number(t.amount) || 0));
           });
+          // 找出所有累積儲蓄目標（包含「定期」），單向加總進「存錢」，但目標本身不計入一般「存錢」
+          const linkedGoalCats = new Set(['定期', ...active.filter(b => b.isSavings).map(b => String(b.category || '其他'))]);
+          linkedGoalCats.delete('存錢');
+          const linkedGoalSpentMonth = [...linkedGoalCats].reduce((s, gc) => s + (spentMap.get(gc) || 0), 0);
+
           const nextCarried = new Map();
           const cur = active.map(item => {
             const cat = String(item.category || '其他'), sav = Boolean(item.isSavings), noCarry = !sav && Boolean(item.noCarryover);
-            const base = Number(item.amount) || 0, carry = carried.get(cat) || 0, spent = spentMap.get(cat) || 0;
+            const base = Number(item.amount) || 0, carry = carried.get(cat) || 0, ownSpent = spentMap.get(cat) || 0;
             if (sav) {
               const cumSaved = transactions.filter(t => t.type === 'expense' && String(t.category || '其他') === cat && (t.month || String(t.date || '').slice(0, 7)) <= targetMonth).reduce((s, t) => s + (Number(t.amount) || 0), 0);
               const pauseInfo = getGoalPauseState(cat);
-              nextCarried.set(cat, Math.max(0, cumSaved - spent));
-              return { ...item, isSavings: true, noCarryover: false, isMonthlySaving: false, baseAmount: base, carryOver: Math.max(0, cumSaved - spent), availableAmount: base, spentAmount: spent, cumulativeSaved: cumSaved, milestoneMode: getGoalMilestoneConfig(cat, base).mode, milestones: resolveGoalMilestones(cat, base), isPaused: Boolean(pauseInfo?.paused), pauseInfo };
+              nextCarried.set(cat, Math.max(0, cumSaved - ownSpent));
+              return { ...item, isSavings: true, noCarryover: false, isMonthlySaving: false, baseAmount: base, carryOver: Math.max(0, cumSaved - ownSpent), availableAmount: base, spentAmount: ownSpent, linkedGoalSpent: 0, cumulativeSaved: cumSaved, milestoneMode: getGoalMilestoneConfig(cat, base).mode, milestones: resolveGoalMilestones(cat, base), isPaused: Boolean(pauseInfo?.paused), pauseInfo };
             }
-            if (noCarry) { nextCarried.set(cat, 0); return { ...item, isSavings: false, noCarryover: true, isMonthlySaving: isMonthlySavingName(cat), baseAmount: base, carryOver: 0, availableAmount: base, spentAmount: spent }; }
+            const linkedSpent = cat === '存錢' ? linkedGoalSpentMonth : 0;
+            const spent = ownSpent + linkedSpent;
+            if (noCarry) { nextCarried.set(cat, 0); return { ...item, isSavings: false, noCarryover: true, isMonthlySaving: isMonthlySavingName(cat), baseAmount: base, carryOver: 0, availableAmount: base, spentAmount: spent, linkedGoalSpent: linkedSpent }; }
             const avail = base + carry;
             nextCarried.set(cat, avail - spent);
-            return { ...item, isSavings: false, noCarryover: false, isMonthlySaving: isMonthlySavingName(cat), baseAmount: base, carryOver: carry, availableAmount: avail, spentAmount: spent };
+            return { ...item, isSavings: false, noCarryover: false, isMonthlySaving: isMonthlySavingName(cat), baseAmount: base, carryOver: carry, availableAmount: avail, spentAmount: spent, linkedGoalSpent: linkedSpent };
           });
           if (m === targetMonth) res = cur;
           carried = nextCarried; m = nextMonthKey(m);
@@ -984,7 +995,9 @@
       }
 
       function buildBudgetCard(item, monthTxs, remDays) {
-        const spent = monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const ownSpent = monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const linkedSpent = !item.isSavings ? (Number(item.linkedGoalSpent) || 0) : 0;
+        const spent = typeof item.spentAmount === 'number' ? item.spentAmount : (ownSpent + linkedSpent);
         const cap = Number(item.availableAmount) || 0, base = Number(item.baseAmount) || 0, carry = Number(item.carryOver) || 0;
         const bar = el('div', 'h-full rounded-full transition-all duration-500');
         let amtTxt, amtCls, detailTxt, detailCls = 'mt-1 text-xs text-slate-500', statusTxt, statusCls = 'text-xs text-slate-500', milestoneBlock = null;
@@ -1026,9 +1039,10 @@
           }
         } else if (item.isMonthlySaving) {
           const met = spent >= cap && cap > 0, ratio = cap > 0 ? spent / cap : 0;
+          const linkedHint = linkedSpent > 0 ? `（含定期／目標 ${formatMoney(linkedSpent)}）` : '';
           amtTxt = `已存 ${formatMoney(spent)} / ${formatMoney(cap)}`;
           amtCls = `text-sm ${met ? 'font-bold text-emerald-700' : 'font-semibold text-teal-800'}`;
-          detailTxt = item.noCarryover ? `本月${item.category}額度 ${formatMoney(base)}（每個月獨立計算，不結轉上月）` : carry > 0 ? `本月${item.category}額度 ${formatMoney(base)} ＋ 上月結轉 ${formatMoney(carry)}` : `本月${item.category}額度 ${formatMoney(base)}`;
+          detailTxt = item.noCarryover ? `本月${item.category}額度 ${formatMoney(base)}（每個月獨立計算，不結轉上月）${linkedHint}` : carry > 0 ? `本月${item.category}額度 ${formatMoney(base)} ＋ 上月結轉 ${formatMoney(carry)}${linkedHint}` : `本月${item.category}額度 ${formatMoney(base)}${linkedHint}`;
           detailCls = 'mt-1 text-xs font-medium text-teal-700';
           bar.classList.add('bg-gradient-to-r', 'from-emerald-500', 'to-teal-500');
           bar.style.width = `${cap > 0 ? Math.min(100, ratio * 100) : 0}%`;
@@ -1132,7 +1146,7 @@
 
         if (budgetViewFilter !== 'goal') {
           const expItems = monthlyGroup.filter(i => !i.isMonthlySaving), savItems = monthlyGroup.filter(i => i.isMonthlySaving);
-          const sumSpent = arr => arr.reduce((s, item) => s + monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0), 0);
+          const sumSpent = arr => arr.reduce((s, item) => s + (typeof item.spentAmount === 'number' ? item.spentAmount : monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((x, t) => x + (Number(t.amount) || 0), 0)), 0);
           const sumCap = arr => arr.reduce((s, item) => s + (Number(item.availableAmount) || 0), 0);
           const summaryParts = [...(expItems.length ? [`開支已用 ${formatMoney(sumSpent(expItems))} / ${formatMoney(sumCap(expItems))}`] : []), ...(savItems.length ? [`本月存錢／定期 ${formatMoney(sumSpent(savItems))} / ${formatMoney(sumCap(savItems))}`] : [])];
           sections.push(el('div', 'space-y-3 rounded-2xl border border-indigo-100 bg-indigo-50/30 p-3.5',
@@ -1425,7 +1439,7 @@
             saveLocal();
           } else if (existing?.id) {
             setBudgetOverrides(existing.id, category, isSavings, noCarryover);
-            await patchRecord('budgets', existing.id, { category: encodedCategory, amount, currency, is_savings: isSavings }, upd => { budgets = budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, ...upd, id: upd.id || b.id, month: upd.month || b.month, category: encodedCategory, amount, is_savings: isSavings, noCarryover: newNoCarry }) : b); }, { user_id: sbUserId, category: encodedCategory, amount, month, currency, is_savings: isSavings });
+            await patchRecord('budgets', existing.id, { category: encodedCategory, amount, currency, is_savings: isSavings }, upd => { budgets = budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, ...upd, id: upd.id || b.id, month: upd.month || b.month, category: encodedCategory, amount, is_savings: isSavings, noCarryover }) : b); }, { user_id: sbUserId, category: encodedCategory, amount, month, currency, is_savings: isSavings });
           } else {
             const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ user_id: sbUserId, category: encodedCategory, amount, month, currency, is_savings: isSavings }) });
             const created = Array.isArray(rows) ? rows[0] : rows;
