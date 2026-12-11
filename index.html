@@ -2,7 +2,7 @@
 <html lang="zh-Hant">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https:; img-src 'self' data:; object-src 'none'; base-uri 'self';" />
     <title>我的財務小天地｜收支與預算</title>
     <script src="https://cdn.tailwindcss.com"></script>
@@ -58,6 +58,73 @@
         .confetti-pop, .coin-fly, .float-amt { display: none !important; }
       }
 
+
+      /* ===== Mobile layout (375-430px first) ===== */
+      *,*::before,*::after{box-sizing:border-box}
+      img,svg,canvas{max-width:100%}
+      body{padding-bottom:env(safe-area-inset-bottom)}
+      @media (max-width:640px){
+        main{display:flex;flex-direction:column;gap:12px;padding:12px 12px calc(20px + env(safe-area-inset-bottom))!important}
+        main>*{margin-top:0!important;min-width:0}
+        main>header{order:1} #dailyTip{order:2;white-space:normal!important;line-height:1.45;border-radius:18px}
+        #levelUpBanner{order:2}
+        section[aria-label="本月摘要"]{order:3}
+        #quickBar{order:4} #alertsBox,#statusMessage,#undoBar,#retryLoadButton{order:5}
+        section[aria-label="近期紀錄"]{order:6}
+        section[aria-label="預算與目標摘要（分開計，唔加埋）"]{order:7}
+        #drillPanel{order:8} main>details.fold{order:10}
+        header h1{font-size:22px}
+        header>div{display:grid!important;grid-template-columns:1fr 1fr;gap:8px;width:100%}
+        header label{display:block} header input,header select{display:block;width:100%;margin:4px 0 0!important;min-height:44px}
+        /* Summary: balance big on top, income/expense 2 cols below */
+        section[aria-label="本月摘要"]{grid-template-columns:1fr 1fr!important;gap:10px}
+        section[aria-label="本月摘要"] article:nth-child(3){order:-1;grid-column:1/-1;text-align:center;padding:18px 14px}
+        section[aria-label="本月摘要"] article:nth-child(3) p:first-child{font-size:14px}
+        #balanceTotal{font-size:36px!important;line-height:1.15;white-space:normal!important}
+        #incomeTotal,#expenseTotal{font-size:21px!important;white-space:normal!important;word-break:break-all}
+        section[aria-label="本月摘要"] article{padding:14px}
+        section[aria-label="本月摘要"] button{min-height:44px;padding:6px 4px}
+        section[aria-label="預算與目標摘要（分開計，唔加埋）"]{grid-template-columns:1fr 1fr!important;gap:10px}
+        section[aria-label="預算與目標摘要（分開計，唔加埋）"] button{padding:14px!important;min-height:44px}
+        section[aria-label="預算與目標摘要（分開計，唔加埋）"] button span:nth-child(2){font-size:20px!important;white-space:normal!important;word-break:break-all}
+        section[aria-label="預算與目標摘要（分開計，唔加埋）"] button span:first-child{font-size:12px!important;line-height:1.4}
+        /* Quick entry */
+        #quickBar{padding:16px 14px!important}
+        #quickBar>div:first-child{flex-wrap:wrap}
+        #quickBar [role="group"]{display:flex;flex:1 1 100%}
+        #quickTypeExpense,#quickTypeIncome{flex:1;min-height:48px}
+        #quickAmount{min-height:56px;font-size:28px!important}
+        #quickSubmit{min-height:56px;padding-left:18px;padding-right:18px}
+        #quickCatChips button,#quickChipsContainer button{min-height:44px;padding:10px 14px!important;font-size:15px}
+        #quickNote{min-height:48px}
+        button,input,select,textarea{min-height:44px}
+        input,select,textarea{font-size:16px!important;max-width:100%}
+        /* Recent records: info+amount line, action buttons full row below */
+        .tx-row{flex-wrap:wrap;row-gap:6px;padding:10px 0!important}
+        .tx-row>div{flex:1 1 calc(100% - 120px)!important}
+        .tx-row>span{font-size:17px}
+        .tx-row>button{flex:1 1 30%;min-height:44px}
+        /* Fold headers wrap nicely */
+        details.fold>summary{flex-wrap:wrap;row-gap:2px;padding:14px!important;min-height:56px}
+        details.fold>summary>span:first-child{flex:1 1 auto}
+        details.fold>summary>span:nth-child(2){order:3;flex:1 1 100%;text-align:left!important;white-space:normal!important;line-height:1.45}
+        details.fold section{padding:14px!important}
+        details.fold>div{padding:12px!important}
+        /* Charts never overflow */
+        #trendSvg{min-width:0!important;width:100%!important;height:auto!important}
+        #pieSvg{width:min(220px,70vw)!important;height:auto!important}
+        #badgeWall{grid-template-columns:repeat(3,1fr)!important}
+        #drillPanel{padding:14px!important;max-height:85dvh;overflow-y:auto}
+        #undoBar{flex-wrap:wrap}
+        .grid-cols-2{gap:8px}
+      }
+
+      /* Clean screen: no small explanation / formula notes */
+      [id$="Hint"],[id$="FoldSummary"],#forecastLine,#budgetTotalBreakdown,#budgetRemaining,
+      #recordScopeText,#chartScopeLabel,#budgetMonthLabel{display:none!important}
+      details.fold p.mt-1.text-sm.text-slate-500,
+      details.fold p.mb-3.text-sm.text-slate-500,
+      details.fold p.mt-1.text-xs.leading-relaxed{display:none!important}
     </style>
   </head>
   <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-indigo-50 text-slate-900">
@@ -103,11 +170,11 @@
         <button id="drillGoalDeposit" type="button" class="min-w-0 rounded-2xl border border-teal-100 bg-white/95 p-3 text-left shadow-sm">
           <span class="block text-xs font-semibold text-teal-800">🐷 本月已存入目標 ›</span>
           <span id="goalDepositMonth" class="mt-1 block truncate text-lg font-extrabold text-teal-700">—</span>
-          <span class="block text-[11px] text-slate-500">資產轉移，唔算支出</span></button>
+          </button>
         <button id="drillFree" type="button" class="min-w-0 rounded-2xl border border-amber-100 bg-white/95 p-3 text-left shadow-sm">
           <span class="block text-xs font-semibold text-amber-800">🆓 可自由運用 ›</span>
           <span id="freeAmount" class="mt-1 block truncate text-lg font-extrabold text-amber-700">—</span>
-          <span class="block text-[11px] text-slate-500">收入−支出−存入目標</span></button>
+          </button>
       </section>
       <section id="drillPanel" class="hidden rounded-3xl border border-slate-300 bg-white p-4 shadow-lg" aria-label="總數明細">
         <div class="flex items-center justify-between gap-2">
@@ -320,7 +387,7 @@
               </div>
               <div class="grid gap-3 sm:grid-cols-2">
                 <label class="text-xs font-semibold text-slate-700">金額（主幣別）<input id="recAmount" type="number" inputmode="decimal" min="0.01" max="999999999" step="0.01" required placeholder="例如 8500" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" /></label>
-                <label class="text-xs font-semibold text-slate-700">每月入帳日（1–31）<input id="recDay" type="number" min="1" max="31" value="1" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" /></label>
+                <label class="text-xs font-semibold text-slate-700">每月入帳日（1–31）<input id="recDay" type="number" inputmode="decimal" min="1" max="31" value="1" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" /></label>
               </div>
               <label class="block text-xs font-semibold text-slate-700">項目名稱／備註<input id="recNote" type="text" maxlength="80" required placeholder="例如：月薪、房租、電話費" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" /></label>
               <button type="submit" class="w-full rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800">儲存固定項目範本</button>
@@ -356,7 +423,7 @@
                   <span id="fxConvertedPreview" class="rounded-md bg-white px-2.5 py-1 text-xs font-extrabold text-cyan-900 shadow-sm">折合主幣別：—</span>
                 </div>
                 <div class="mt-2 flex items-center gap-2">
-                  <input id="fxRateInput" type="number" min="0.000001" max="1000000" step="any" class="w-36 rounded-lg border border-cyan-300 bg-white px-3 py-1.5 text-sm font-semibold focus:border-cyan-600 focus:outline-none" />
+                  <input id="fxRateInput" type="number" inputmode="decimal" min="0.000001" max="1000000" step="any" class="w-36 rounded-lg border border-cyan-300 bg-white px-3 py-1.5 text-sm font-semibold focus:border-cyan-600 focus:outline-none" />
                   <span class="text-xs text-cyan-800">自動換算為主幣別並於備註保留原幣明細。</span>
                 </div>
               </div>
@@ -423,6 +490,108 @@
         </div>
       </section>
 <p class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-900">🔐 安全提示：請去 Supabase 後台（Authentication → Policies / Table Editor）確認 fin_transactions、fin_budgets 已啟用 Row Level Security（RLS），且 policy 只容許登入用戶存取自己 user_id 嘅資料。Publishable key 本身唔係密碼，真正防線係 RLS；切勿將 service_role key 放入呢頁。</p></div>
+      </details>
+      
+      <details id="foldAccounts" class="fold rounded-2xl border border-slate-200 bg-white/95 shadow-sm">
+        <summary class="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3"><span class="text-base font-extrabold">🏦 帳戶・淨資產</span><span class="fold-arrow shrink-0 text-slate-400">▾</span></summary>
+        <div class="space-y-3 border-t border-slate-100 p-3 sm:p-4">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-2xl bg-emerald-50 p-3"><p class="text-xs font-bold text-emerald-700">資產</p><p id="fxAssets" class="truncate text-lg font-black">—</p></div>
+            <div class="rounded-2xl bg-rose-50 p-3"><p class="text-xs font-bold text-rose-700">負債</p><p id="fxLiabilities" class="truncate text-lg font-black">—</p></div>
+            <div class="rounded-2xl bg-sky-50 p-3"><p class="text-xs font-bold text-sky-700">淨資產</p><p id="fxNetWorth" class="truncate text-lg font-black">—</p></div>
+          </div>
+          <div id="fxAccountList" class="space-y-2"></div>
+          <form id="fxAccountForm" class="grid grid-cols-2 gap-2">
+            <input id="fxAccName" required maxlength="30" placeholder="帳戶名" class="rounded-xl border border-slate-300 px-3 py-2">
+            <select id="fxAccType" class="rounded-xl border border-slate-300 bg-white px-3 py-2"><option value="cash">💵 現金</option><option value="bank">🏦 銀行</option><option value="ewallet">📱 電子錢包</option><option value="card">💳 信用卡</option><option value="loan">🧾 貸款</option></select>
+            <input id="fxAccBalance" required type="number" step="0.01" inputmode="decimal" placeholder="結餘／欠款" class="rounded-xl border border-slate-300 px-3 py-2">
+            <select id="fxAccCurrency" class="rounded-xl border border-slate-300 bg-white px-3 py-2"><option>HKD</option><option>USD</option><option>CNY</option><option>JPY</option><option>TWD</option><option>EUR</option><option>GBP</option></select>
+            <input id="fxAccDueDay" type="number" min="1" max="31" placeholder="還款日（卡）" class="rounded-xl border border-slate-300 px-3 py-2">
+            <button class="touch-btn rounded-xl bg-emerald-700 font-extrabold text-white">＋帳戶</button>
+          </form>
+          <form id="fxTransferForm" class="grid grid-cols-2 gap-2">
+            <select id="fxTransferFrom" class="rounded-xl border border-slate-300 bg-white px-3 py-2"></select>
+            <select id="fxTransferTo" class="rounded-xl border border-slate-300 bg-white px-3 py-2"></select>
+            <input id="fxTransferAmount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="轉帳金額" class="rounded-xl border border-slate-300 px-3 py-2">
+            <button class="touch-btn rounded-xl bg-sky-700 font-extrabold text-white">⇄ 轉帳</button>
+          </form>
+          <div id="fxCardAlerts" class="space-y-2"></div>
+        </div>
+      </details>
+      <details id="foldBills" class="fold rounded-2xl border border-slate-200 bg-white/95 shadow-sm">
+        <summary class="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3"><span class="text-base font-extrabold">💳 訂閱・分期・自動入帳</span><span class="fold-arrow shrink-0 text-slate-400">▾</span></summary>
+        <div class="space-y-4 border-t border-slate-100 p-3 sm:p-4">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-2xl bg-violet-50 p-3"><p class="text-xs font-bold text-violet-700">訂閱／月</p><p id="fxSubMonthly" class="truncate text-lg font-black">—</p></div>
+            <div class="rounded-2xl bg-fuchsia-50 p-3"><p class="text-xs font-bold text-fuchsia-700">訂閱／年</p><p id="fxSubYearly" class="truncate text-lg font-black">—</p></div>
+            <div class="rounded-2xl bg-amber-50 p-3"><p class="text-xs font-bold text-amber-700">分期尚欠</p><p id="fxInstallRemaining" class="truncate text-lg font-black">—</p></div>
+          </div>
+          <div id="fxSubList" class="space-y-2"></div>
+          <form id="fxSubForm" class="grid grid-cols-2 gap-2">
+            <input id="fxSubName" required maxlength="30" placeholder="訂閱名" class="rounded-xl border border-slate-300 px-3 py-2">
+            <input id="fxSubAmount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="金額" class="rounded-xl border border-slate-300 px-3 py-2">
+            <select id="fxSubCycle" class="rounded-xl border border-slate-300 bg-white px-3 py-2"><option value="monthly">每月</option><option value="yearly">每年</option></select>
+            <input id="fxSubNext" required type="date" class="rounded-xl border border-slate-300 px-3 py-2">
+            <button class="touch-btn col-span-2 rounded-xl bg-violet-700 font-extrabold text-white">＋訂閱</button>
+          </form>
+          <div id="fxInstallList" class="space-y-2"></div>
+          <form id="fxInstallForm" class="grid grid-cols-2 gap-2">
+            <input id="fxInstName" required maxlength="30" placeholder="分期項目" class="rounded-xl border border-slate-300 px-3 py-2">
+            <input id="fxInstTotal" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="總額" class="rounded-xl border border-slate-300 px-3 py-2">
+            <input id="fxInstMonths" required type="number" min="1" max="120" placeholder="期數" class="rounded-xl border border-slate-300 px-3 py-2">
+            <input id="fxInstPaid" type="number" min="0" max="120" placeholder="已還期數" class="rounded-xl border border-slate-300 px-3 py-2">
+            <button class="touch-btn col-span-2 rounded-xl bg-amber-600 font-extrabold text-white">＋分期</button>
+          </form>
+          <label class="flex min-h-[48px] items-center justify-between gap-3 rounded-2xl bg-teal-50 px-4 font-extrabold"><span>⏰ 固定收支自動入帳</span><input id="fxAutoRecurring" type="checkbox" class="h-6 w-6 accent-teal-700"></label>
+          <div id="fxAllocList" class="space-y-2"></div>
+          <form id="fxAllocForm" class="grid grid-cols-2 gap-2">
+            <select id="fxAllocGoal" class="rounded-xl border border-slate-300 bg-white px-3 py-2"></select>
+            <input id="fxAllocPct" required type="number" min="1" max="100" step="1" placeholder="出糧分配 %" class="rounded-xl border border-slate-300 px-3 py-2">
+            <button class="touch-btn rounded-xl bg-emerald-700 font-extrabold text-white">＋分配規則</button>
+            <button id="fxAllocApply" type="button" class="touch-btn rounded-xl bg-pink-600 font-extrabold text-white">🐷 執行今月分配</button>
+          </form>
+        </div>
+      </details>
+      <details id="foldDebts" class="fold rounded-2xl border border-slate-200 bg-white/95 shadow-sm">
+        <summary class="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3"><span class="text-base font-extrabold">🤝 借貸・重要日期</span><span class="fold-arrow shrink-0 text-slate-400">▾</span></summary>
+        <div class="space-y-4 border-t border-slate-100 p-3 sm:p-4">
+          <div class="grid grid-cols-2 gap-2 text-center">
+            <div class="rounded-2xl bg-emerald-50 p-3"><p class="text-xs font-bold text-emerald-700">人哋欠我</p><p id="fxReceivable" class="truncate text-lg font-black">—</p></div>
+            <div class="rounded-2xl bg-rose-50 p-3"><p class="text-xs font-bold text-rose-700">我欠人哋</p><p id="fxPayable" class="truncate text-lg font-black">—</p></div>
+          </div>
+          <div id="fxDebtList" class="space-y-2"></div>
+          <form id="fxDebtForm" class="grid grid-cols-2 gap-2">
+            <input id="fxDebtPerson" required maxlength="30" placeholder="邊個" class="rounded-xl border border-slate-300 px-3 py-2">
+            <select id="fxDebtDir" class="rounded-xl border border-slate-300 bg-white px-3 py-2"><option value="in">人哋欠我</option><option value="out">我欠人哋</option></select>
+            <input id="fxDebtAmount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="金額" class="rounded-xl border border-slate-300 px-3 py-2">
+            <input id="fxDebtDue" type="date" class="rounded-xl border border-slate-300 px-3 py-2">
+            <button class="touch-btn col-span-2 rounded-xl bg-rose-600 font-extrabold text-white">＋借貸</button>
+          </form>
+          <div id="fxReminderList" class="space-y-2"></div>
+          <form id="fxReminderForm" class="grid grid-cols-2 gap-2">
+            <select id="fxRemKind" class="rounded-xl border border-slate-300 bg-white px-3 py-2"><option>🛡️ 保險保費</option><option>🧾 稅務</option><option>👴 MPF</option><option>🏠 租約</option><option>📌 其他</option></select>
+            <input id="fxRemName" required maxlength="30" placeholder="名稱" class="rounded-xl border border-slate-300 px-3 py-2">
+            <input id="fxRemDate" required type="date" class="rounded-xl border border-slate-300 px-3 py-2">
+            <input id="fxRemAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="金額（可選）" class="rounded-xl border border-slate-300 px-3 py-2">
+            <button class="touch-btn col-span-2 rounded-xl bg-indigo-700 font-extrabold text-white">＋提醒</button>
+          </form>
+        </div>
+      </details>
+      <details id="foldHealth" class="fold rounded-2xl border border-slate-200 bg-white/95 shadow-sm">
+        <summary class="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3"><span class="text-base font-extrabold">📈 財務健康・年度回顧</span><span class="fold-arrow shrink-0 text-slate-400">▾</span></summary>
+        <div class="space-y-3 border-t border-slate-100 p-3 sm:p-4">
+          <div class="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+            <div class="rounded-2xl bg-emerald-50 p-3"><p class="text-xs font-bold text-emerald-700">健康評分</p><p id="fxHealthScore" class="text-2xl font-black">—</p></div>
+            <div class="rounded-2xl bg-sky-50 p-3"><p class="text-xs font-bold text-sky-700">儲蓄率</p><p id="fxHealthSave" class="text-lg font-black">—</p></div>
+            <div class="rounded-2xl bg-violet-50 p-3"><p class="text-xs font-bold text-violet-700">預算達成</p><p id="fxHealthBudget" class="text-lg font-black">—</p></div>
+            <div class="rounded-2xl bg-amber-50 p-3"><p class="text-xs font-bold text-amber-700">備用金月數</p><p id="fxHealthEmergency" class="text-lg font-black">—</p></div>
+          </div>
+          <div id="fxAnomalies" class="space-y-2"></div>
+          <div id="fxGoalPriority" class="space-y-2"></div>
+          <div id="fxFxStale" class="space-y-2"></div>
+          <div class="flex gap-2"><input id="fxYear" type="number" min="2000" max="2100" class="w-28 rounded-xl border border-slate-300 px-3 py-2"><button id="fxYearBtn" type="button" class="touch-btn flex-1 rounded-xl bg-indigo-700 font-extrabold text-white">🎆 年度回顧</button><button id="fxYearCopy" type="button" class="touch-btn rounded-xl border border-indigo-200 bg-indigo-50 px-4 font-extrabold text-indigo-800">複製</button></div>
+          <div id="fxYearReport" class="hidden rounded-2xl bg-slate-50 p-3 text-sm leading-relaxed"></div>
+        </div>
       </details>
       <details id="foldStreak" class="fold rounded-2xl border border-slate-200 bg-white/95 shadow-sm">
         <summary class="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
@@ -544,10 +713,10 @@
       }
       const budgetUsagePct = (spent, cap) => cap > 0 ? (Number(spent) || 0) / cap * 100 : 0;
       const savingsRateCalc = (income, expense) => income > 0 ? (income - expense) / income * 100 : null;
-      function forecastCalc({ income = 0, expense = 0, accBefore = 0, elapsedDays = 1, daysInMonth = 30 }) {
+      function forecastCalc({ income = 0, expense = 0, accBefore = 0, elapsedDays = 1, daysInMonth = 30, goalDeposits = 0 }) {
         const elapsed = Math.max(1, Math.min(elapsedDays, daysInMonth));
         const projectedExpense = expense / elapsed * daysInMonth;
-        return { projectedExpense, projectedBalance: accBefore + income - projectedExpense, dailyExpense: expense / elapsed };
+        return { projectedExpense, projectedBalance: accBefore + income - projectedExpense - goalDeposits, dailyExpense: expense / elapsed };
       }
       function isRecurringImportedPure(txs, tpl, month) {
         return (txs || []).some(tx => txMonthOf(tx) === month && tx.type === tpl.type && tx.category === tpl.category
@@ -975,7 +1144,7 @@
       function latestBudgetsForMonth(month) {
         const map = new Map();
         budgets.filter(b => b.month && b.month <= month).forEach(b => {
-          const k = String(b.category || '其他'), old = map.get(k);
+          const k = `${b.isSavings ? 'goal' : 'monthly'}::${String(b.category || '其他')}`, old = map.get(k);
           if (!old || b.month > old.month || (b.month === old.month && String(b.createdAt || '') > String(old.createdAt || ''))) map.set(k, b);
         });
         return [...map.values()];
@@ -998,18 +1167,18 @@
           const nextCarried = new Map();
           const cur = active.map(item => {
             const cat = String(item.category || '其他'), sav = Boolean(item.isSavings), noCarry = !sav && Boolean(item.noCarryover);
-            const base = Number(item.amount) || 0, carry = carried.get(cat) || 0, ownSpent = sav ? (spentMap.get('__goal__' + cat) || 0) : (spentMap.get(cat) || 0);
+            const base = Number(item.amount) || 0, carry = carried.get((sav?'goal::':'monthly::')+cat) || 0, ownSpent = sav ? (spentMap.get('__goal__' + cat) || 0) : (spentMap.get(cat) || 0);
             if (sav) {
               const cumSaved = transactions.filter(t => t.type === 'expense' && String(t.category || '其他') === cat && (t.month || String(t.date || '').slice(0, 7)) <= targetMonth).reduce((s, t) => s + (Number(t.amount) || 0), 0);
               const pauseInfo = getGoalPauseState(cat);
-              nextCarried.set(cat, Math.max(0, cumSaved - ownSpent));
+              nextCarried.set('goal::'+cat, Math.max(0, cumSaved - ownSpent));
               return { ...item, isSavings: true, noCarryover: false, isMonthlySaving: false, baseAmount: base, carryOver: Math.max(0, cumSaved - ownSpent), availableAmount: base, spentAmount: ownSpent, linkedGoalSpent: 0, cumulativeSaved: cumSaved, milestoneMode: getGoalMilestoneConfig(cat, base).mode, milestones: resolveGoalMilestones(cat, base), isPaused: Boolean(pauseInfo?.paused), pauseInfo };
             }
             const linkedSpent = 0;
             const spent = ownSpent;
-            if (noCarry) { nextCarried.set(cat, 0); return { ...item, isSavings: false, noCarryover: true, isMonthlySaving: isMonthlySavingName(cat), baseAmount: base, carryOver: 0, availableAmount: base, spentAmount: spent, linkedGoalSpent: linkedSpent }; }
+            if (noCarry) { nextCarried.set('monthly::'+cat, 0); return { ...item, isSavings: false, noCarryover: true, isMonthlySaving: isMonthlySavingName(cat), baseAmount: base, carryOver: 0, availableAmount: base, spentAmount: spent, linkedGoalSpent: linkedSpent }; }
             const avail = base + carry;
-            nextCarried.set(cat, avail - spent);
+            nextCarried.set('monthly::'+cat, avail - spent);
             return { ...item, isSavings: false, noCarryover: false, isMonthlySaving: isMonthlySavingName(cat), baseAmount: base, carryOver: carry, availableAmount: avail, spentAmount: spent, linkedGoalSpent: linkedSpent };
           });
           if (m === targetMonth) res = cur;
@@ -1241,6 +1410,7 @@
         renderRecurring();
         renderTransactionList(monthTxs);
         renderCharts();
+        if (typeof renderFinanceExtras === 'function') renderFinanceExtras(month);
       }
 
       function buildBudgetCard(item, monthTxs, remDays) {
@@ -1253,7 +1423,7 @@
 
         if (item.isSavings) {
           const totalSaved = Number(item.cumulativeSaved) || 0, priorSaved = Math.max(0, totalSaved - spent), met = totalSaved >= cap, isPaused = Boolean(item.isPaused);
-          amtTxt = `已儲 ${formatMoney(totalSaved)} / 目標 ${formatMoney(cap)}・尚欠 ${formatMoney(Math.max(0, cap - totalSaved))}`;
+          amtTxt = `已儲 ${formatMoney(totalSaved)} / ${formatMoney(cap)}`;
           amtCls = `text-sm ${isPaused ? 'font-bold text-amber-800' : met ? 'font-bold text-emerald-700' : 'text-slate-700'}`;
           detailTxt = isPaused ? `☕ ${item.pauseInfo?.note || '暫停休息充電中'}（自 ${item.pauseInfo?.sinceMonth || monthNow} 起，已累積進度完整保留）`
             : priorSaved > 0 ? `總目標 ${formatMoney(base)}（前期累積 ${formatMoney(priorSaved)} ＋ 本月新增 ${formatMoney(spent)}）` : `總目標 ${formatMoney(base)}（本月累積 ${formatMoney(spent)}）`;
@@ -1310,6 +1480,7 @@
           else { const rem = cap - spent, daily = remDays > 0 ? `・剩 ${remDays} 天，每日可用 ${formatMoney(rem / remDays)}` : ''; statusCls = warn ? 'text-xs font-bold text-amber-700' : 'text-xs text-slate-500'; statusTxt = warn ? `⚠️ 就嚟超支！已達 ${Math.round(ratio * 100)}% 警戒線（餘 ${formatMoney(rem)}${daily}）` : ratio < 0.5 && spent > 0 ? `🌟 做得好！只用咗 ${Math.round(ratio * 100)}%，慳到錢繼續保持${daily}` : `已使用 ${Math.round(ratio * 100)}%${daily}`; }
         }
 
+        detailTxt = ''; statusTxt = cap > 0 ? `${Math.round((item.isSavings ? (Number(item.cumulativeSaved) || 0) : spent) / cap * 100)}%` : '';
         const row = el('div', `rounded-2xl border p-3.5 transition ${item.isSavings ? (item.isPaused ? 'border-amber-200 bg-amber-50/45' : 'border-emerald-100 bg-emerald-50/35') : item.isMonthlySaving ? 'border-teal-200/80 bg-teal-50/35' : 'border-indigo-100/80 bg-slate-50/60'}`);
         const milestoneBtn = item.isSavings && el('button', { type: 'button', text: item.milestones?.length ? `🚩 小目標 (${item.milestones.length}站・${item.milestoneMode === 'percent' ? '%' : '自訂'})` : '🚩 設定小目標', className: 'rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900 shadow-sm hover:bg-teal-100', onClick: () => toggleMilestoneEditor(item, row) });
         const pauseBtn = item.isSavings && el('button', {
@@ -1507,7 +1678,7 @@
           const isInc = item.type === 'income', isRef = isRefundTx(item), isDep = isSavingTransfer(item);
           const chk = el('input', { type: 'checkbox', checked: selectedIds.has(item.id), 'aria-label': '選取此筆', className: 'h-5 w-5 shrink-0 accent-rose-600' });
           chk.addEventListener('change', () => { chk.checked ? selectedIds.add(item.id) : selectedIds.delete(item.id); renderAll(); });
-          const row = el('div', 'flex items-center gap-2 py-2');
+          const row = el('div', 'tx-row flex items-center gap-2 py-2');
           row.append(chk,
             el('div', 'min-w-0 flex-1',
               el('p', { className: 'truncate text-base font-semibold text-slate-800', text: `${catIcon(item.category)} ${item.category || '其他'}${isDep ? '（存入目標）' : isRef ? '（退款）' : ''}${item.note ? `・${item.note}` : ''}` }),
@@ -1677,7 +1848,7 @@
         // forecast
         const [fy, fm] = month.split('-').map(Number), daysInMonth = new Date(fy, fm, 0).getDate();
         if (month === monthNow) {
-          const f = forecastCalc({ income: newInc, expense: exp, accBefore, elapsedDays: now.getDate(), daysInMonth });
+          const f = forecastCalc({ income: newInc, expense: exp, accBefore, elapsedDays: now.getDate(), daysInMonth, goalDeposits: cur.goalDeposits });
           $('forecastLine').textContent = `按速度推算月底支出 ${formatMoney(f.projectedExpense)}・預計結餘 ${formatMoney(f.projectedBalance)}`;
         } else $('forecastLine').textContent = month < monthNow ? '已結算月份' : '';
         // alerts (prominent, above folds)
@@ -1821,9 +1992,10 @@
         try {
           const parsed = JSON.parse(await file.text());
           if (!Array.isArray(parsed?.transactions) || !Array.isArray(parsed?.budgets)) return showStatus('備份檔格式不正確。', 'error');
-          const cleanTxs = parsed.transactions.slice(0, 2000).map(sanitizeTx).filter(Boolean);
+          const _seenTx = new Set(transactions.map(t => [t.date,t.type,Math.round(Number(t.amount)*100),t.category,t.note||''].join('|'))); const cleanTxs = parsed.transactions.slice(0, 2000).map(sanitizeTx).filter(Boolean).filter(t => { const k=[t.date,t.type,Math.round(Number(t.amount)*100),t.category,t.note||''].join('|'); if (_seenTx.has(k)) return false; _seenTx.add(k); return true; });
           const cleanBudgets = parsed.budgets.slice(0, 500).map(sanitizeBudget).filter(Boolean);
 
+          if (parsed.financeExtras && typeof parsed.financeExtras === 'object' && typeof restoreFinanceExtras === 'function') restoreFinanceExtras(parsed.financeExtras);
           if (parsed.budgetMilestones && typeof parsed.budgetMilestones === 'object') Object.entries(parsed.budgetMilestones).forEach(([cat, entry]) => setGoalMilestones(cat, Array.isArray(entry) ? entry : (entry?.values || []), Array.isArray(entry) ? 'amount' : (entry?.mode || 'percent')));
           if (parsed.goalDates && typeof parsed.goalDates === 'object') { goalDates = {}; Object.entries(parsed.goalDates).forEach(([k, v]) => { if (/^\d{4}-\d{2}$/.test(String(v))) goalDates[stripBudgetPrefix(k)] = String(v); }); savePrefs(); }
           if (parsed.budgetPaused && typeof parsed.budgetPaused === 'object') { Object.entries(parsed.budgetPaused).forEach(([cat, info]) => { if (info?.paused) budgetPausedMap[stripBudgetPrefix(cat)] = { paused: true, sinceMonth: clampStr(info.sinceMonth || monthNow, 10), note: clampStr(info.note || '', 80) }; }); savePrefs(); }
@@ -2001,7 +2173,7 @@
 
       $('exportMonthCsvBtn').addEventListener('click', () => exportCsv('month'));
       $('exportAllCsvBtn').addEventListener('click', () => exportCsv('all'));
-      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify({ version: 4, backend: 'supabase', exportedAt: new Date().toISOString(), currency, transactions, budgets, budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, goalDates, quickChips, recurringTemplates }, null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
+      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify({ version: 4, backend: 'supabase', exportedAt: new Date().toISOString(), currency, transactions, budgets, budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, goalDates, quickChips, recurringTemplates, financeExtras: (typeof financeExtras !== 'undefined' ? financeExtras : null) }, null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
 
       const tabActive = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm', tabIdle = 'rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900';
       $('toggleChartBtn').addEventListener('click', () => { isChartOpen = true; renderCharts(); });
@@ -2016,7 +2188,7 @@
 
       $('retryLoadButton').addEventListener('click', loadAccountData);
       $('monthFilter').addEventListener('change', renderAll);
-      $('currencySelect').addEventListener('change', e => { currency = e.target.value; $('txCurrency').value = currency; updateFxUI(true); renderQuickChips(); renderAll(); });
+      $('currencySelect').addEventListener('change', e => { if (transactions.length && !window.confirm('轉主幣別只會改顯示單位，舊紀錄金額唔會自動換算。確定轉？')) { e.target.value = currency; return; } currency = e.target.value; $('txCurrency').value = currency; updateFxUI(true); renderQuickChips(); renderAll(); });
       $('txCurrency').addEventListener('change', () => updateFxUI(true));
       $('fxRateInput').addEventListener('input', updateFxPreview);
       $('transactionType').addEventListener('change', () => { refreshSelects(); renderRepeatSuggestion(); });
@@ -2088,7 +2260,221 @@
       [['drillIncome','income'],['drillExpense','expense'],['drillBalance','balance'],['drillBudget','budget'],['drillGoal','goal'],['drillGoalDeposit','deposit'],['drillFree','free']]
         .forEach(([id, kind]) => $(id).addEventListener('click', () => drill(kind)));
       $('drillClose').addEventListener('click', () => $('drillPanel').classList.add('hidden'));
-      window.__FIN_TEST__ = { escapeHtml, monthStats, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey };
+      
+      /* ===== Finance extras: accounts / bills / debts / health (local + JSON backup) ===== */
+      const FX_KEY = 'financeExtrasV1';
+      const fxDefault = () => ({ accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [], allocRules: [], allocApplied: [], goalOrder: [], autoRecurring: false, fxUpdatedAt: {} });
+      let financeExtras = fxDefault();
+      try { const _fx = JSON.parse(localStorage.getItem(FX_KEY) || 'null'); if (_fx && typeof _fx === 'object') financeExtras = { ...fxDefault(), ..._fx }; } catch {}
+      const saveFinanceExtras = () => { try { localStorage.setItem(FX_KEY, JSON.stringify(financeExtras)); } catch {} };
+      function restoreFinanceExtras(raw) { financeExtras = { ...fxDefault(), ...(raw && typeof raw === 'object' ? raw : {}) }; saveFinanceExtras(); }
+      /*__PURE2_START__*/
+      const fxToMain = (amount, curr, main, rates) => { const a = Number(amount) || 0; if (!curr || curr === main) return a; const r = rates && rates[`${curr}_${main}`]; return r > 0 ? a * r : a; };
+      function netWorthCalc(accounts, main, rates) {
+        let assets = 0, liabilities = 0;
+        (accounts || []).forEach(a => { const v = fxToMain(Math.abs(Number(a.balance) || 0), a.currency, main, rates);
+          if (a.type === 'card' || a.type === 'loan') liabilities += v; else assets += v; });
+        return { assets, liabilities, net: assets - liabilities };
+      }
+      const subMonthlyCalc = subs => (subs || []).reduce((s, x) => s + (x.cycle === 'yearly' ? (Number(x.amount) || 0) / 12 : (Number(x.amount) || 0)), 0);
+      const installmentCalc = it => { const total = Number(it.total) || 0, months = Math.max(1, Number(it.months) || 1), paid = Math.min(months, Math.max(0, Number(it.paid) || 0));
+        return { monthly: total / months, remaining: total - total / months * paid, paid, months }; };
+      function healthScoreCalc({ savingsRate = null, budgetPct = null, emergencyMonths = 0 }) {
+        const save = savingsRate == null ? 0 : Math.max(0, Math.min(40, savingsRate / 30 * 40));
+        const bud = budgetPct == null ? 15 : budgetPct <= 100 ? 30 : Math.max(0, 30 - (budgetPct - 100) * 0.6);
+        const emg = Math.max(0, Math.min(30, (Number(emergencyMonths) || 0) / 6 * 30));
+        return Math.round(save + bud + emg);
+      }
+      function anomalyCalc(curByCat, prevByCat) {
+        return Object.entries(curByCat || {}).map(([category, amount]) => ({ category, amount, prev: Number((prevByCat || {})[category]) || 0 }))
+          .filter(x => x.prev > 0 && x.amount >= x.prev * 1.5 && x.amount - x.prev >= 500)
+          .sort((a, b) => (b.amount - b.prev) - (a.amount - a.prev));
+      }
+      function yearStatsCalc(txs, year, transferCats = []) {
+        const transfers = new Set(transferCats); let income = 0, expense = 0, deposits = 0; const byCat = {}, byMonth = {};
+        (txs || []).filter(t => String(txMonthOf(t)).startsWith(String(year))).forEach(t => {
+          const m = txMonthOf(t); byMonth[m] = byMonth[m] || { income: 0, expense: 0 };
+          if (t.type === 'income') { income += Number(t.amount) || 0; byMonth[m].income += Number(t.amount) || 0; }
+          else if (t.type === 'expense' && transfers.has(String(t.category || '其他'))) deposits += Number(t.amount) || 0;
+          else if (t.type === 'expense') { expense += Number(t.amount) || 0; byMonth[m].expense += Number(t.amount) || 0;
+            const c = String(t.category || '其他'); byCat[c] = (byCat[c] || 0) + (Number(t.amount) || 0); }
+        });
+        const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0] || null;
+        const months = Object.entries(byMonth).map(([month, v]) => ({ month, balance: v.income - v.expense })).sort((a, b) => b.balance - a.balance);
+        return { income, expense, deposits, balance: income - expense, savingsRate: income > 0 ? (income - expense) / income * 100 : null,
+          topCategory: top ? { category: top[0], amount: top[1] } : null, bestMonth: months[0] || null, worstMonth: months[months.length - 1] || null };
+      }
+      const daysUntil = (dateStr, from) => Math.round((Date.parse(`${dateStr}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
+      /*__PURE2_END__*/
+      const fxRates = () => { const r = { ...customFxRates };
+        Object.keys(BASE_RATES_HKD).forEach(c => { if (c !== currency && !(r[`${c}_${currency}`] > 0) && BASE_RATES_HKD[currency]) r[`${c}_${currency}`] = BASE_RATES_HKD[currency] / BASE_RATES_HKD[c]; });
+        return r; };
+      const fxRow = (left, right, onDelete) => el('div', 'flex items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-2',
+        el('span', { className: 'min-w-0 truncate font-bold', text: left }),
+        el('span', { className: 'flex shrink-0 items-center gap-2' }, el('span', { className: 'font-black', text: right }),
+          onDelete ? el('button', { type: 'button', text: '✕', className: 'touch-btn rounded-lg bg-white px-3 font-extrabold text-rose-600', onClick: onDelete }) : null));
+      const fxEmpty = txt => el('p', { className: 'rounded-2xl bg-slate-50 px-3 py-3 text-center font-bold text-slate-400', text: txt });
+      const accIcon = t => ({ cash: '💵', bank: '🏦', ewallet: '📱', card: '💳', loan: '🧾' })[t] || '🏦';
+      let fxYearText = '', fxAutoRan = false;
+      function renderFinanceExtras(month) {
+        month = month || ($('monthFilter').value || monthNow);
+        const rates = fxRates(), nw = netWorthCalc(financeExtras.accounts, currency, rates);
+        $('fxAssets').textContent = formatMoney(nw.assets); $('fxLiabilities').textContent = formatMoney(nw.liabilities);
+        $('fxNetWorth').textContent = formatMoney(nw.net);
+        $('fxAccountList').replaceChildren(...(financeExtras.accounts.length ? financeExtras.accounts.map(a =>
+          fxRow(`${accIcon(a.type)} ${a.name}${a.dueDay ? `・${a.dueDay}日還` : ''}`, `${a.currency || currency} ${Math.abs(Number(a.balance) || 0).toLocaleString()}`,
+            () => { if (window.confirm(`刪除帳戶「${a.name}」？`)) { financeExtras.accounts = financeExtras.accounts.filter(x => x.id !== a.id); saveFinanceExtras(); renderFinanceExtras(month); } }))
+          : [fxEmpty('未有帳戶')]));
+        const accOpts = financeExtras.accounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join('');
+        $('fxTransferFrom').innerHTML = accOpts; $('fxTransferTo').innerHTML = accOpts;
+        const cardAlerts = financeExtras.accounts.filter(a => a.type === 'card' && a.dueDay).map(a => {
+          let due = new Date(now.getFullYear(), now.getMonth(), Math.min(28, Number(a.dueDay)));
+          if (due.getDate() < now.getDate()) due = new Date(now.getFullYear(), now.getMonth() + 1, Math.min(28, Number(a.dueDay)));
+          const d = Math.round((due - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
+          return { a, d };
+        }).filter(x => x.d <= 7).sort((x, y) => x.d - y.d);
+        $('fxCardAlerts').replaceChildren(...cardAlerts.map(({ a, d }) =>
+          el('p', { className: 'rounded-2xl bg-rose-50 px-3 py-2.5 font-extrabold text-rose-800', text: `💳 ${a.name} ${d === 0 ? '今日' : `${d} 日後`}還款 ${formatMoney(fxToMain(Math.abs(Number(a.balance) || 0), a.currency, currency, rates))}` })));
+        const subM = subMonthlyCalc(financeExtras.subscriptions);
+        $('fxSubMonthly').textContent = formatMoney(subM); $('fxSubYearly').textContent = formatMoney(subM * 12);
+        $('fxInstallRemaining').textContent = formatMoney(financeExtras.installments.reduce((s, it) => s + installmentCalc(it).remaining, 0));
+        $('fxSubList').replaceChildren(...(financeExtras.subscriptions.length ? financeExtras.subscriptions.slice().sort((a, b) => String(a.next).localeCompare(String(b.next))).map(x => {
+          const d = daysUntil(x.next, today);
+          return fxRow(`🔁 ${x.name}${d <= 7 && d >= -30 ? `・${d < 0 ? '已到期' : d === 0 ? '今日續訂' : `${d}日後續訂`}` : ''}`, `${formatMoney(x.amount)}/${x.cycle === 'yearly' ? '年' : '月'}`,
+            () => { financeExtras.subscriptions = financeExtras.subscriptions.filter(y => y.id !== x.id); saveFinanceExtras(); renderFinanceExtras(month); });
+        }) : [fxEmpty('未有訂閱')]));
+        $('fxInstallList').replaceChildren(...(financeExtras.installments.length ? financeExtras.installments.map(it => {
+          const c = installmentCalc(it);
+          const row = fxRow(`🧩 ${it.name} ${c.paid}/${c.months}期`, `${formatMoney(c.monthly)}/月・尚欠 ${formatMoney(c.remaining)}`,
+            () => { financeExtras.installments = financeExtras.installments.filter(y => y.id !== it.id); saveFinanceExtras(); renderFinanceExtras(month); });
+          if (c.paid < c.months) row.appendChild(el('button', { type: 'button', text: '還一期', className: 'touch-btn shrink-0 rounded-lg bg-amber-500 px-3 font-extrabold text-white',
+            onClick: () => { it.paid = c.paid + 1; saveFinanceExtras(); renderFinanceExtras(month); celebrate(['🧩', '✨']); } }));
+          return row;
+        }) : [fxEmpty('未有分期')]));
+        $('fxAutoRecurring').checked = Boolean(financeExtras.autoRecurring);
+        const goalNames = [...new Set(budgets.filter(b => b.isSavings).map(b => b.category))];
+        $('fxAllocGoal').innerHTML = goalNames.length ? goalNames.map(g => `<option>${escapeHtml(g)}</option>`).join('') : '<option value="">先新增目標</option>';
+        $('fxAllocList').replaceChildren(...(financeExtras.allocRules.length ? financeExtras.allocRules.map(r =>
+          fxRow(`🐷 ${r.goal}`, `${r.pct}%`, () => { financeExtras.allocRules = financeExtras.allocRules.filter(y => y.id !== r.id); saveFinanceExtras(); renderFinanceExtras(month); }))
+          : [fxEmpty('未有分配規則')]));
+        const openDebts = financeExtras.debts.filter(d => !d.settled);
+        $('fxReceivable').textContent = formatMoney(openDebts.filter(d => d.dir === 'in').reduce((s, d) => s + (Number(d.amount) || 0), 0));
+        $('fxPayable').textContent = formatMoney(openDebts.filter(d => d.dir === 'out').reduce((s, d) => s + (Number(d.amount) || 0), 0));
+        $('fxDebtList').replaceChildren(...(financeExtras.debts.length ? financeExtras.debts.map(d => {
+          const row = fxRow(`${d.dir === 'in' ? '⬅️' : '➡️'} ${d.person}${d.due ? `・${d.due}` : ''}${d.settled ? '・已清' : ''}`, formatMoney(d.amount),
+            () => { financeExtras.debts = financeExtras.debts.filter(y => y.id !== d.id); saveFinanceExtras(); renderFinanceExtras(month); });
+          if (!d.settled) row.appendChild(el('button', { type: 'button', text: '已清', className: 'touch-btn shrink-0 rounded-lg bg-emerald-600 px-3 font-extrabold text-white',
+            onClick: () => { d.settled = true; saveFinanceExtras(); renderFinanceExtras(month); celebrate(['🤝', '🎉']); } }));
+          return row;
+        }) : [fxEmpty('未有借貸')]));
+        $('fxReminderList').replaceChildren(...(financeExtras.reminders.length ? financeExtras.reminders.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).map(r => {
+          const d = daysUntil(r.date, today);
+          return fxRow(`${r.kind} ${r.name}・${r.date}${d <= 30 && d >= 0 ? `（${d}日後）` : d < 0 ? '（已過）' : ''}`, r.amount ? formatMoney(r.amount) : '—',
+            () => { financeExtras.reminders = financeExtras.reminders.filter(y => y.id !== r.id); saveFinanceExtras(); renderFinanceExtras(month); });
+        }) : [fxEmpty('未有提醒')]));
+        // health
+        const cur = monthStats(transactions, month, [...transferCatSet()]), prev = monthStats(transactions, prevMonthKey(month), [...transferCatSet()]);
+        const mb = (lastCalc && lastCalc.month === month ? lastCalc.monthlyGroup : budgetsWithCarryover(month).filter(b => !b.isSavings)).filter(b => !b.isMonthlySaving);
+        const cap = mb.reduce((s, b) => s + Math.max(0, Number(b.availableAmount) || 0), 0);
+        const spent = mb.reduce((s, b) => s + (Number(b.spentAmount) || 0), 0);
+        const budgetPct = cap > 0 ? spent / cap * 100 : null;
+        const last3 = [0, 1, 2].map(i => { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
+        const avgExp = last3.reduce((s, m) => s + monthStats(transactions, m, [...transferCatSet()]).expense, 0) / 3;
+        const liquid = financeExtras.accounts.filter(a => a.type !== 'card' && a.type !== 'loan').reduce((s, a) => s + fxToMain(Math.abs(Number(a.balance) || 0), a.currency, currency, rates), 0);
+        const emergencyMonths = avgExp > 0 ? liquid / avgExp : 0;
+        const rate = savingsRateCalc(cur.income, cur.expense);
+        $('fxHealthScore').textContent = healthScoreCalc({ savingsRate: rate, budgetPct, emergencyMonths });
+        $('fxHealthSave').textContent = rate == null ? '—' : `${Math.round(rate)}%`;
+        $('fxHealthBudget').textContent = budgetPct == null ? '—' : `${Math.round(budgetPct)}%`;
+        $('fxHealthEmergency').textContent = avgExp > 0 ? `${emergencyMonths.toFixed(1)}月` : '—';
+        const anomalies = anomalyCalc(cur.byCat, prev.byCat);
+        $('fxAnomalies').replaceChildren(...anomalies.map(a =>
+          el('p', { className: 'rounded-2xl bg-amber-50 px-3 py-2.5 font-extrabold text-amber-900', text: `⚠️ ${catIcon(a.category)} ${a.category} ${formatMoney(a.amount)}（上月 ${formatMoney(a.prev)}）` })));
+        const orderedGoals = goalNames.slice().sort((a, b) => {
+          const ia = financeExtras.goalOrder.indexOf(a), ib = financeExtras.goalOrder.indexOf(b);
+          return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
+        });
+        $('fxGoalPriority').replaceChildren(...orderedGoals.map((g, i) => {
+          const row = fxRow(`🎯 ${i + 1}. ${g}`, '', null);
+          if (i > 0) row.appendChild(el('button', { type: 'button', text: '⬆️', className: 'touch-btn shrink-0 rounded-lg bg-white px-3 font-extrabold',
+            onClick: () => { const order = orderedGoals.slice(); [order[i - 1], order[i]] = [order[i], order[i - 1]]; financeExtras.goalOrder = order; saveFinanceExtras(); renderFinanceExtras(month); } }));
+          return row;
+        }));
+        const stale = Object.entries(financeExtras.fxUpdatedAt || {}).filter(([, ts]) => Date.now() - Number(ts) > 30 * 86400000);
+        $('fxFxStale').replaceChildren(...stale.map(([k]) =>
+          el('p', { className: 'rounded-2xl bg-sky-50 px-3 py-2.5 font-extrabold text-sky-900', text: `💱 ${k.replace('_', '→')} 匯率超過 30 日未更新` })));
+        if (!$('fxYear').value) $('fxYear').value = now.getFullYear();
+        // auto recurring (once per load, only current month, duplicate-safe)
+        if (financeExtras.autoRecurring && !fxAutoRan && month === monthNow) {
+          fxAutoRan = true;
+          const due = recurringTemplates.filter(t => Number(t.day) <= now.getDate() && !isRecurringImported(t, monthNow));
+          if (due.length) setTimeout(async () => { let added = 0;
+            for (const tpl of due) { try { if (await applyRecurringOne(tpl, monthNow)) added++; } catch {} }
+            if (added) { renderAll(); showStatus(`⏰ 已自動入帳 ${added} 筆固定收支。`, 'success'); } }, 600);
+        }
+      }
+      $('fxAccountForm').addEventListener('submit', e => { e.preventDefault();
+        const name = clampStr($('fxAccName').value, 30), balance = Math.abs(Number($('fxAccBalance').value) || 0);
+        if (!name) return;
+        financeExtras.accounts.push({ id: makeId(), name, type: $('fxAccType').value, balance, currency: $('fxAccCurrency').value, dueDay: Number($('fxAccDueDay').value) || null });
+        saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); celebrate(['🏦', '✨']); });
+      $('fxTransferForm').addEventListener('submit', e => { e.preventDefault();
+        const from = financeExtras.accounts.find(a => a.id === $('fxTransferFrom').value);
+        const to = financeExtras.accounts.find(a => a.id === $('fxTransferTo').value);
+        const amount = safeNum($('fxTransferAmount').value);
+        if (!from || !to || from === to || !amount) return showStatus('請揀兩個唔同帳戶同金額。', 'error');
+        const rates = fxRates();
+        const inMain = fxToMain(amount, from.currency, currency, rates);
+        const toAmount = to.currency === currency ? inMain : inMain / (rates[`${to.currency}_${currency}`] || 1);
+        const _liab = a => a.type === 'card' || a.type === 'loan'; from.balance = (Number(from.balance) || 0) + (_liab(from) ? amount : -amount); to.balance = (Number(to.balance) || 0) + (_liab(to) ? -toAmount : toAmount);
+        financeExtras.transfers.push({ id: makeId(), date: today, from: from.name, to: to.name, amount, currency: from.currency });
+        saveFinanceExtras(); $('fxTransferAmount').value = ''; renderFinanceExtras(); showStatus(`⇄ 已轉帳 ${formatMoney(inMain)}（唔算收支）。`, 'success'); });
+      $('fxSubForm').addEventListener('submit', e => { e.preventDefault();
+        financeExtras.subscriptions.push({ id: makeId(), name: clampStr($('fxSubName').value, 30), amount: safeNum($('fxSubAmount').value), cycle: $('fxSubCycle').value, next: $('fxSubNext').value });
+        saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); });
+      $('fxInstallForm').addEventListener('submit', e => { e.preventDefault();
+        financeExtras.installments.push({ id: makeId(), name: clampStr($('fxInstName').value, 30), total: safeNum($('fxInstTotal').value), months: Math.max(1, Number($('fxInstMonths').value) || 1), paid: Math.max(0, Number($('fxInstPaid').value) || 0) });
+        saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); });
+      $('fxAutoRecurring').addEventListener('change', e => { financeExtras.autoRecurring = e.target.checked; fxAutoRan = false; saveFinanceExtras(); renderFinanceExtras(); });
+      $('fxAllocForm').addEventListener('submit', e => { e.preventDefault();
+        const goal = $('fxAllocGoal').value, pct = Math.min(100, Math.max(1, Number($('fxAllocPct').value) || 0));
+        if (!goal || !pct) return showStatus('請先新增目標。', 'error');
+        if (financeExtras.allocRules.reduce((s2, r) => s2 + r.pct, 0) + pct > 100) return showStatus('分配總和唔可以超過 100%。', 'error');
+        financeExtras.allocRules.push({ id: makeId(), goal, pct }); saveFinanceExtras(); $('fxAllocPct').value = ''; renderFinanceExtras(); });
+      $('fxAllocApply').addEventListener('click', async () => {
+        const salary = transactions.filter(t => t.type === 'income' && txMonthOf(t) === monthNow).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        if (!salary) return showStatus('今月未有收入紀錄。', 'error');
+        let added = 0;
+        for (const r of financeExtras.allocRules) {
+          const key = `${monthNow}:${r.id}`;
+          if (financeExtras.allocApplied.includes(key)) continue;
+          const amount = Math.round(salary * r.pct) / 100;
+          if (amount <= 0) continue;
+          await createTx({ type: 'expense', date: today, month: monthNow, amount, category: r.goal, note: `[自動分配 ${r.pct}%]`, allocation: '', currency });
+          financeExtras.allocApplied.push(key); added++;
+        }
+        saveFinanceExtras(); renderAll();
+        showStatus(added ? `🐷 已分配 ${added} 筆去目標。` : '今月已經分配過，唔重複扣。', added ? 'success' : 'info'); });
+      $('fxDebtForm').addEventListener('submit', e => { e.preventDefault();
+        financeExtras.debts.push({ id: makeId(), person: clampStr($('fxDebtPerson').value, 30), dir: $('fxDebtDir').value, amount: safeNum($('fxDebtAmount').value), due: $('fxDebtDue').value, settled: false });
+        saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); });
+      $('fxReminderForm').addEventListener('submit', e => { e.preventDefault();
+        financeExtras.reminders.push({ id: makeId(), kind: $('fxRemKind').value, name: clampStr($('fxRemName').value, 30), date: $('fxRemDate').value, amount: safeNum($('fxRemAmount').value) });
+        saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); });
+      $('fxYearBtn').addEventListener('click', () => {
+        const year = Number($('fxYear').value) || now.getFullYear();
+        const y = yearStatsCalc(transactions, year, [...transferCatSet()]);
+        fxYearText = [`🎆 ${year} 年度回顧`, `收入 ${formatMoney(y.income)}`, `支出 ${formatMoney(y.expense)}`, `結餘 ${formatMoney(y.balance)}`,
+          `存入目標 ${formatMoney(y.deposits)}`, `儲蓄率 ${y.savingsRate == null ? '—' : Math.round(y.savingsRate) + '%'}`,
+          y.topCategory ? `最大開支 ${y.topCategory.category} ${formatMoney(y.topCategory.amount)}` : '',
+          y.bestMonth ? `最佳月份 ${y.bestMonth.month}（${formatMoney(y.bestMonth.balance)}）` : '',
+          y.worstMonth ? `最弱月份 ${y.worstMonth.month}（${formatMoney(y.worstMonth.balance)}）` : ''].filter(Boolean).join('\n');
+        const box = $('fxYearReport'); box.classList.remove('hidden');
+        box.innerHTML = '<pre class="whitespace-pre-wrap font-sans">' + escapeHtml(fxYearText) + '</pre>'; });
+      $('fxYearCopy').addEventListener('click', async () => { if (!fxYearText) $('fxYearBtn').click();
+        try { await navigator.clipboard.writeText(fxYearText); showStatus('年度回顧已複製。', 'success'); } catch { showStatus('複製失敗。', 'error'); } });
+
+      window.__FIN_TEST__ = { escapeHtml, monthStats, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc };
 
       loadPrefs(); refreshSelects(); renderQuickChips(); renderQuickCatChips();
       (async function init() {
