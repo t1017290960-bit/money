@@ -204,6 +204,7 @@
         .month-currency-grid{flex:1 1 100%}
         header input,header select{font-size:14px!important}
       }
+          body{font-variant-numeric:tabular-nums} p,span,button,input,select{font-variant-numeric:tabular-nums}
     </style>
   </head>
   <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-indigo-50 text-slate-900">
@@ -252,7 +253,9 @@
       </section>
 
 
-      <section class="grid grid-cols-4 gap-2" aria-label="預算與目標摘要（分開計，唔加埋）">
+      <details class="rounded-2xl border border-slate-200 bg-white/80 px-3 py-2">
+        <summary class="cursor-pointer text-sm font-extrabold text-slate-700">更多數字（預算・目標・可自由運用）</summary>
+      <section class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="預算與目標摘要（分開計，唔加埋）">
         <button id="drillBudget" type="button" class="min-w-0 rounded-2xl border border-indigo-100 bg-white/95 p-3 text-left shadow-sm">
           <span class="block text-xs font-semibold text-indigo-800">📅 預算剩餘總額 ›</span>
           <span id="budgetRemainingTotal" class="mt-1 block truncate text-lg font-extrabold text-indigo-700">—</span>
@@ -270,6 +273,17 @@
           <span id="freeAmount" class="mt-1 block truncate text-lg font-extrabold text-amber-700">—</span>
           </button>
       </section>
+      <details class="mt-2 rounded-xl bg-slate-50 px-3 py-2">
+        <summary class="cursor-pointer text-xs font-bold text-slate-600">點計？</summary>
+        <ul class="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-slate-600">
+          <li>本月結餘 ＝ 本月收入 − 本月支出（退款扣減支出）</li>
+          <li>存入目標、定期存入／續存、帳戶轉帳、還信用卡 ＝ 資產轉移，唔算收支；定期結束本息入結餘係例外</li>
+          <li>可自由運用 ＝ 本月結餘 − 本月存入目標；儲蓄率 ＝ 本月結餘 ÷ 本月收入</li>
+          <li>每月預算已用 ＝ 該分類本月支出；目前目標已儲 ＝ 累積存入，兩者分開</li>
+          <li>淨資產 ＝ 現金＋銀行＋電子錢包＋定期本金及累計利息＋目標已儲＋應收＋其他資產 − 信用卡／貸款／分期／應付，係全部身家，唔同本月結餘加埋</li>
+        </ul>
+      </details>
+      </details>
       <section id="drillPanel" class="hidden rounded-3xl border border-slate-300 bg-white p-4 shadow-lg" aria-label="總數明細">
         <div class="flex items-center justify-between gap-2">
           <h2 id="drillTitle" class="text-base font-extrabold"></h2>
@@ -583,22 +597,47 @@
           </form>
         </div>
       </section>
-<p class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-900">🔐 安全提示：請去 Supabase 後台（Authentication → Policies / Table Editor）確認 fin_transactions、fin_budgets 已啟用 Row Level Security（RLS），且 policy 只容許登入用戶存取自己 user_id 嘅資料。Publishable key 本身唔係密碼，真正防線係 RLS；切勿將 service_role key 放入呢頁。步驟：Supabase 後台 → Table Editor → fin_transactions / fin_budgets → Enable RLS → New policy → 俾 authenticated 用戶，USING 同 WITH CHECK 都填 auth.uid() = user_id。財務數據亦會存喺本機瀏覽器，唔好喺共用裝置登入；匯出嘅 CSV/JSON 備份請妥善保管，唔好傳俾其他人。</p></div>
+<p class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-900">🔐 安全提示：請去 Supabase 後台（Authentication → Policies / Table Editor）確認 fin_transactions、fin_budgets 已啟用 Row Level Security（RLS），且 policy 只容許登入用戶存取自己 user_id 嘅資料。Publishable key 本身唔係密碼，真正防線係 RLS；切勿將 service_role key 放入呢頁。步驟：Supabase 後台 → Table Editor → fin_transactions / fin_budgets → Enable RLS → New policy → 俾 authenticated 用戶，USING 同 WITH CHECK 都填 auth.uid() = user_id。財務數據亦會存喺本機瀏覽器，唔好喺共用裝置登入；匯出嘅 CSV/JSON 備份請妥善保管，唔好傳俾其他人。</p>
+<div class="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5">
+  <p class="text-sm font-bold text-sky-900">🏦 帳戶・訂閱・分期・借貸・提醒・定期存款同步</p>
+  <p id="fxSyncStatus" class="mt-1 text-xs font-semibold text-sky-800">未登入：資料只存本機，登入後自動同步去雲端。</p>
+  <p class="mt-1 text-xs leading-relaxed text-sky-800">第一次用要先去 Supabase → SQL Editor 貼下面 SQL 建表加開 RLS，之後每個裝置登入同一帳戶就會自動同步，唔使再做。</p>
+  <textarea id="fxSyncSql" readonly rows="6" class="mt-2 w-full rounded-lg border border-sky-200 bg-white p-2 font-mono text-[11px] leading-relaxed text-slate-700">create table if not exists public.fin_extras (
+  user_id uuid not null,
+  key text not null,
+  data jsonb not null default 'null'::jsonb,
+  updated_at timestamptz not null default now(),
+  primary key (user_id, key)
+);
+alter table public.fin_extras enable row level security;
+drop policy if exists "own rows only" on public.fin_extras;
+create policy "own rows only" on public.fin_extras
+  for all to authenticated
+  using (auth.uid()::text = user_id::text)
+  with check (auth.uid()::text = user_id::text);</textarea>
+  <button id="fxSyncSqlCopy" type="button" class="touch-btn mt-2 w-full rounded-xl bg-sky-700 font-extrabold text-white">📋 複製建表 SQL</button>
+</div></div>
       </details>
       
       <details id="foldAccounts" class="fold rounded-2xl border border-slate-200 bg-white/95 shadow-sm">
         <summary class="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3"><span class="text-base font-extrabold">🏦 帳戶・淨資產</span><span class="fold-arrow shrink-0 text-slate-400">▾</span></summary>
         <div class="space-y-3 border-t border-slate-100 p-3 sm:p-4">
-          <div class="grid grid-cols-3 gap-2 text-center">
-            <div class="rounded-2xl bg-emerald-50 p-3"><p class="text-xs font-bold text-emerald-700">資產</p><p id="fxAssets" class="truncate text-lg font-black">—</p></div>
-            <div class="rounded-2xl bg-rose-50 p-3"><p class="text-xs font-bold text-rose-700">負債</p><p id="fxLiabilities" class="truncate text-lg font-black">—</p></div>
-            <div class="rounded-2xl bg-sky-50 p-3"><p class="text-xs font-bold text-sky-700">淨資產</p><p id="fxNetWorth" class="truncate text-lg font-black">—</p></div>
+          <div class="rounded-3xl bg-sky-50 p-4 text-center"><p class="text-xs font-bold text-sky-700">淨資產（全部身家）</p><p id="fxNetWorth" class="truncate text-3xl font-black">—</p>
+            <div class="mt-2 grid grid-cols-2 gap-2 text-center">
+              <div class="rounded-2xl bg-emerald-50 p-2"><p class="text-xs font-bold text-emerald-700">總資產</p><p id="fxAssets" class="truncate text-base font-black">—</p></div>
+              <div class="rounded-2xl bg-rose-50 p-2"><p class="text-xs font-bold text-rose-700">總負債</p><p id="fxLiabilities" class="truncate text-base font-black">—</p></div>
+            </div>
           </div>
-          <div class="flex items-center justify-between rounded-2xl bg-sky-50 px-3 py-2 font-bold"><span>🏦 定期本金（計入資產）</span><span id="fdInNetWorth">—</span></div>
+          <div id="fxNetBreakdown" class="space-y-1.5"></div>
+          <p class="text-xs font-bold text-slate-500">定期／目標如已計入銀行結餘，請開下面開關，唔好重複填。</p>
+          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <label class="flex min-h-[44px] items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 font-bold text-sm"><span>定期已計入銀行</span><input id="nwFdInBank" type="checkbox" class="h-5 w-5 accent-sky-700"></label>
+            <label class="flex min-h-[44px] items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 font-bold text-sm"><span>目標錢已計入銀行</span><input id="nwGoalInBank" type="checkbox" class="h-5 w-5 accent-emerald-700"></label>
+          </div>
           <div id="fxAccountList" class="space-y-2"></div>
           <form id="fxAccountForm" class="grid grid-cols-2 gap-2">
             <input id="fxAccName" required maxlength="30" placeholder="帳戶名" class="rounded-xl border border-slate-300 px-3 py-2">
-            <select id="fxAccType" class="rounded-xl border border-slate-300 bg-white px-3 py-2"><option value="cash">💵 現金</option><option value="bank">🏦 銀行</option><option value="ewallet">📱 電子錢包</option><option value="card">💳 信用卡</option><option value="loan">🧾 貸款</option></select>
+            <select id="fxAccType" class="rounded-xl border border-slate-300 bg-white px-3 py-2"><option value="cash">💵 現金</option><option value="bank">🏦 銀行</option><option value="ewallet">📱 電子錢包</option><option value="card">💳 信用卡</option><option value="loan">🧾 貸款</option><option value="other">📦 其他資產</option></select>
             <input id="fxAccBalance" required type="number" step="0.01" inputmode="decimal" placeholder="結餘／欠款" class="rounded-xl border border-slate-300 px-3 py-2">
             <select id="fxAccCurrency" class="rounded-xl border border-slate-300 bg-white px-3 py-2"><option>HKD</option><option>USD</option><option>CNY</option><option>JPY</option><option>TWD</option><option>EUR</option><option>GBP</option></select>
             <input id="fxAccDueDay" type="number" min="1" max="31" placeholder="還款日（卡）" class="rounded-xl border border-slate-300 px-3 py-2">
@@ -843,7 +882,7 @@
       let repeatCandidate = null, repeatSnapshot = null;
       let sbUrl = 'https://malzsozlmawfohsqpbro.supabase.co', sbAnonKey = 'sb_publishable_F1Gu0lKuyBAqpH-TM_owXg_UWZs4B2b';
       let sbPrefix = 'fin_', sbAccessToken = '', sbRefreshToken = '', sbUserId = '';
-      let isChartOpen = false, chartTab = 'category', chartScope = 'month', trendRange = 6;
+      let isChartOpen = false, chartTab = 'category', chartScope = 'month', trendRange = 6; savePrefs();
       let budgetFormIsGoal = false, budgetFormMsMode = 'percent', budgetViewFilter = 'all', lastKnownLevel = null;
       let quickType = 'expense', quickCat = '餐飲', selectedIds = new Set(), undoState = null, undoTimer = null, lastReportText = '';
       let goalDates = {}, lastCalc = null;
@@ -902,7 +941,8 @@
       function forecastCalc({ income = 0, expense = 0, accBefore = 0, elapsedDays = 1, daysInMonth = 30, goalDeposits = 0 }) {
         const elapsed = Math.max(1, Math.min(elapsedDays, daysInMonth));
         const projectedExpense = expense / elapsed * daysInMonth;
-        return { projectedExpense, projectedBalance: accBefore + income - projectedExpense - goalDeposits, dailyExpense: expense / elapsed };
+        const projectedBalance = income - projectedExpense;
+        return { projectedExpense, projectedBalance, projectedFree: projectedBalance - goalDeposits, projectedAccumulated: accBefore + projectedBalance, dailyExpense: expense / elapsed };
       }
       function isRecurringImportedPure(txs, tpl, month) {
         return (txs || []).some(tx => txMonthOf(tx) === month && tx.type === tpl.type && tx.category === tpl.category
@@ -1223,6 +1263,7 @@
         if (cfg?.url) { sbUrl = normalizeSupabaseUrl(cfg.url); $('sbUrlInput').value = sbUrl; }
         if (cfg?.anonKey) { sbAnonKey = cfg.anonKey; $('sbAnonKeyInput').value = cfg.anonKey; }
         if (typeof cfg?.prefix === 'string') { sbPrefix = cfg.prefix; $('sbTablePrefix').value = cfg.prefix; }
+        try { if (typeof seedPrefsToExtras === 'function') seedPrefsToExtras(); } catch {}
       }
 
       function savePrefs() {
@@ -1237,6 +1278,7 @@
           localStorage.setItem(KEYS.goalDates, JSON.stringify(goalDates));
           localStorage.setItem(KEYS.sbConfig, JSON.stringify({ url: sbUrl, anonKey: sbAnonKey, prefix: sbPrefix }));
         } catch {}
+        try { if (typeof syncPrefsToExtras === 'function') syncPrefsToExtras(); } catch {}
       }
 
       function renderQuickChips() {
@@ -1457,6 +1499,7 @@
           ]);
           transactions = txRows.map(mapTxFromDb); budgets = bRows.map(decodeBudgetRecord); browserStorageMode = false;
           saveLocal(); hideStatus(); setConnectedUI(true); renderAll(); renderRepeatSuggestion();
+          try { await syncFinanceExtras(); } catch {}
         } catch (e) {
           if (e?.status === 401 || e?.status === 403) { sbAccessToken = ''; sbRefreshToken = ''; sbUserId = ''; localStorage.removeItem(KEYS.sbSession); setConnectedUI(false); }
           showStatus(sbError(e), 'error'); $('retryLoadButton').classList.remove('hidden');
@@ -2035,7 +2078,7 @@
         const [fy, fm] = month.split('-').map(Number), daysInMonth = new Date(fy, fm, 0).getDate();
         if (month === monthNow) {
           const f = forecastCalc({ income: newInc, expense: exp, accBefore, elapsedDays: now.getDate(), daysInMonth, goalDeposits: cur.goalDeposits });
-          $('forecastLine').textContent = `按速度推算月底支出 ${formatMoney(f.projectedExpense)}・預計結餘 ${formatMoney(f.projectedBalance)}`;
+          $('forecastLine').textContent = `推算月底支出 ${formatMoney(f.projectedExpense)}・預計本月結餘 ${formatMoney(f.projectedBalance)}`;
         } else $('forecastLine').textContent = month < monthNow ? '已結算月份' : '';
         // alerts (prominent, above folds)
         const box = $('alertsBox'), nodes = [];
@@ -2182,7 +2225,14 @@
           const _seenTx = new Set(transactions.map(t => [t.date,t.type,Math.round(Number(t.amount)*100),t.category,t.note||''].join('|'))); const cleanTxs = parsed.transactions.slice(0, 2000).map(sanitizeTx).filter(Boolean).filter(t => { const k=[t.date,t.type,Math.round(Number(t.amount)*100),t.category,t.note||''].join('|'); if (_seenTx.has(k)) return false; _seenTx.add(k); return true; });
           const cleanBudgets = parsed.budgets.slice(0, 500).map(sanitizeBudget).filter(Boolean);
 
-          if (parsed.financeExtras && typeof parsed.financeExtras === 'object' && typeof restoreFinanceExtras === 'function') restoreFinanceExtras(parsed.financeExtras);
+          if (Array.isArray(parsed.quickChips)) quickChips = parsed.quickChips;
+          if (Array.isArray(parsed.recurringTemplates)) recurringTemplates = parsed.recurringTemplates;
+          if (parsed.customFxRates && typeof parsed.customFxRates === 'object') customFxRates = parsed.customFxRates;
+          if (parsed.budgetKinds && typeof parsed.budgetKinds === 'object') budgetKindOverrides = parsed.budgetKinds;
+          if (parsed.budgetNoCarry && typeof parsed.budgetNoCarry === 'object') budgetNoCarryOverrides = parsed.budgetNoCarry;
+          if (typeof parsed.currency === 'string' && parsed.currency) currency = parsed.currency;
+          savePrefs();
+          if (parsed.financeExtras && typeof parsed.financeExtras === 'object' && typeof restoreFinanceExtras === 'function') { restoreFinanceExtras(parsed.financeExtras); applyExtrasPrefs(); }
           if (parsed.budgetMilestones && typeof parsed.budgetMilestones === 'object') Object.entries(parsed.budgetMilestones).forEach(([cat, entry]) => setGoalMilestones(cat, Array.isArray(entry) ? entry : (entry?.values || []), Array.isArray(entry) ? 'amount' : (entry?.mode || 'percent')));
           if (parsed.goalDates && typeof parsed.goalDates === 'object') { goalDates = {}; Object.entries(parsed.goalDates).forEach(([k, v]) => { if (/^\d{4}-\d{2}$/.test(String(v))) goalDates[stripBudgetPrefix(k)] = String(v); }); savePrefs(); }
           if (parsed.budgetPaused && typeof parsed.budgetPaused === 'object') { Object.entries(parsed.budgetPaused).forEach(([cat, info]) => { if (info?.paused) budgetPausedMap[stripBudgetPrefix(cat)] = { paused: true, sinceMonth: clampStr(info.sinceMonth || monthNow, 10), note: clampStr(info.note || '', 80) }; }); savePrefs(); }
@@ -2303,7 +2353,7 @@
       $('sbSignupButton').addEventListener('click', () => handleAuth('/auth/v1/signup', $('sbSignupButton'), '註冊', '註冊中…'));
       $('footerLogoutBtn').addEventListener('click', async () => {
         try { if (sbAccessToken && sbUrl && sbAnonKey) await sbRequest('/auth/v1/logout', { method: 'POST' }, false); } catch {}
-        sbAccessToken = ''; sbRefreshToken = ''; sbUserId = ''; Object.values(KEYS).forEach(k=>{try{localStorage.removeItem(k)}catch{}}); try{localStorage.removeItem('financeExtrasV1')}catch{} transactions=[]; budgets=[]; setConnectedUI(false); renderAll();
+        sbAccessToken = ''; sbRefreshToken = ''; sbUserId = ''; Object.values(KEYS).forEach(k=>{try{localStorage.removeItem(k)}catch{}}); try{localStorage.removeItem('financeExtrasV1');localStorage.removeItem('financeExtrasMetaV1')}catch{} try{financeExtras=fxDefault();fxMeta={updatedAt:{},dirty:{}};fxSnapshot={};}catch{} transactions=[]; budgets=[]; setConnectedUI(false); renderAll();
         showStatus('已登出並清除本機財務資料，請重新登入以同步雲端資料。', 'info');
       });
 
@@ -2360,7 +2410,7 @@
 
       $('exportMonthCsvBtn').addEventListener('click', () => exportCsv('month'));
       $('exportAllCsvBtn').addEventListener('click', () => exportCsv('all'));
-      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify({ version: 4, backend: 'supabase', exportedAt: new Date().toISOString(), currency, transactions, budgets, budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, goalDates, quickChips, recurringTemplates, financeExtras: (typeof financeExtras !== 'undefined' ? financeExtras : null) }, null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
+      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify({ version: 4, backend: 'supabase', exportedAt: new Date().toISOString(), currency, transactions, budgets, budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, goalDates, quickChips, recurringTemplates, customFxRates, budgetKinds: budgetKindOverrides, budgetNoCarry: budgetNoCarryOverrides, financeExtras: (typeof financeExtras !== 'undefined' ? financeExtras : null), financeExtrasMeta: (typeof fxMeta !== 'undefined' ? fxMeta : null) }, null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
 
       const tabActive = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm', tabIdle = 'rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900';
       $('toggleChartBtn').addEventListener('click', () => { isChartOpen = true; renderCharts(); });
@@ -2368,14 +2418,14 @@
       $('closeChartBtn').addEventListener('click', () => { isChartOpen = false; $('foldChart').open = false; });
       $('chartTabCategory').addEventListener('click', () => { chartTab = 'category'; syncTabGroup([[$('chartTabCategory'), true], [$('chartTabTrend'), false]], tabActive, tabIdle); renderCharts(); });
       $('chartTabTrend').addEventListener('click', () => { chartTab = 'trend'; syncTabGroup([[$('chartTabTrend'), true], [$('chartTabCategory'), false]], tabActive, tabIdle); renderCharts(); });
-      $('chartScopeMonth').addEventListener('click', () => { chartScope = 'month'; syncTabGroup([[$('chartScopeMonth'), true], [$('chartScopeYear'), false]], tabActive, tabIdle); renderCategoryChart(); });
-      $('chartScopeYear').addEventListener('click', () => { chartScope = 'year'; syncTabGroup([[$('chartScopeYear'), true], [$('chartScopeMonth'), false]], tabActive, tabIdle); renderCategoryChart(); });
+      $('chartScopeMonth').addEventListener('click', () => { chartScope = 'month'; savePrefs(); syncTabGroup([[$('chartScopeMonth'), true], [$('chartScopeYear'), false]], tabActive, tabIdle); renderCategoryChart(); });
+      $('chartScopeYear').addEventListener('click', () => { chartScope = 'year'; savePrefs(); syncTabGroup([[$('chartScopeYear'), true], [$('chartScopeMonth'), false]], tabActive, tabIdle); renderCategoryChart(); });
       $('trendMonths6').addEventListener('click', () => { trendRange = 6; syncTabGroup([[$('trendMonths6'), true], [$('trendMonths12'), false]], tabActive, tabIdle); renderTrendChart(); });
-      $('trendMonths12').addEventListener('click', () => { trendRange = 12; syncTabGroup([[$('trendMonths12'), true], [$('trendMonths6'), false]], tabActive, tabIdle); renderTrendChart(); });
+      $('trendMonths12').addEventListener('click', () => { trendRange = 12; savePrefs(); syncTabGroup([[$('trendMonths12'), true], [$('trendMonths6'), false]], tabActive, tabIdle); renderTrendChart(); });
 
       $('retryLoadButton').addEventListener('click', loadAccountData);
       $('monthFilter').addEventListener('change', renderAll);
-      $('currencySelect').addEventListener('change', e => { if (transactions.length && !window.confirm('轉主幣別只會改顯示單位，舊紀錄金額唔會自動換算。確定轉？')) { e.target.value = currency; return; } currency = e.target.value; $('txCurrency').value = currency; updateFxUI(true); renderQuickChips(); renderAll(); });
+      $('currencySelect').addEventListener('change', e => { if (transactions.length && !window.confirm('轉主幣別只會改顯示單位，舊紀錄金額唔會自動換算。確定轉？')) { e.target.value = currency; return; } currency = e.target.value; $('txCurrency').value = currency; savePrefs(); updateFxUI(true); renderQuickChips(); renderAll(); });
       $('txCurrency').addEventListener('change', () => updateFxUI(true));
       $('fxRateInput').addEventListener('input', updateFxPreview);
       $('transactionType').addEventListener('change', () => { refreshSelects(); renderRepeatSuggestion(); });
@@ -2449,22 +2499,181 @@
       $('drillClose').addEventListener('click', () => $('drillPanel').classList.add('hidden'));
       
       /* ===== Finance extras: accounts / bills / debts / health (local + JSON backup) ===== */
-      const FX_KEY = 'financeExtrasV1';
-      const fxDefault = () => ({ accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [], allocRules: [], allocApplied: [], goalOrder: [], fixedDeposits: [], autoRecurring: false, fxUpdatedAt: {} });
+      const FX_KEY = 'financeExtrasV1', FX_META_KEY = 'financeExtrasMetaV1';
+      const FX_SYNC_KEYS = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','appPrefs','netWorthPrefs'];
+      const fxDefault = () => ({ accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [], allocRules: [], allocApplied: [], goalOrder: [], fixedDeposits: [], autoRecurring: false, fxUpdatedAt: {}, quickChips: null, recurringTemplates: null, customFxRates: null, budgetKinds: null, budgetNoCarry: null, budgetMilestones: null, budgetPaused: null, goalDates: null, appPrefs: null, netWorthPrefs: null });
       let financeExtras = fxDefault();
       try { const _fx = JSON.parse(localStorage.getItem(FX_KEY) || 'null'); if (_fx && typeof _fx === 'object') financeExtras = { ...fxDefault(), ..._fx }; } catch {}
-      const saveFinanceExtras = () => { try { localStorage.setItem(FX_KEY, JSON.stringify(financeExtras)); } catch {} };
-      function restoreFinanceExtras(raw) { const clean={}; if(raw&&typeof raw==='object'&&!Array.isArray(raw)){ for(const [k,v] of Object.entries(raw)){ if(['__proto__','constructor','prototype'].includes(k)) continue; clean[k]=Array.isArray(v)?v.slice(0,500):(v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([kk])=>!['__proto__','constructor','prototype'].includes(kk)).slice(0,200)):v); } } financeExtras = { ...fxDefault(), ...clean }; saveFinanceExtras(); }
+      let fxMeta = { updatedAt: {}, dirty: {} };
+      try { const _m = JSON.parse(localStorage.getItem(FX_META_KEY) || 'null'); if (_m && typeof _m === 'object') fxMeta = { updatedAt: _m.updatedAt || {}, dirty: _m.dirty || {} }; } catch {}
+      let fxSnapshot = {}; FX_SYNC_KEYS.forEach(k => { fxSnapshot[k] = JSON.stringify(financeExtras[k] ?? null); });
+      let fxPushTimer = null, fxSyncing = false, fxTableMissing = false;
+      const fxSaveMeta = () => { try { localStorage.setItem(FX_META_KEY, JSON.stringify(fxMeta)); } catch {} };
+      const fxIsEmptyVal = v => v == null || v === false || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
+      function fxSyncStatus(msg) { const n = document.getElementById('fxSyncStatus'); if (n) n.textContent = msg; }
+      function saveFinanceExtras() {
+        const nowTs = Date.now(); let changed = false;
+        FX_SYNC_KEYS.forEach(k => { const cur = JSON.stringify(financeExtras[k] ?? null);
+          if (cur !== fxSnapshot[k]) { fxSnapshot[k] = cur; fxMeta.updatedAt[k] = nowTs; fxMeta.dirty[k] = true; changed = true; } });
+        try { localStorage.setItem(FX_KEY, JSON.stringify(financeExtras)); } catch {}
+        if (changed) { fxSaveMeta(); scheduleFxPush(); }
+      }
+      function fxPersistLocal() {
+        FX_SYNC_KEYS.forEach(k => { fxSnapshot[k] = JSON.stringify(financeExtras[k] ?? null); });
+        try { localStorage.setItem(FX_KEY, JSON.stringify(financeExtras)); } catch {}
+        fxSaveMeta();
+      }
+      function syncPrefsToExtras() {
+        if (typeof financeExtras === 'undefined' || !financeExtras) return;
+        financeExtras.quickChips = quickChips; financeExtras.recurringTemplates = recurringTemplates;
+        financeExtras.customFxRates = customFxRates; financeExtras.budgetKinds = budgetKindOverrides;
+        financeExtras.budgetNoCarry = budgetNoCarryOverrides; financeExtras.budgetMilestones = budgetMilestonesMap;
+        financeExtras.budgetPaused = budgetPausedMap; financeExtras.goalDates = goalDates;
+        financeExtras.appPrefs = { currency, chartScope, trendRange, chartTab };
+        saveFinanceExtras();
+      }
+      function seedPrefsToExtras() {
+        if (typeof financeExtras === 'undefined' || !financeExtras) return;
+        const has = k => { try { return localStorage.getItem(k) != null; } catch { return false; } };
+        if (financeExtras.quickChips == null && has(KEYS.chips)) financeExtras.quickChips = quickChips;
+        if (financeExtras.recurringTemplates == null && has(KEYS.rec)) financeExtras.recurringTemplates = recurringTemplates;
+        if (financeExtras.customFxRates == null && has(KEYS.fx)) financeExtras.customFxRates = customFxRates;
+        if (financeExtras.budgetKinds == null && has(KEYS.budgetKinds)) financeExtras.budgetKinds = budgetKindOverrides;
+        if (financeExtras.budgetNoCarry == null && has(KEYS.budgetNoCarry)) financeExtras.budgetNoCarry = budgetNoCarryOverrides;
+        if (financeExtras.budgetMilestones == null && has(KEYS.budgetMilestones)) financeExtras.budgetMilestones = budgetMilestonesMap;
+        if (financeExtras.budgetPaused == null && has(KEYS.budgetPaused)) financeExtras.budgetPaused = budgetPausedMap;
+        if (financeExtras.goalDates == null && has(KEYS.goalDates)) financeExtras.goalDates = goalDates;
+        FX_SYNC_KEYS.forEach(k => { fxSnapshot[k] = JSON.stringify(financeExtras[k] ?? null); });
+        try { localStorage.setItem(FX_KEY, JSON.stringify(financeExtras)); } catch {}
+      }
+      function applyExtrasPrefs() {
+        if (Array.isArray(financeExtras.quickChips)) quickChips = financeExtras.quickChips;
+        if (Array.isArray(financeExtras.recurringTemplates)) recurringTemplates = financeExtras.recurringTemplates;
+        if (financeExtras.customFxRates && typeof financeExtras.customFxRates === 'object') customFxRates = financeExtras.customFxRates;
+        if (financeExtras.budgetKinds && typeof financeExtras.budgetKinds === 'object') budgetKindOverrides = financeExtras.budgetKinds;
+        if (financeExtras.budgetNoCarry && typeof financeExtras.budgetNoCarry === 'object') budgetNoCarryOverrides = financeExtras.budgetNoCarry;
+        if (financeExtras.budgetMilestones && typeof financeExtras.budgetMilestones === 'object') budgetMilestonesMap = financeExtras.budgetMilestones;
+        if (financeExtras.budgetPaused && typeof financeExtras.budgetPaused === 'object') budgetPausedMap = financeExtras.budgetPaused;
+        if (financeExtras.goalDates && typeof financeExtras.goalDates === 'object') goalDates = financeExtras.goalDates;
+        const ap = financeExtras.appPrefs;
+        if (ap && typeof ap === 'object') {
+          if (typeof ap.currency === 'string' && ap.currency) { currency = ap.currency; const cs = $('currencySelect'); if (cs) cs.value = currency; const tc = $('txCurrency'); if (tc) tc.value = currency; }
+          if (ap.chartScope === 'month' || ap.chartScope === 'year') chartScope = ap.chartScope;
+          if (ap.trendRange === 6 || ap.trendRange === 12) trendRange = ap.trendRange;
+          if (typeof ap.chartTab === 'string') chartTab = ap.chartTab;
+        }
+        try {
+          localStorage.setItem(KEYS.chips, JSON.stringify(quickChips));
+          localStorage.setItem(KEYS.rec, JSON.stringify(recurringTemplates));
+          localStorage.setItem(KEYS.fx, JSON.stringify(customFxRates));
+          localStorage.setItem(KEYS.budgetKinds, JSON.stringify(budgetKindOverrides));
+          localStorage.setItem(KEYS.budgetNoCarry, JSON.stringify(budgetNoCarryOverrides));
+          localStorage.setItem(KEYS.budgetMilestones, JSON.stringify(budgetMilestonesMap));
+          localStorage.setItem(KEYS.budgetPaused, JSON.stringify(budgetPausedMap));
+          localStorage.setItem(KEYS.goalDates, JSON.stringify(goalDates));
+        } catch {}
+        if (typeof renderQuickChips === 'function') renderQuickChips();
+        if (typeof renderRecurring === 'function') renderRecurring();
+        if (typeof renderAll === 'function') renderAll();
+      }
+      function scheduleFxPush() {
+        if (!sbAccessToken || !sbUserId) { fxSyncStatus('未登入：資料只存本機，登入後自動同步去雲端。'); return; }
+        if (!navigator.onLine) { fxSyncStatus('📴 離線：資料已存本機，連線後自動同步。'); return; }
+        fxSyncStatus('⏳ 全部資料同步中…');
+        clearTimeout(fxPushTimer); fxPushTimer = setTimeout(() => { pushFinanceExtras().catch(() => {}); }, 800);
+      }
+      async function pushFinanceExtras() {
+        if (fxSyncing || !sbAccessToken || !sbUserId || fxTableMissing) return;
+        const keys = FX_SYNC_KEYS.filter(k => fxMeta.dirty[k]);
+        if (!keys.length) { fxSyncStatus('✅ 全部資料已同步去雲端，其他裝置登入同一帳戶就會見到。'); return; }
+        if (!navigator.onLine) { fxSyncStatus('📴 離線：資料已存本機，連線後自動同步。'); return; }
+        fxSyncing = true;
+        try {
+          const rows = keys.map(k => ({ user_id: sbUserId, key: k, data: financeExtras[k] ?? null,
+            updated_at: new Date(fxMeta.updatedAt[k] || Date.now()).toISOString() }));
+          await sbRequest(`/rest/v1/${encodeURIComponent(tblName('extras'))}?on_conflict=user_id,key`,
+            { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
+          keys.forEach(k => { delete fxMeta.dirty[k]; }); fxSaveMeta();
+          fxSyncStatus('✅ 全部資料已同步去雲端，其他裝置登入同一帳戶就會見到。');
+        } catch (e) {
+          if (e?.status === 404 || /relation .* does not exist|PGRST205|Could not find the table/i.test(String(e?.message || ''))) {
+            fxTableMissing = true;
+            fxSyncStatus('⚠️ 未建同步表：請去 Supabase SQL Editor 貼下面 SQL 建 fin_extras 表，之後重新登入就會同步。資料暫時安全存喺本機。');
+          } else fxSyncStatus('⚠️ 資料暫時同步唔到，已存本機，連線後會自動再試。');
+          throw e;
+        } finally { fxSyncing = false; }
+      }
+      async function syncFinanceExtras() {
+        if (!sbAccessToken || !sbUserId) return;
+        fxSyncStatus('⏳ 全部資料同步中…');
+        let cloudRows;
+        try {
+          cloudRows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName('extras'))}?select=key,data,updated_at&user_id=eq.${encodeURIComponent(sbUserId)}`);
+        } catch (e) {
+          if (e?.status === 404 || /relation .* does not exist|PGRST205|Could not find the table/i.test(String(e?.message || ''))) {
+            fxTableMissing = true;
+            fxSyncStatus('⚠️ 未建同步表：請去 Supabase SQL Editor 貼下面 SQL 建 fin_extras 表，之後重新登入就會同步。資料暫時安全存喺本機。');
+            return;
+          }
+          fxSyncStatus('⚠️ 資料暫時同步唔到，已存本機，連線後會自動再試。');
+          return;
+        }
+        fxTableMissing = false;
+        const merged = mergeFinanceExtras(financeExtras, fxMeta.updatedAt, Array.isArray(cloudRows) ? cloudRows : []);
+        financeExtras = { ...fxDefault(), ...merged.data };
+        FX_SYNC_KEYS.forEach(k => {
+          if (merged.updatedAt[k]) fxMeta.updatedAt[k] = merged.updatedAt[k];
+          if (merged.pushKeys.includes(k)) fxMeta.dirty[k] = true; else delete fxMeta.dirty[k];
+        });
+        fxPersistLocal();
+        applyExtrasPrefs();
+        if (typeof renderFinanceExtras === 'function') renderFinanceExtras();
+        if (merged.pushKeys.length) await pushFinanceExtras().catch(() => {});
+        else fxSyncStatus('✅ 全部資料已同步去雲端，其他裝置登入同一帳戶就會見到。');
+      }
+      window.addEventListener('online', () => { if (sbAccessToken && sbUserId) { fxTableMissing = false; syncFinanceExtras().catch(() => {}); } });
+      document.addEventListener('visibilitychange', () => { if (!document.hidden && sbAccessToken && sbUserId && !fxTableMissing) syncFinanceExtras().catch(() => {}); });
+      const fxSqlCopyBtn = document.getElementById('fxSyncSqlCopy');
+      if (fxSqlCopyBtn) fxSqlCopyBtn.addEventListener('click', async () => {
+        const ta = document.getElementById('fxSyncSql');
+        try { await navigator.clipboard.writeText(ta.value); showStatus('建表 SQL 已複製，去 Supabase SQL Editor 貼上㩒 Run。', 'success'); }
+        catch { ta.select(); showStatus('複製唔到，請長按 SQL 文字手動複製。', 'error'); }
+      });
+      function restoreFinanceExtras(raw) { const clean={}; if(raw&&typeof raw==='object'&&!Array.isArray(raw)){ for(const [k,v] of Object.entries(raw)){ if(['__proto__','constructor','prototype'].includes(k)) continue; clean[k]=Array.isArray(v)?v.slice(0,500):(v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([kk])=>!['__proto__','constructor','prototype'].includes(kk)).slice(0,200)):v); } } financeExtras = { ...fxDefault(), ...clean }; fxSnapshot = {}; saveFinanceExtras(); }
       /*__PURE2_START__*/
       const fxToMain = (amount, curr, main, rates) => { const a = Number(amount) || 0; if (!curr || curr === main) return a; const r = rates && rates[`${curr}_${main}`]; return r > 0 ? a * r : a; };
-      function netWorthCalc(accounts, main, rates, deposits = []) {
-        let assets = 0, liabilities = 0;
+      function netWorthCalc(accounts, main, rates, deposits = [], opts = {}) {
+        const b = { cash: 0, bank: 0, ewallet: 0, otherAssets: 0, depositPrincipal: 0, depositAccrued: 0,
+          goalSaved: 0, receivable: 0, card: 0, loan: 0, installmentRemaining: 0, payable: 0 };
         (accounts || []).forEach(a => { const v = fxToMain(Math.abs(Number(a.balance) || 0), a.currency, main, rates);
-          if (a.type === 'card' || a.type === 'loan') liabilities += v; else assets += v; });
-        const depositPrincipal = (deposits || []).filter(d => !d.status || d.status === 'active')
-          .reduce((sum, d) => sum + fxToMain(Math.abs(Number(d.principal) || 0), d.currency, main, rates), 0);
-        assets += depositPrincipal;
-        return { assets, liabilities, net: assets - liabilities, depositPrincipal };
+          if (a.type === 'card') b.card += v;
+          else if (a.type === 'loan') b.loan += v;
+          else if (a.type === 'cash') b.cash += v;
+          else if (a.type === 'ewallet') b.ewallet += v;
+          else if (a.type === 'other') b.otherAssets += v;
+          else b.bank += v; });
+        const todayStr = opts.today || new Date().toISOString().slice(0, 10);
+        (deposits || []).filter(d => !d.status || d.status === 'active').forEach(d => {
+          const c = typeof fixedDepositCalc === 'function' ? fixedDepositCalc(d, todayStr) : null;
+          const principal = c ? c.principal : Math.abs(Number(d.principal) || 0);
+          const accrued = c ? principal * c.rate / 100 * c.elapsedDays / 365 : 0;
+          b.depositPrincipal += fxToMain(principal, d.currency, main, rates);
+          b.depositAccrued += fxToMain(accrued, d.currency, main, rates);
+        });
+        if (opts.fixedDepositsInBank) { b.depositPrincipal = 0; b.depositAccrued = 0; }
+        b.goalSaved = opts.goalsInBank ? 0 : Math.max(0, Number(opts.goalSaved) || 0);
+        (opts.debts || []).filter(d => !d.settled).forEach(d => {
+          if (d.dir === 'in') b.receivable += Math.abs(Number(d.amount) || 0);
+          else if (d.dir === 'out') b.payable += Math.abs(Number(d.amount) || 0);
+        });
+        b.installmentRemaining = (opts.installments || []).reduce((sum, it) => {
+          const total = Number(it.total) || 0, months = Math.max(1, Number(it.months) || 1);
+          const paid = Math.min(months, Math.max(0, Number(it.paid) || 0));
+          return sum + Math.max(0, total - total / months * paid);
+        }, 0);
+        const assets = b.cash + b.bank + b.ewallet + b.otherAssets + b.depositPrincipal + b.depositAccrued + b.goalSaved + b.receivable;
+        const liabilities = b.card + b.loan + b.installmentRemaining + b.payable;
+        return { ...b, assets, liabilities, net: assets - liabilities };
       }
       const addMonthsStr = (dateStr, months) => { const [y, m, d] = String(dateStr || '').split('-').map(Number);
         if (!y || !m || !d) return ''; const dt = new Date(Date.UTC(y, m - 1 + (Number(months) || 0), 1));
@@ -2521,6 +2730,47 @@
           topCategory: top ? { category: top[0], amount: top[1] } : null, bestMonth: months[0] || null, worstMonth: months[months.length - 1] || null };
       }
       const daysUntil = (dateStr, from) => Math.round((Date.parse(`${dateStr}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
+      const fxIsEmptyPure = v => v == null || v === false || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
+      function mergeFinanceExtras(local, localTs, cloudRows) {
+        const keys = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','appPrefs','netWorthPrefs'];
+        const cloud = {}; (cloudRows || []).forEach(r => { if (r && keys.includes(r.key)) cloud[r.key] = { data: r.data, ts: Date.parse(r.updated_at || '') || 0 }; });
+        const data = {}, updatedAt = {}, pushKeys = [];
+        const unionArr = (a, b) => { const out = [], seen = new Set();
+          [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].forEach(item => {
+            const id = item && typeof item === 'object' && item.id != null ? 'id:' + item.id : 'v:' + JSON.stringify(item);
+            if (!seen.has(id)) { seen.add(id); out.push(item); } });
+          return out; };
+        keys.forEach(k => {
+          const lv = local ? local[k] : null, lt = Number(localTs && localTs[k]) || 0;
+          const c = cloud[k];
+          if (!c) { data[k] = lv; if (lt) updatedAt[k] = lt; if (!fxIsEmptyPure(lv)) pushKeys.push(k); return; }
+          if (lt && c.ts && lt > c.ts) { data[k] = lv; updatedAt[k] = lt; pushKeys.push(k); return; }
+          if (lt && c.ts && c.ts > lt) { data[k] = c.data; updatedAt[k] = c.ts; return; }
+          if (fxIsEmptyPure(lv) && !fxIsEmptyPure(c.data)) { data[k] = c.data; updatedAt[k] = c.ts; return; }
+          if (!fxIsEmptyPure(lv) && fxIsEmptyPure(c.data)) { data[k] = lv; updatedAt[k] = lt || Date.now(); pushKeys.push(k); return; }
+          if (JSON.stringify(lv ?? null) === JSON.stringify(c.data ?? null)) { data[k] = lv; updatedAt[k] = Math.max(lt, c.ts); return; }
+          if (lt && c.ts && lt !== c.ts) {
+            if (lt > c.ts) { data[k] = lv; updatedAt[k] = lt; pushKeys.push(k); }
+            else { data[k] = c.data; updatedAt[k] = c.ts; }
+            return;
+          }
+          if (Array.isArray(lv) || Array.isArray(c.data)) {
+            const u = unionArr(c.data, lv);
+            data[k] = u; updatedAt[k] = Math.max(lt, c.ts, Date.now());
+            if (JSON.stringify(u) !== JSON.stringify(c.data ?? null)) pushKeys.push(k);
+            return;
+          }
+          if (lv && c.data && typeof lv === 'object' && typeof c.data === 'object') {
+            const m = { ...c.data }; Object.entries(lv).forEach(([kk, vv]) => { if (!(kk in m) || Number(vv) > Number(m[kk])) m[kk] = vv; });
+            data[k] = m; updatedAt[k] = Math.max(lt, c.ts, Date.now());
+            if (JSON.stringify(m) !== JSON.stringify(c.data)) pushKeys.push(k);
+            return;
+          }
+          data[k] = lv || c.data; updatedAt[k] = Math.max(lt, c.ts, Date.now());
+          if (JSON.stringify(data[k] ?? null) !== JSON.stringify(c.data ?? null)) pushKeys.push(k);
+        });
+        return { data, updatedAt, pushKeys };
+      }
       /*__PURE2_END__*/
       const fxRates = () => { const r = { ...customFxRates };
         Object.keys(BASE_RATES_HKD).forEach(c => { if (c !== currency && !(r[`${c}_${currency}`] > 0) && BASE_RATES_HKD[currency]) r[`${c}_${currency}`] = BASE_RATES_HKD[currency] / BASE_RATES_HKD[c]; });
@@ -2530,14 +2780,47 @@
         el('span', { className: 'flex shrink-0 items-center gap-2' }, el('span', { className: 'font-black', text: right }),
           onDelete ? el('button', { type: 'button', text: '✕', className: 'touch-btn rounded-lg bg-white px-3 font-extrabold text-rose-600', onClick: onDelete }) : null));
       const fxEmpty = txt => el('p', { className: 'rounded-2xl bg-slate-50 px-3 py-3 text-center font-bold text-slate-400', text: txt });
-      const accIcon = t => ({ cash: '💵', bank: '🏦', ewallet: '📱', card: '💳', loan: '🧾' })[t] || '🏦';
+      const accIcon = t => ({ cash: '💵', bank: '🏦', ewallet: '📱', card: '💳', loan: '🧾', other: '📦' })[t] || '🏦';
       let fxYearText = '', fxAutoRan = false;
       function renderFinanceExtras(month) {
         month = month || ($('monthFilter').value || monthNow);
         if (!Array.isArray(financeExtras.fixedDeposits)) financeExtras.fixedDeposits = [];
-        const rates = fxRates(), nw = netWorthCalc(financeExtras.accounts, currency, rates, financeExtras.fixedDeposits);
+        const rates = fxRates();
+        if (!financeExtras.netWorthPrefs || typeof financeExtras.netWorthPrefs !== 'object') financeExtras.netWorthPrefs = { fixedDepositsInBank: false, goalsInBank: false };
+        const nwPrefs = financeExtras.netWorthPrefs;
+        let goalSavedTotal = 0;
+        try { goalSavedTotal = budgetsWithCarryover(month).filter(b => b.isSavings).reduce((sum, b) => sum + (Number(b.cumulativeSaved) || 0), 0); } catch {}
+        const nw = netWorthCalc(financeExtras.accounts, currency, rates, financeExtras.fixedDeposits,
+          { today, debts: financeExtras.debts, installments: financeExtras.installments, goalSaved: goalSavedTotal,
+            fixedDepositsInBank: Boolean(nwPrefs.fixedDepositsInBank), goalsInBank: Boolean(nwPrefs.goalsInBank) });
         $('fxAssets').textContent = formatMoney(nw.assets); $('fxLiabilities').textContent = formatMoney(nw.liabilities);
         $('fxNetWorth').textContent = formatMoney(nw.net);
+        $('nwFdInBank').checked = Boolean(nwPrefs.fixedDepositsInBank);
+        $('nwGoalInBank').checked = Boolean(nwPrefs.goalsInBank);
+        const accNames = type => financeExtras.accounts.filter(a => (a.type || 'bank') === type)
+          .map(a => `${a.name} ${a.currency || currency} ${Math.abs(Number(a.balance) || 0).toLocaleString()}`).join('・') || '未有';
+        const nwRows = [
+          ['💵 現金（身上錢）', nw.cash, accNames('cash')],
+          ['🏦 銀行戶口', nw.bank, accNames('bank')],
+          ['📱 電子錢包', nw.ewallet, accNames('ewallet')],
+          ['🏦 定期本金', nw.depositPrincipal, nwPrefs.fixedDepositsInBank ? '已計入銀行，唔重複計' : `${financeExtras.fixedDeposits.filter(d => !d.status || d.status === 'active').length} 筆未結束定期`],
+          ['📈 定期累計利息', nw.depositAccrued, nwPrefs.fixedDepositsInBank ? '已計入銀行，唔重複計' : '按已存日數比例估算'],
+          ['🎯 目標已儲', nw.goalSaved, nwPrefs.goalsInBank ? '已計入銀行，唔重複計' : '目前目標累積存入'],
+          ['⬅️ 應收（借出未收）', nw.receivable, '借貸・重要日期區塊'],
+          ['📦 其他資產', nw.otherAssets, accNames('other')],
+          ['💳 信用卡欠款', -nw.card, accNames('card')],
+          ['🧾 貸款', -nw.loan, accNames('loan')],
+          ['🧩 分期尚欠', -nw.installmentRemaining, '訂閱・分期區塊'],
+          ['➡️ 應付（借入未還）', -nw.payable, '借貸・重要日期區塊'],
+        ];
+        $('fxNetBreakdown').replaceChildren(...nwRows.map(([label, val, src]) => {
+          const detail = el('p', { className: 'hidden px-3 pb-2 text-xs font-bold text-slate-500', text: src });
+          const row = el('button', { type: 'button', className: 'flex min-h-[40px] w-full items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 py-2 text-left',
+            onClick: () => detail.classList.toggle('hidden') },
+            el('span', { className: 'min-w-0 truncate text-sm font-bold', text: label }),
+            el('span', { className: `shrink-0 text-sm font-black ${val < 0 ? 'text-rose-600' : ''}`, text: formatMoney(val) }));
+          const wrap = el('div', 'rounded-2xl bg-slate-50'); wrap.append(row, detail); return wrap;
+        }));
         $('fxAccountList').replaceChildren(...(financeExtras.accounts.length ? financeExtras.accounts.map(a =>
           fxRow(`${accIcon(a.type)} ${a.name}${a.dueDay ? `・${a.dueDay}日還` : ''}`, `${a.currency || currency} ${Math.abs(Number(a.balance) || 0).toLocaleString()}`,
             () => { if (window.confirm(`刪除帳戶「${a.name}」？`)) { financeExtras.accounts = financeExtras.accounts.filter(x => x.id !== a.id); saveFinanceExtras(); renderFinanceExtras(month); } }))
@@ -2562,7 +2845,6 @@
         $('fdTotalInterest').textContent = formatMoney(fdInterestMain);
         $('fdNextMaturity').textContent = fdNext ? fdNext.maturity.slice(5) : '—';
         $('fdSummary').textContent = fdActive.length ? `${fdActive.length} 筆・${formatMoney(fdPrincipalMain)}` : '';
-        $('fdInNetWorth').textContent = formatMoney(nw.depositPrincipal || 0);
         const fdLegacyCount = transactions.filter(isFdLegacyTx).length;
         $('fdCleanupLegacy').classList.toggle('hidden', !fdLegacyCount);
         if (fdLegacyCount) $('fdCleanupLegacy').textContent = `清理舊版定期利息收入紀錄（${fdLegacyCount} 筆）`;
@@ -2646,7 +2928,7 @@
         const budgetPct = cap > 0 ? spent / cap * 100 : null;
         const last3 = [0, 1, 2].map(i => { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
         const avgExp = last3.reduce((s, m) => s + monthStats(transactions, m, [...transferCatSet()]).expense, 0) / 3;
-        const liquid = financeExtras.accounts.filter(a => a.type !== 'card' && a.type !== 'loan').reduce((s, a) => s + fxToMain(Math.abs(Number(a.balance) || 0), a.currency, currency, rates), 0);
+        const liquid = financeExtras.accounts.filter(a => ['cash','bank','ewallet'].includes(a.type || 'bank')).reduce((s, a) => s + fxToMain(Math.abs(Number(a.balance) || 0), a.currency, currency, rates), 0);
         const emergencyMonths = avgExp > 0 ? liquid / avgExp : 0;
         const rate = savingsRateCalc(cur.income, cur.expense);
         $('fxHealthScore').textContent = healthScoreCalc({ savingsRate: rate, budgetPct, emergencyMonths });
@@ -2809,6 +3091,8 @@
       $('fxInstallForm').addEventListener('submit', e => { e.preventDefault();
         financeExtras.installments.push({ id: makeId(), name: clampStr($('fxInstName').value, 30), total: safeNum($('fxInstTotal').value), months: Math.max(1, Number($('fxInstMonths').value) || 1), paid: Math.max(0, Number($('fxInstPaid').value) || 0) });
         saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); });
+      $('nwFdInBank').addEventListener('change', e => { financeExtras.netWorthPrefs = { ...(financeExtras.netWorthPrefs || {}), fixedDepositsInBank: e.target.checked }; saveFinanceExtras(); renderFinanceExtras(); });
+      $('nwGoalInBank').addEventListener('change', e => { financeExtras.netWorthPrefs = { ...(financeExtras.netWorthPrefs || {}), goalsInBank: e.target.checked }; saveFinanceExtras(); renderFinanceExtras(); });
       $('fxAutoRecurring').addEventListener('change', e => { financeExtras.autoRecurring = e.target.checked; fxAutoRan = false; saveFinanceExtras(); renderFinanceExtras(); });
       $('fxAllocForm').addEventListener('submit', e => { e.preventDefault();
         const goal = $('fxAllocGoal').value, pct = Math.min(100, Math.max(1, Number($('fxAllocPct').value) || 0));
@@ -2848,7 +3132,7 @@
       $('fxYearCopy').addEventListener('click', async () => { if (!fxYearText) $('fxYearBtn').click();
         try { await navigator.clipboard.writeText(fxYearText); showStatus('年度回顧已複製。', 'success'); } catch { showStatus('複製失敗。', 'error'); } });
 
-      window.__FIN_TEST__ = { escapeHtml, monthStats, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx };
+      window.__FIN_TEST__ = { escapeHtml, monthStats, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras };
 
       loadPrefs(); refreshSelects(); renderQuickChips(); renderQuickCatChips();
       (async function init() {
