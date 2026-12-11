@@ -622,6 +622,57 @@ create policy "own rows only" on public.fin_extras
 </div></div>
       </details>
       
+
+      <details id="foldReset" class="fold rounded-2xl border border-rose-200 bg-white/95 shadow-sm">
+        <summary class="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+          <span class="text-base font-extrabold">🔄 重新開始（重新輸入記錄）</span>
+          <span class="fold-arrow shrink-0 text-slate-400" aria-hidden="true">▾</span>
+        </summary>
+        <div class="space-y-4 border-t border-slate-100 p-3 sm:p-4">
+          <p id="resetLoginHint" class="rounded-2xl bg-amber-50 px-4 py-3 text-base font-extrabold text-amber-900"></p>
+
+          <div class="space-y-2">
+            <p class="text-lg font-black">第 1 步：先備份</p>
+            <button id="resetBackupBtn" type="button" class="touch-btn w-full rounded-2xl bg-indigo-700 px-4 py-3 text-base font-extrabold text-white">💾 下載完整備份 JSON</button>
+            <p id="resetBackupStatus" class="text-base font-bold text-slate-500">未備份 — 備份咗先可以繼續。</p>
+            <label class="flex min-h-[48px] items-center gap-3 rounded-2xl bg-slate-50 px-4 text-base font-extrabold"><input id="resetSkipBackup" type="checkbox" class="h-6 w-6 shrink-0 accent-rose-600">我唔要備份，直接清</label>
+          </div>
+
+          <div class="space-y-2">
+            <p class="text-lg font-black">第 2 步：揀清除範圍</p>
+            <div id="resetScopes" class="space-y-2"></div>
+          </div>
+
+          <div class="space-y-2">
+            <p class="text-lg font-black">第 3 步：打「重新開始」確認</p>
+            <input id="resetConfirmInput" type="text" autocomplete="off" placeholder="打：重新開始" class="w-full rounded-2xl border border-slate-300 px-4 py-3 text-lg font-extrabold">
+            <button id="resetExecuteBtn" type="button" disabled class="touch-btn w-full rounded-2xl bg-rose-600 px-4 py-3 text-lg font-black text-white disabled:opacity-40">🗑️ 清除，重新開始</button>
+            <p id="resetStatus" class="text-base font-bold text-slate-500"></p>
+          </div>
+
+          <div id="resetWizard" class="hidden space-y-4 rounded-3xl border border-emerald-200 bg-emerald-50/60 p-3 sm:p-4">
+            <p class="text-xl font-black">✨ 重新設定</p>
+            <div id="wizAccountsWrap" class="space-y-2">
+              <p class="text-lg font-black">🏦 帳戶期初結餘</p>
+              <div id="wizAccounts" class="space-y-2"></div>
+              <button id="wizAddAccount" type="button" class="touch-btn w-full rounded-xl border border-emerald-300 bg-white font-extrabold text-emerald-800">＋加帳戶</button>
+            </div>
+            <div id="wizDepositsWrap" class="space-y-2">
+              <p class="text-lg font-black">🏦 定期存款（逐筆）</p>
+              <div id="wizDeposits" class="space-y-2"></div>
+              <button id="wizAddDeposit" type="button" class="touch-btn w-full rounded-xl border border-emerald-300 bg-white font-extrabold text-emerald-800">＋加一筆定期</button>
+            </div>
+            <div id="wizBudgetsWrap" class="space-y-2">
+              <p class="text-lg font-black">📅 每月預算</p>
+              <div id="wizBudgets" class="space-y-2"></div>
+              <button id="wizAddBudget" type="button" class="touch-btn w-full rounded-xl border border-emerald-300 bg-white font-extrabold text-emerald-800">＋加預算</button>
+            </div>
+            <p id="wizSummary" class="rounded-2xl bg-white px-4 py-3 text-center text-lg font-black"></p>
+            <button id="wizSave" type="button" class="touch-btn w-full rounded-2xl bg-emerald-700 px-4 py-3 text-lg font-black text-white">✅ 完成，開始記帳</button>
+            <button id="wizSkip" type="button" class="touch-btn w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-base font-extrabold">跳過，之後再填</button>
+          </div>
+        </div>
+      </details>
       <details id="foldAccounts" class="fold rounded-2xl border border-slate-200 bg-white/95 shadow-sm">
         <summary class="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3"><span class="text-base font-extrabold">🏦 帳戶・淨資產</span><span class="fold-arrow shrink-0 text-slate-400">▾</span></summary>
         <div class="space-y-3 border-t border-slate-100 p-3 sm:p-4">
@@ -1737,6 +1788,7 @@ create policy "own rows only" on public.fin_extras
         renderTransactionList(monthTxs);
         renderCharts();
         if (typeof renderFinanceExtras === 'function') renderFinanceExtras(month);
+        if (typeof updateResetUI === 'function') updateResetUI();
       }
 
       function buildBudgetCard(item, monthTxs, remDays) {
@@ -2517,7 +2569,8 @@ create policy "own rows only" on public.fin_extras
 
       $('exportMonthCsvBtn').addEventListener('click', () => exportCsv('month'));
       $('exportAllCsvBtn').addEventListener('click', () => exportCsv('all'));
-      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify({ version: 4, backend: 'supabase', exportedAt: new Date().toISOString(), currency, transactions, budgets, budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, goalDates, quickChips, recurringTemplates, customFxRates, budgetKinds: budgetKindOverrides, budgetNoCarry: budgetNoCarryOverrides, financeExtras: (typeof financeExtras !== 'undefined' ? financeExtras : null), financeExtrasMeta: (typeof fxMeta !== 'undefined' ? fxMeta : null) }, null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
+      function currentBackupState() { return { currency, transactions, budgets, budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, goalDates, quickChips, recurringTemplates, customFxRates, budgetKinds: budgetKindOverrides, budgetNoCarry: budgetNoCarryOverrides, financeExtras: (typeof financeExtras !== 'undefined' ? financeExtras : null), financeExtrasMeta: (typeof fxMeta !== 'undefined' ? fxMeta : null) }; }
+      $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify(buildBackupObject(currentBackupState(), new Date().toISOString()), null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
 
       const tabActive = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm', tabIdle = 'rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900';
       $('toggleChartBtn').addEventListener('click', () => { isChartOpen = true; renderCharts(); });
@@ -2607,8 +2660,8 @@ create policy "own rows only" on public.fin_extras
       
       /* ===== Finance extras: accounts / bills / debts / health (local + JSON backup) ===== */
       const FX_KEY = 'financeExtrasV1', FX_META_KEY = 'financeExtrasMetaV1';
-      const FX_SYNC_KEYS = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','appPrefs','netWorthPrefs'];
-      const fxDefault = () => ({ accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [], allocRules: [], allocApplied: [], goalOrder: [], fixedDeposits: [], autoRecurring: false, fxUpdatedAt: {}, quickChips: null, recurringTemplates: null, customFxRates: null, budgetKinds: null, budgetNoCarry: null, budgetMilestones: null, budgetPaused: null, goalDates: null, appPrefs: null, netWorthPrefs: null });
+      const FX_SYNC_KEYS = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','appPrefs','netWorthPrefs','resetMarker'];
+      const fxDefault = () => ({ accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [], allocRules: [], allocApplied: [], goalOrder: [], fixedDeposits: [], autoRecurring: false, fxUpdatedAt: {}, quickChips: null, recurringTemplates: null, customFxRates: null, budgetKinds: null, budgetNoCarry: null, budgetMilestones: null, budgetPaused: null, goalDates: null, appPrefs: null, netWorthPrefs: null, resetMarker: null });
       let financeExtras = fxDefault();
       try { const _fx = JSON.parse(localStorage.getItem(FX_KEY) || 'null'); if (_fx && typeof _fx === 'object') financeExtras = { ...fxDefault(), ..._fx }; } catch {}
       let fxMeta = { updatedAt: {}, dirty: {} };
@@ -2837,9 +2890,143 @@ create policy "own rows only" on public.fin_extras
       }
       const daysUntil = (dateStr, from) => Math.round((Date.parse(`${dateStr}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86400000);
       const fxIsEmptyPure = v => v == null || v === false || (Array.isArray(v) && !v.length) || (typeof v === 'object' && !Array.isArray(v) && !Object.keys(v).length);
+      /* ===== Safe reset （重新開始）: pure plan + anti-resurrection merge =====
+         Reset writes empty values with a fresh timestamp plus a resetMarker
+         (scope + ids/names of everything cleared). Merge filters cleared
+         items out of BOTH sides, so an old device still holding pre-reset
+         data cannot resurrect it by syncing later; items created after the
+         reset (unknown ids) survive. A marker made while logged out
+         (cloudApplied:false) never wipes cloud data on a later login. */
+      const RESET_SCOPES = [
+        { id: 'tx', label: '🧾 收支紀錄' },
+        { id: 'monthly', label: '📅 每月預算' },
+        { id: 'goals', label: '🎯 目前目標' },
+        { id: 'accounts', label: '🏦 帳戶' },
+        { id: 'deposits', label: '🏦 定期存款' },
+        { id: 'subs', label: '💳 訂閱・分期' },
+        { id: 'debts', label: '🤝 借貸・提醒' },
+        { id: 'quick', label: '⚡ 快捷標籤・固定範本' }
+      ];
+      const RESET_SCOPE_EXTRAS = {
+        tx: [], monthly: ['budgetKinds', 'budgetNoCarry'],
+        goals: ['allocRules', 'allocApplied', 'goalOrder', 'budgetKinds', 'budgetNoCarry', 'budgetMilestones', 'budgetPaused', 'goalDates'],
+        accounts: ['accounts', 'transfers'], deposits: ['fixedDeposits'],
+        subs: ['subscriptions', 'installments'], debts: ['debts', 'reminders'],
+        quick: ['quickChips', 'recurringTemplates', 'autoRecurring']
+      };
+      const RESET_EMPTY = { accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [],
+        allocRules: [], allocApplied: [], goalOrder: [], fixedDeposits: [], autoRecurring: false,
+        quickChips: [], recurringTemplates: [], budgetKinds: {}, budgetNoCarry: {},
+        budgetMilestones: {}, budgetPaused: {}, goalDates: {} };
+      const resetEmptyFor = k => Array.isArray(RESET_EMPTY[k]) ? [] : (RESET_EMPTY[k] && typeof RESET_EMPTY[k] === 'object' ? {} : RESET_EMPTY[k]);
+      function buildBackupObject(st, exportedAt) {
+        st = st || {};
+        return { version: 4, backend: 'supabase', exportedAt: exportedAt || new Date().toISOString(),
+          currency: st.currency, transactions: st.transactions || [], budgets: st.budgets || [],
+          budgetMilestones: st.budgetMilestones || {}, budgetPaused: st.budgetPaused || {}, goalDates: st.goalDates || {},
+          quickChips: st.quickChips || [], recurringTemplates: st.recurringTemplates || [],
+          customFxRates: st.customFxRates || {}, budgetKinds: st.budgetKinds || {}, budgetNoCarry: st.budgetNoCarry || {},
+          financeExtras: st.financeExtras ?? null, financeExtrasMeta: st.financeExtrasMeta ?? null };
+      }
+      /* Opening net worth from wizard entries: assets - card/loan debt + deposit principal. */
+      function openingNetCalc(accounts, deposits) {
+        const acc = (accounts || []).reduce((s, a) => s + ((a.type === 'card' || a.type === 'loan')
+          ? -Math.abs(Number(a.openingBalance ?? a.balance) || 0) : (Number(a.openingBalance ?? a.balance) || 0)), 0);
+        const dep = (deposits || []).filter(d => !d.status || d.status === 'active')
+          .reduce((s, d) => s + Math.abs(Number(d.principal) || 0), 0);
+        return Math.round((acc + dep) * 100) / 100;
+      }
+      function buildResetPlan(st, scopes, ts, cloudApplied) {
+        const sel = new Set((scopes || []).filter(id => RESET_SCOPE_EXTRAS[id]));
+        const extras = { ...(st.extras || {}) };
+        const clearedIds = {}, clearedNames = new Set();
+        const idsOf = arr => (Array.isArray(arr) ? arr : []).map(x => x && typeof x === 'object' ? x.id : x).filter(v => v != null && v !== '');
+        let transactions = st.transactions || [], budgets = st.budgets || [];
+        let quickChips = st.quickChips || [], recurringTemplates = st.recurringTemplates || [];
+        let budgetKinds = { ...(st.budgetKinds || {}) }, budgetNoCarry = { ...(st.budgetNoCarry || {}) };
+        let budgetMilestones = { ...(st.budgetMilestones || {}) }, budgetPaused = { ...(st.budgetPaused || {}) };
+        let goalDates = { ...(st.goalDates || {}) };
+        if (sel.has('tx')) { clearedIds.tx = idsOf(transactions); transactions = []; }
+        const clearedBudgets = budgets.filter(b => (b.isSavings && sel.has('goals')) || (!b.isSavings && sel.has('monthly')));
+        if (clearedBudgets.length || sel.has('monthly') || sel.has('goals')) {
+          clearedIds.budgets = idsOf(clearedBudgets);
+          clearedBudgets.forEach(b => { if (b.category) clearedNames.add(String(b.category)); if (b.id) clearedNames.add(String(b.id)); });
+          budgets = budgets.filter(b => !clearedBudgets.includes(b));
+          const dropNames = obj => Object.fromEntries(Object.entries(obj).filter(([k]) => !clearedNames.has(String(k))));
+          if (sel.has('monthly') && sel.has('goals')) { budgetKinds = {}; budgetNoCarry = {}; }
+          else { budgetKinds = dropNames(budgetKinds); budgetNoCarry = dropNames(budgetNoCarry); }
+        }
+        if (sel.has('goals')) {
+          (extras.allocRules || []).forEach(r => { if (r && r.goal) clearedNames.add(String(r.goal)); });
+          clearedIds.allocRules = idsOf(extras.allocRules);
+          clearedIds.allocApplied = (extras.allocApplied || []).slice();
+          clearedIds.goalOrder = (extras.goalOrder || []).slice();
+          Object.keys(goalDates).forEach(k => clearedNames.add(k));
+          Object.keys(budgetMilestones).forEach(k => clearedNames.add(k));
+          Object.keys(budgetPaused).forEach(k => clearedNames.add(k));
+          budgetMilestones = {}; budgetPaused = {}; goalDates = {};
+          extras.allocRules = []; extras.allocApplied = []; extras.goalOrder = [];
+        }
+        if (sel.has('accounts')) {
+          clearedIds.accounts = idsOf(extras.accounts); clearedIds.transfers = idsOf(extras.transfers);
+          (extras.accounts || []).forEach(a => { if (a && a.name) clearedNames.add(String(a.name)); });
+          extras.accounts = []; extras.transfers = [];
+        }
+        if (sel.has('deposits')) { clearedIds.fixedDeposits = idsOf(extras.fixedDeposits); extras.fixedDeposits = []; }
+        if (sel.has('subs')) {
+          clearedIds.subscriptions = idsOf(extras.subscriptions); clearedIds.installments = idsOf(extras.installments);
+          extras.subscriptions = []; extras.installments = [];
+        }
+        if (sel.has('debts')) {
+          clearedIds.debts = idsOf(extras.debts); clearedIds.reminders = idsOf(extras.reminders);
+          extras.debts = []; extras.reminders = [];
+        }
+        if (sel.has('quick')) {
+          clearedIds.quickChips = idsOf(quickChips); clearedIds.recurringTemplates = idsOf(recurringTemplates);
+          quickChips = []; recurringTemplates = []; extras.autoRecurring = false;
+        }
+        extras.quickChips = quickChips; extras.recurringTemplates = recurringTemplates;
+        extras.budgetKinds = budgetKinds; extras.budgetNoCarry = budgetNoCarry;
+        extras.budgetMilestones = budgetMilestones; extras.budgetPaused = budgetPaused; extras.goalDates = goalDates;
+        const marker = { at: ts, scopes: [...sel], cloudApplied: Boolean(cloudApplied),
+          clearedIds, clearedNames: [...clearedNames] };
+        extras.resetMarker = marker;
+        const pushKeys = [...new Set([...sel].flatMap(id => RESET_SCOPE_EXTRAS[id]))];
+        return { transactions, budgets, quickChips, recurringTemplates, budgetKinds, budgetNoCarry,
+          budgetMilestones, budgetPaused, goalDates, extras, marker, pushKeys: [...pushKeys, 'resetMarker'] };
+      }
+      const validResetMarker = m => (m && typeof m === 'object' && Number(m.at) > 0 && Array.isArray(m.scopes)) ? m : null;
       function mergeFinanceExtras(local, localTs, cloudRows) {
-        const keys = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','appPrefs','netWorthPrefs'];
+        const keys = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','appPrefs','netWorthPrefs','resetMarker'];
         const cloud = {}; (cloudRows || []).forEach(r => { if (r && keys.includes(r.key)) cloud[r.key] = { data: r.data, ts: Date.parse(r.updated_at || '') || 0 }; });
+        const lm = validResetMarker(local && local.resetMarker);
+        const cm = validResetMarker(cloud.resetMarker && cloud.resetMarker.data);
+        let marker = null, markerFromCloud = false;
+        if (cm && (!lm || Number(cm.at) >= Number(lm.at))) { marker = cm; markerFromCloud = true; }
+        else if (lm) marker = lm;
+        /* Local-only reset must not wipe cloud data when the user later logs in. */
+        const ignoreLocalMarker = Boolean(marker && !marker.cloudApplied && !markerFromCloud
+          && Object.keys(cloud).some(k => k !== 'resetMarker'));
+        const eff = ignoreLocalMarker ? null : marker;
+        const clearedKeys = new Set(eff ? eff.scopes.flatMap(id => RESET_SCOPE_EXTRAS[id] || []) : []);
+        const clearedIds = (eff && eff.clearedIds) || {};
+        const clearedNames = new Set((eff && eff.clearedNames) || []);
+        const filterCleared = (k, v, ts) => {
+          if (!eff || !clearedKeys.has(k)) return v;
+          if (ts && ts <= Number(eff.at)) return resetEmptyFor(k);
+          const ids = new Set((clearedIds[k] || []).map(String));
+          if (Array.isArray(v)) return v.filter(item => {
+            if (item && typeof item === 'object') {
+              if (item.id != null && ids.has(String(item.id))) return false;
+              if (!ts && item.id == null && item.name && clearedNames.has(String(item.name))) return false;
+              return true;
+            }
+            return !ids.has(String(item));
+          });
+          if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v)
+            .filter(([kk]) => !clearedNames.has(String(kk)) && !ids.has(String(kk))));
+          return v;
+        };
         const data = {}, updatedAt = {}, pushKeys = [];
         const unionArr = (a, b) => { const out = [], seen = new Set();
           [...(Array.isArray(a) ? a : []), ...(Array.isArray(b) ? b : [])].forEach(item => {
@@ -2847,33 +3034,58 @@ create policy "own rows only" on public.fin_extras
             if (!seen.has(id)) { seen.add(id); out.push(item); } });
           return out; };
         keys.forEach(k => {
-          const lv = local ? local[k] : null, lt = Number(localTs && localTs[k]) || 0;
+          if (k === 'resetMarker') {
+            data[k] = ignoreLocalMarker ? (cm || null) : (marker || null);
+            if (marker) updatedAt[k] = Number(marker.at);
+            if (marker && marker.cloudApplied && !markerFromCloud
+              && JSON.stringify(marker) !== JSON.stringify(cm || null)) pushKeys.push(k);
+            return;
+          }
+          const ltRaw = Number(localTs && localTs[k]) || 0;
+          /* Ignored local-only marker: its fresh empty timestamps must not beat cloud data. */
+          const lt = (ignoreLocalMarker && ltRaw && ltRaw <= Number(marker.at)
+            && marker.scopes.some(id => (RESET_SCOPE_EXTRAS[id] || []).includes(k))
+            && fxIsEmptyPure(local ? local[k] : null)) ? 0 : ltRaw;
           const c = cloud[k];
-          if (!c) { data[k] = lv; if (lt) updatedAt[k] = lt; if (!fxIsEmptyPure(lv)) pushKeys.push(k); return; }
-          if (lt && c.ts && lt > c.ts) { data[k] = lv; updatedAt[k] = lt; pushKeys.push(k); return; }
-          if (lt && c.ts && c.ts > lt) { data[k] = c.data; updatedAt[k] = c.ts; return; }
-          if (fxIsEmptyPure(lv) && !fxIsEmptyPure(c.data)) { data[k] = c.data; updatedAt[k] = c.ts; return; }
-          if (!fxIsEmptyPure(lv) && fxIsEmptyPure(c.data)) { data[k] = lv; updatedAt[k] = lt || Date.now(); pushKeys.push(k); return; }
-          if (JSON.stringify(lv ?? null) === JSON.stringify(c.data ?? null)) { data[k] = lv; updatedAt[k] = Math.max(lt, c.ts); return; }
+          const lv = filterCleared(k, local ? local[k] : null, lt);
+          const cv = c ? filterCleared(k, c.data, c.ts) : undefined;
+          const finish = () => {
+            if (eff && clearedKeys.has(k)) {
+              data[k] = filterCleared(k, data[k], Number.MAX_SAFE_INTEGER);
+              updatedAt[k] = Math.max(updatedAt[k] || 0, lt, c ? c.ts : 0, Number(eff.at));
+              const cloudJson = JSON.stringify(c ? (c.data ?? null) : null);
+              if (JSON.stringify(data[k] ?? null) !== cloudJson && !pushKeys.includes(k)) pushKeys.push(k);
+              if (JSON.stringify(data[k] ?? null) === cloudJson) {
+                const i = pushKeys.indexOf(k); if (i >= 0) pushKeys.splice(i, 1);
+              }
+            }
+          };
+          if (!c) { data[k] = lv; if (lt) updatedAt[k] = lt; if (!fxIsEmptyPure(lv)) pushKeys.push(k); finish(); return; }
+          if (lt && c.ts && lt > c.ts) { data[k] = lv; updatedAt[k] = lt; pushKeys.push(k); finish(); return; }
+          if (lt && c.ts && c.ts > lt) { data[k] = cv; updatedAt[k] = c.ts; finish(); return; }
+          if (fxIsEmptyPure(lv) && !fxIsEmptyPure(cv)) { data[k] = cv; updatedAt[k] = c.ts; finish(); return; }
+          if (!fxIsEmptyPure(lv) && fxIsEmptyPure(cv)) { data[k] = lv; updatedAt[k] = lt || Date.now(); pushKeys.push(k); finish(); return; }
+          if (JSON.stringify(lv ?? null) === JSON.stringify(cv ?? null)) { data[k] = lv; updatedAt[k] = Math.max(lt, c.ts); finish(); return; }
           if (lt && c.ts && lt !== c.ts) {
             if (lt > c.ts) { data[k] = lv; updatedAt[k] = lt; pushKeys.push(k); }
-            else { data[k] = c.data; updatedAt[k] = c.ts; }
-            return;
+            else { data[k] = cv; updatedAt[k] = c.ts; }
+            finish(); return;
           }
-          if (Array.isArray(lv) || Array.isArray(c.data)) {
-            const u = unionArr(c.data, lv);
+          if (Array.isArray(lv) || Array.isArray(cv)) {
+            const u = unionArr(cv, lv);
             data[k] = u; updatedAt[k] = Math.max(lt, c.ts, Date.now());
-            if (JSON.stringify(u) !== JSON.stringify(c.data ?? null)) pushKeys.push(k);
-            return;
+            if (JSON.stringify(u) !== JSON.stringify(cv ?? null)) pushKeys.push(k);
+            finish(); return;
           }
-          if (lv && c.data && typeof lv === 'object' && typeof c.data === 'object') {
-            const m = { ...c.data }; Object.entries(lv).forEach(([kk, vv]) => { if (!(kk in m) || Number(vv) > Number(m[kk])) m[kk] = vv; });
+          if (lv && cv && typeof lv === 'object' && typeof cv === 'object') {
+            const m = { ...cv }; Object.entries(lv).forEach(([kk, vv]) => { if (!(kk in m) || Number(vv) > Number(m[kk])) m[kk] = vv; });
             data[k] = m; updatedAt[k] = Math.max(lt, c.ts, Date.now());
-            if (JSON.stringify(m) !== JSON.stringify(c.data)) pushKeys.push(k);
-            return;
+            if (JSON.stringify(m) !== JSON.stringify(cv)) pushKeys.push(k);
+            finish(); return;
           }
-          data[k] = lv || c.data; updatedAt[k] = Math.max(lt, c.ts, Date.now());
-          if (JSON.stringify(data[k] ?? null) !== JSON.stringify(c.data ?? null)) pushKeys.push(k);
+          data[k] = lv || cv; updatedAt[k] = Math.max(lt, c.ts, Date.now());
+          if (JSON.stringify(data[k] ?? null) !== JSON.stringify(cv ?? null)) pushKeys.push(k);
+          finish();
         });
         return { data, updatedAt, pushKeys };
       }
@@ -3300,7 +3512,257 @@ create policy "own rows only" on public.fin_extras
       $('fxYearCopy').addEventListener('click', async () => { if (!fxYearText) $('fxYearBtn').click();
         try { await navigator.clipboard.writeText(fxYearText); showStatus('年度回顧已複製。', 'success'); } catch { showStatus('複製失敗。', 'error'); } });
 
-      window.__FIN_TEST__ = { escapeHtml, monthStats, ledgerCalc, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras };
+      /* ===== Safe reset UI + re-setup wizard ===== */
+      let resetBackupDone = false, lastResetScopes = [];
+      const resetScopeCounts = () => ({
+        tx: transactions.length,
+        monthly: budgets.filter(b => !b.isSavings).length,
+        goals: budgets.filter(b => b.isSavings).length,
+        accounts: (financeExtras.accounts || []).length,
+        deposits: (financeExtras.fixedDeposits || []).length,
+        subs: (financeExtras.subscriptions || []).length + (financeExtras.installments || []).length,
+        debts: (financeExtras.debts || []).length + (financeExtras.reminders || []).length,
+        quick: quickChips.length + recurringTemplates.length
+      });
+      const resetSelectedScopes = () => RESET_SCOPES.filter(sc => document.getElementById('resetScope-' + sc.id)?.checked).map(sc => sc.id);
+      function updateResetUI() {
+        const wrap = document.getElementById('resetScopes'); if (!wrap) return;
+        if (!wrap.children.length) {
+          RESET_SCOPES.forEach(sc => {
+            const cb = el('input', { type: 'checkbox', id: 'resetScope-' + sc.id, checked: true, className: 'h-6 w-6 shrink-0 accent-rose-600' });
+            cb.addEventListener('change', updateResetUI);
+            wrap.appendChild(el('label', 'flex min-h-[52px] items-center gap-3 rounded-2xl bg-slate-50 px-4 text-base font-extrabold',
+              cb, el('span', { className: 'min-w-0 flex-1', text: sc.label }),
+              el('span', { id: 'resetCount-' + sc.id, className: 'shrink-0 text-sm font-bold text-slate-500' })));
+          });
+        }
+        const counts = resetScopeCounts();
+        RESET_SCOPES.forEach(sc => { const n = document.getElementById('resetCount-' + sc.id); if (n) n.textContent = counts[sc.id] + ' 項'; });
+        const loggedIn = Boolean(sbAccessToken && sbUserId);
+        $('resetLoginHint').textContent = loggedIn
+          ? '⚠️ 已登入：會同時清雲端，其他裝置同步後都會重新開始。'
+          : '📱 未登入：只清呢部機。之後登入，雲端舊紀錄會同步返嚟；想全部清，請登入咗先重置。';
+        $('resetBackupStatus').textContent = resetBackupDone
+          ? '✅ 備份已下載，可以繼續。'
+          : $('resetSkipBackup').checked ? '⚠️ 已揀唔備份，清咗就冇得還原。' : '未備份 — 備份咗先可以繼續。';
+        const ok = (resetBackupDone || $('resetSkipBackup').checked)
+          && resetSelectedScopes().length > 0
+          && $('resetConfirmInput').value.trim() === '重新開始';
+        $('resetExecuteBtn').disabled = !ok;
+      }
+      $('resetSkipBackup').addEventListener('change', updateResetUI);
+      $('resetConfirmInput').addEventListener('input', updateResetUI);
+      $('foldReset').addEventListener('toggle', updateResetUI);
+      $('resetBackupBtn').addEventListener('click', () => {
+        const d = new Date(), pad = n => String(n).padStart(2, '0');
+        const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
+        const payload = { ...buildBackupObject(currentBackupState(), d.toISOString()), resetBackup: true, resetScopes: resetSelectedScopes() };
+        downloadFile(JSON.stringify(payload, null, 2), `財務小天地重置前備份_${stamp}.json`, 'application/json;charset=utf-8;');
+        resetBackupDone = true; updateResetUI();
+        showStatus('💾 完整備份已下載，唔啱可以喺「備份」區還原 JSON。', 'success');
+      });
+      async function executeReset() {
+        const scopes = resetSelectedScopes();
+        if (!scopes.length) return;
+        const btn = $('resetExecuteBtn'); btn.disabled = true;
+        const loggedIn = Boolean(sbAccessToken && sbUserId);
+        const ts = Date.now();
+        const plan = buildResetPlan({ transactions, budgets, quickChips, recurringTemplates,
+          budgetKinds: budgetKindOverrides, budgetNoCarry: budgetNoCarryOverrides,
+          budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, goalDates,
+          extras: financeExtras }, scopes, ts, loggedIn);
+        let extrasCloud = loggedIn ? 'pending' : 'local';
+        if (loggedIn) {
+          $('resetStatus').textContent = '⏳ 清緊雲端…';
+          try {
+            if (scopes.includes('tx'))
+              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}?user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' });
+            const goalF = 'or(category.like.🎯::*,and(is_savings.eq.true,category.not.like.📆::*,category.not.like.🔁::*,category.not.like.📅::*))';
+            const monthlyF = 'or(category.like.📆::*,category.like.🔁::*,category.like.📅::*,and(is_savings.eq.false,category.not.like.🎯::*))';
+            if (scopes.includes('monthly') && scopes.includes('goals'))
+              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}?user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' });
+            else if (scopes.includes('goals'))
+              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}?user_id=eq.${encodeURIComponent(sbUserId)}&or=${encodeURIComponent(goalF.slice(3, -1))}`, { method: 'DELETE' });
+            else if (scopes.includes('monthly'))
+              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}?user_id=eq.${encodeURIComponent(sbUserId)}&or=${encodeURIComponent(monthlyF.slice(3, -1))}`, { method: 'DELETE' });
+          } catch (e) {
+            $('resetStatus').textContent = '❌ 雲端清除未完成，本機未清任何嘢。連線後再㩒一次會繼續。';
+            showStatus(sbError(e), 'error'); updateResetUI(); return;
+          }
+          try {
+            const rows = plan.pushKeys.map(k => ({ user_id: sbUserId, key: k, data: plan.extras[k] ?? null,
+              updated_at: new Date(ts).toISOString() }));
+            await sbRequest(`/rest/v1/${encodeURIComponent(tblName('extras'))}?on_conflict=user_id,key`,
+              { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
+            extrasCloud = 'done';
+          } catch (e) {
+            if (e?.status === 404 || /relation .* does not exist|PGRST205|Could not find the table/i.test(String(e?.message || ''))) {
+              extrasCloud = 'missing'; fxTableMissing = true;
+            } else extrasCloud = 'pending';
+          }
+        }
+        /* Apply locally: empty state + fresh timestamps + marker (anti-resurrection). */
+        transactions = plan.transactions; budgets = plan.budgets;
+        quickChips = plan.quickChips; recurringTemplates = plan.recurringTemplates;
+        budgetKindOverrides = plan.budgetKinds; budgetNoCarryOverrides = plan.budgetNoCarry;
+        budgetMilestonesMap = plan.budgetMilestones; budgetPausedMap = plan.budgetPaused; goalDates = plan.goalDates;
+        financeExtras = plan.extras;
+        plan.pushKeys.forEach(k => { fxMeta.updatedAt[k] = ts;
+          if (loggedIn && extrasCloud === 'pending') fxMeta.dirty[k] = true; else delete fxMeta.dirty[k]; });
+        fxPersistLocal(); saveLocal();
+        try {
+          localStorage.setItem(KEYS.chips, JSON.stringify(quickChips));
+          localStorage.setItem(KEYS.rec, JSON.stringify(recurringTemplates));
+          localStorage.setItem(KEYS.budgetKinds, JSON.stringify(budgetKindOverrides));
+          localStorage.setItem(KEYS.budgetNoCarry, JSON.stringify(budgetNoCarryOverrides));
+          localStorage.setItem(KEYS.budgetMilestones, JSON.stringify(budgetMilestonesMap));
+          localStorage.setItem(KEYS.budgetPaused, JSON.stringify(budgetPausedMap));
+          localStorage.setItem(KEYS.goalDates, JSON.stringify(goalDates));
+          localStorage.setItem('fin_last_account', 'cash');
+        } catch {}
+        lastAccountId = 'cash'; selectedIds.clear(); undoState = null;
+        $('undoBar').classList.add('hidden'); $('undoBar').classList.remove('flex');
+        $('monthFilter').value = monthNow; window.__subAutoRan = true; fxAutoRan = true;
+        lastResetScopes = scopes;
+        resetBackupDone = false; $('resetSkipBackup').checked = false; $('resetConfirmInput').value = '';
+        renderQuickChips(); renderAll();
+        const cloudNote = !loggedIn ? '本機已清。'
+          : extrasCloud === 'done' ? '本機＋雲端已清，其他裝置同步後都係新開始。'
+          : extrasCloud === 'missing' ? '本機＋雲端收支/預算已清；未建 fin_extras 表，帳戶等資料只清咗本機。'
+          : '本機＋雲端收支/預算已清；帳戶等資料等連線後自動同步清除。';
+        $('resetStatus').textContent = '✅ ' + cloudNote;
+        showStatus('🔄 已重新開始：' + cloudNote, 'success');
+        if (scopes.some(id => ['accounts', 'deposits', 'monthly'].includes(id))) openResetWizard(scopes);
+        else $('resetWizard').classList.add('hidden');
+        updateResetUI();
+      }
+      $('resetExecuteBtn').addEventListener('click', () => executeReset().catch(e => {
+        $('resetStatus').textContent = '❌ 出錯，本機資料未必清晒，請檢查後再試。';
+        showStatus(sbError(e), 'error'); updateResetUI();
+      }));
+
+      /* ----- Re-setup wizard: opening balances only, no income/expense tx ----- */
+      const wizInput = (cls, attrs) => el('input', { className: 'min-w-0 rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-base font-bold ' + cls, ...attrs });
+      function wizAccountRow(name, type, amount) {
+        const typeSel = el('select', 'rounded-xl border border-slate-300 bg-white px-2 py-2.5 text-base font-bold',
+          ...[['cash', '💵 現金'], ['bank', '🏦 銀行'], ['ewallet', '📱 電子錢包'], ['card', '💳 信用卡欠款'], ['loan', '🧾 貸款'], ['other', '📦 其他']]
+            .map(([v, t]) => el('option', { value: v, text: t })));
+        typeSel.value = type;
+        return el('div', 'wiz-acc-row flex flex-wrap gap-2',
+          wizInput('flex-1', { value: name, maxlength: 30, placeholder: '帳戶名', 'data-f': 'name' }),
+          typeSel,
+          wizInput('w-32', { type: 'number', step: '0.01', inputmode: 'decimal', value: amount || '', placeholder: '期初結餘', 'data-f': 'amount' }));
+      }
+      function wizDepositRow() {
+        return el('div', 'wiz-dep-row flex flex-wrap gap-2',
+          wizInput('flex-1', { maxlength: 30, placeholder: '銀行', 'data-f': 'bank' }),
+          wizInput('w-32', { type: 'number', step: '0.01', inputmode: 'decimal', placeholder: '本金', 'data-f': 'principal' }),
+          wizInput('w-24', { type: 'number', step: '0.01', inputmode: 'decimal', placeholder: '年利率%', 'data-f': 'rate' }),
+          wizInput('w-36', { type: 'date', value: today, 'data-f': 'start' }),
+          wizInput('w-24', { type: 'number', min: 1, max: 600, inputmode: 'numeric', placeholder: '存期月', 'data-f': 'term' }));
+      }
+      function wizBudgetRow(cat) {
+        return el('div', 'wiz-bud-row flex flex-wrap gap-2',
+          wizInput('flex-1', { value: cat || '', maxlength: 40, placeholder: '分類（例如餐飲）', 'data-f': 'cat' }),
+          wizInput('w-32', { type: 'number', step: '0.01', inputmode: 'decimal', placeholder: '每月預算', 'data-f': 'amount' }));
+      }
+      const wizVal = (row, f) => row.querySelector(`[data-f="${f}"]`)?.value ?? '';
+      function wizCollectAccounts() {
+        return [...document.querySelectorAll('#wizAccounts .wiz-acc-row')].map((row, i) => {
+          const type = row.querySelector('select').value;
+          const amount = Math.abs(Number(wizVal(row, 'amount')) || 0);
+          return { id: type === 'cash' && i === 0 ? 'cash' : makeId(), name: clampStr(wizVal(row, 'name'), 30) || '帳戶',
+            type, balance: amount, openingBalance: amount, openingDate: today, currency, dueDay: null };
+        }).filter((a, i) => i === 0 || a.openingBalance > 0);
+      }
+      function wizCollectDeposits() {
+        return [...document.querySelectorAll('#wizDeposits .wiz-dep-row')].map(row => ({
+          bank: clampStr(wizVal(row, 'bank'), 30), principal: Math.abs(Number(wizVal(row, 'principal')) || 0),
+          rate: Math.max(0, Number(wizVal(row, 'rate')) || 0), startDate: wizVal(row, 'start') || today,
+          termMonths: Math.max(0, Math.min(600, Number(wizVal(row, 'term')) || 0))
+        })).filter(d => d.bank || d.principal > 0);
+      }
+      function wizSummaryUpdate() {
+        const accs = $('wizAccountsWrap').classList.contains('hidden') ? allAccounts() : wizCollectAccounts();
+        const deps = $('wizDepositsWrap').classList.contains('hidden') ? (financeExtras.fixedDeposits || []) : wizCollectDeposits();
+        $('wizSummary').textContent = `期初淨資產 ${formatMoney(openingNetCalc(accs, deps))}・本月收入支出由 $0 開始`;
+      }
+      function openResetWizard(scopes) {
+        $('wizAccountsWrap').classList.toggle('hidden', !scopes.includes('accounts'));
+        $('wizDepositsWrap').classList.toggle('hidden', !scopes.includes('deposits'));
+        $('wizBudgetsWrap').classList.toggle('hidden', !scopes.includes('monthly'));
+        $('wizAccounts').replaceChildren(wizAccountRow('現金', 'cash'), wizAccountRow('銀行', 'bank'),
+          wizAccountRow('電子錢包', 'ewallet'), wizAccountRow('信用卡', 'card'));
+        $('wizDeposits').replaceChildren(wizDepositRow());
+        $('wizBudgets').replaceChildren(wizBudgetRow('餐飲'), wizBudgetRow('交通'), wizBudgetRow('居住'));
+        $('resetWizard').classList.remove('hidden');
+        wizSummaryUpdate();
+        $('resetWizard').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' });
+      }
+      $('wizAddAccount').addEventListener('click', () => { $('wizAccounts').appendChild(wizAccountRow('', 'bank')); });
+      $('wizAddDeposit').addEventListener('click', () => { $('wizDeposits').appendChild(wizDepositRow()); });
+      $('wizAddBudget').addEventListener('click', () => { $('wizBudgets').appendChild(wizBudgetRow('')); });
+      $('resetWizard').addEventListener('input', wizSummaryUpdate);
+      $('wizSkip').addEventListener('click', () => {
+        $('resetWizard').classList.add('hidden');
+        showStatus('已跳過。之後去「帳戶・淨資產」「定期存款」「每月預算」再填都得。', 'info');
+        window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+      });
+      $('wizSave').addEventListener('click', async () => {
+        const btn = $('wizSave'); btn.disabled = true;
+        try {
+          const deps = $('wizDepositsWrap').classList.contains('hidden') ? [] : wizCollectDeposits();
+          for (const d of deps) {
+            if (!d.bank || !(d.principal > 0)) throw new Error('定期要填銀行同本金，唔填嗰行請清空。');
+            if (!d.termMonths) throw new Error('定期要填存期（月）。');
+            if (d.rate > 100) throw new Error('定期年利率要喺 0–100% 之間。');
+          }
+          /* Budgets first (cloud), so a failure leaves the wizard retryable. */
+          if (!$('wizBudgetsWrap').classList.contains('hidden')) {
+            for (const row of document.querySelectorAll('#wizBudgets .wiz-bud-row')) {
+              if (row.dataset.done) continue;
+              const cat = stripBudgetPrefix(wizVal(row, 'cat')), amount = safeNum(wizVal(row, 'amount'));
+              if (!amount) continue; /* 金額留空 = 唔要呢行 */
+              if (!cat) throw new Error('預算要填分類。');
+              const encoded = encodeBudgetCategory(cat, false, true);
+              if (browserStorageMode || !sbAccessToken) {
+                const id = makeId(); setBudgetOverrides(id, cat, false, true);
+                budgets = [...budgets.filter(b => !(b.month === monthNow && b.category === cat && !b.isSavings)),
+                  decodeBudgetRecord({ id, category: encoded, amount, month: monthNow, currency, isSavings: false, noCarryover: true, createdAt: new Date().toISOString() })];
+                saveLocal();
+              } else {
+                const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}`,
+                  { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' },
+                    body: JSON.stringify({ user_id: sbUserId, category: encoded, amount, month: monthNow, currency, is_savings: false }) });
+                const created = Array.isArray(rows) ? rows[0] : rows;
+                setBudgetOverrides(created?.id, cat, false, true);
+                budgets.push(decodeBudgetRecord({ ...(created || {}), category: encoded, amount, month: monthNow, currency, is_savings: false, noCarryover: true }));
+                saveLocal();
+              }
+              row.dataset.done = '1';
+            }
+          }
+          if (!$('wizAccountsWrap').classList.contains('hidden')) financeExtras.accounts = wizCollectAccounts();
+          if (deps.length) {
+            const settleAcc = (financeExtras.accounts.find(a => a.type === 'bank') || financeExtras.accounts[0] || {}).id || 'cash';
+            deps.forEach(d => financeExtras.fixedDeposits.push({ id: makeId(), bank: d.bank, name: '',
+              principal: d.principal, currency, rate: d.rate, startDate: d.startDate, termMonths: d.termMonths,
+              maturityDate: addMonthsStr(d.startDate, d.termMonths), maturityAction: 'payout',
+              status: 'active', accountId: settleAcc, ledgerLinked: false }));
+          }
+          saveFinanceExtras();
+          $('resetWizard').classList.add('hidden');
+          $('monthFilter').value = monthNow;
+          renderAll(); celebrate(['✨', '🎉', '💰']);
+          const led = currentLedger();
+          showStatus(`✅ 設定完成：淨資產 ${formatMoney(led.net)}（期初總和），本月收入支出由 $0 開始，對帳差額 ${formatMoney(led.reconDiff)}。`, 'success');
+          window.scrollTo({ top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
+        } catch (e) {
+          showStatus(e?.status ? sbError(e) : (e.message || '儲存失敗，請再試。'), 'error');
+        } finally { btn.disabled = false; }
+      });
+
+      window.__FIN_TEST__ = { escapeHtml, monthStats, ledgerCalc, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras, buildResetPlan, buildBackupObject, openingNetCalc, RESET_SCOPES, RESET_SCOPE_EXTRAS };
 
       loadPrefs(); refreshSelects(); renderQuickChips(); renderQuickCatChips();
       (async function init() {
