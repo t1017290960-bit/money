@@ -125,6 +125,57 @@
       details.fold p.mt-1.text-sm.text-slate-500,
       details.fold p.mb-3.text-sm.text-slate-500,
       details.fold p.mt-1.text-xs.leading-relaxed{display:none!important}
+    
+      /* ===== Compact mobile proportions (screenshot fix) ===== */
+      @media (max-width:640px){
+        body{font-size:14px}
+        main{gap:10px!important;padding:10px 10px calc(16px + env(safe-area-inset-bottom))!important}
+        main>footer{order:99!important;padding:4px 0!important}
+        #dailyTip{display:none!important}
+        main>section,main>details.fold{border-radius:16px!important}
+        details.fold>summary{border-radius:16px;min-height:48px;padding:10px 12px!important}
+        /* Header: title + month/currency one compact row each */
+        main>header{padding:2px 2px 0!important;gap:6px!important}
+        header h1{font-size:21px!important;line-height:1.2}
+        header>div{grid-template-columns:1fr 1fr;gap:8px}
+        header label{font-size:12px!important;line-height:1.2}
+        header input,header select{height:40px;min-height:40px!important;margin-top:2px!important;padding:6px 8px!important;font-size:16px!important;border-radius:10px}
+        /* Summary cards compact */
+        section[aria-label="本月摘要"]{gap:10px}
+        section[aria-label="本月摘要"] article{padding:12px!important;border-radius:16px!important}
+        section[aria-label="本月摘要"] article:nth-child(3){padding:12px 14px!important}
+        section[aria-label="本月摘要"] article p:first-child{font-size:12px!important}
+        #balanceTotal{font-size:30px!important;line-height:1.15;margin-top:2px!important;letter-spacing:-.02em}
+        #incomeTotal,#expenseTotal{font-size:19px!important;line-height:1.2;margin-top:2px!important;letter-spacing:-.02em}
+        section[aria-label="本月摘要"] button{min-height:28px!important;padding:2px 0!important;font-size:11px!important}
+        /* Budget/goal summary compact */
+        section[aria-label="預算與目標摘要（分開計，唔加埋）"]{gap:10px}
+        section[aria-label="預算與目標摘要（分開計，唔加埋）"] button{padding:12px!important;border-radius:16px!important;min-height:0!important}
+        section[aria-label="預算與目標摘要（分開計，唔加埋）"] button span:nth-child(2){font-size:17px!important}
+        /* Quick entry compact */
+        #quickBar{padding:12px!important;border-radius:16px!important}
+        #quickBar h2{font-size:15px!important}
+        #quickBar>div:first-child{gap:8px!important}
+        #quickBar [role="group"]{flex:1 1 auto!important}
+        #quickTypeExpense,#quickTypeIncome{min-height:44px!important;height:44px;padding:0 16px!important;font-size:15px!important}
+        #quickBar>div:nth-child(2){margin-top:8px!important;gap:8px!important}
+        #quickAmount{min-height:48px!important;height:48px;padding:8px 12px!important;font-size:22px!important;border-radius:14px!important}
+        #quickSubmit{min-height:48px!important;height:48px;padding:0 18px!important;font-size:16px!important;border-radius:14px!important}
+        #quickCatChips{margin-top:8px!important;flex-wrap:nowrap!important;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+        #quickCatChips::-webkit-scrollbar{display:none}
+        #quickCatChips button,#quickChipsContainer button{min-height:38px!important;height:38px;padding:6px 12px!important;font-size:14px!important;white-space:nowrap;flex:0 0 auto;border-radius:999px!important}
+        #quickNote{min-height:40px!important;height:40px;margin-top:8px!important;padding:8px 10px!important;font-size:16px!important;border-radius:12px!important}
+        #quickBar>div:last-child{margin-top:8px!important;padding-top:8px!important}
+        #quickBar>div:last-child>div{margin-bottom:0!important;padding:10px!important;border-radius:14px!important}
+        #quickChipsContainer{margin-top:8px!important;flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none}
+        #quickChipsContainer::-webkit-scrollbar{display:none}
+        /* General compactness */
+        button{min-height:40px}
+        input,select,textarea{min-height:40px}
+        .touch-btn{min-height:44px}
+        details.fold>div{padding:10px!important}
+        details.fold section{padding:12px!important}
+      }
     </style>
   </head>
   <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-indigo-50 text-slate-900">
@@ -615,7 +666,7 @@
       </details>
 
       <footer class="pb-2 pt-1 text-center text-xs text-slate-500">
-        <span>資料經 Supabase Data API（HTTPS）傳送；前綴隔離 + RLS + CSP。未登入時用本機儲存。</span>
+        <span id="footerStatus" class="text-[11px] text-slate-400"></span>
         <button id="footerLogoutBtn" type="button" class="ml-2 hidden font-semibold text-emerald-700 underline hover:text-emerald-900">登出 Supabase</button>
       </footer>
     </main>
