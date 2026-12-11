@@ -685,6 +685,7 @@ create policy "own rows only" on public.fin_extras
           <div id="fxNetBreakdown" class="space-y-1.5"></div>
           <div id="ledgerRecon" class="rounded-2xl bg-slate-50 p-3 text-sm font-bold text-slate-700"></div>
           <p class="text-xs font-bold text-slate-500">帳戶結餘由期初結餘加帳本自動計；目標唔計入淨資產。</p>
+          <div id="fxDupAccountWarn" class="space-y-2"></div>
           <div id="fxAccountList" class="space-y-2"></div>
           <form id="fxAccountForm" class="grid grid-cols-2 gap-2">
             <input id="fxAccName" required maxlength="30" placeholder="帳戶名" class="rounded-xl border border-slate-300 px-3 py-2">
@@ -995,6 +996,8 @@ create policy "own rows only" on public.fin_extras
         return { kind, accountId: (t && t.accountId) || 'cash', alloc: raw };
       }
       const ledgerKind = (t, transferCats = []) => ledgerMeta(t, transferCats).kind;
+      /* Display only user-written allocation text; L1 ledger meta stays in data, never shown. */
+      const displayAlloc = t => { const a = String(ledgerMeta(t).alloc || '').trim(); return a.startsWith('L1:') ? '' : a; };
       const isLedgerIncome = (t, tc = []) => ['income','fdSettle','fdInterest'].includes(ledgerKind(t, tc));
       const isLedgerExpense = (t, tc = []) => ['expense','subscription','installmentPay','refund'].includes(ledgerKind(t, tc));
       function monthStats(txs, month, transferCats = []) {
@@ -1082,7 +1085,7 @@ create policy "own rows only" on public.fin_extras
           + legacyReceivable - legacyPayable + legacyFdPrincipal;
         return { accounts: accList, assets, liabilities, net, openingNet, cumIncome, cumExpense, cumBalance,
           fdPrincipalReturned, fdDepositTotal, depPrincipal, depAccrued, receivable, payable, instRemaining,
-          expectedNet, reconDiff: Math.round((net - expectedNet) * 100) / 100 };
+          expectedNet, legacyFdPrincipal, legacyReceivable, legacyPayable, reconDiff: Math.round((net - expectedNet) * 100) / 100 };
       }
       const budgetUsagePct = (spent, cap) => cap > 0 ? (Number(spent) || 0) / cap * 100 : 0;
       const savingsRateCalc = (income, expense) => income > 0 ? (income - expense) / income * 100 : null;
@@ -2035,7 +2038,7 @@ create policy "own rows only" on public.fin_extras
         const sorted = (allMonths ? transactions : monthTxs)
           .filter(t => (tf === 'all' || t.type === tf) && (catSel.value === 'all' || String(t.category || '其他') === catSel.value)
             && (!minA || Number(t.amount) >= minA) && (!maxA || Number(t.amount) <= maxA)
-            && (!q || [t.note, t.category, t.date, t.allocation].some(f => String(f || '').toLocaleLowerCase('zh-TW').includes(q))))
+            && (!q || [t.note, t.category, t.date, displayAlloc(t)].some(f => String(f || '').toLocaleLowerCase('zh-TW').includes(q))))
           .slice().sort((a, b) => `${b.date || ''}${b.createdAt || ''}`.localeCompare(`${a.date || ''}${a.createdAt || ''}`));
         const visible = showAllTransactions ? sorted : sorted.slice(0, 10);
         $('transactionCount').textContent = `${sorted.length} 筆`;
@@ -2060,7 +2063,7 @@ create policy "own rows only" on public.fin_extras
           row.append(chk,
             el('div', 'min-w-0 flex-1',
               el('p', { className: 'truncate text-base font-semibold text-slate-800', text: `${catIcon(item.category)} ${item.category || '其他'}${isDep ? '（存入目標）' : isRef ? '（退款）' : ''}${item.note ? `・${item.note}` : ''}` }),
-              el('p', { className: 'truncate text-xs text-slate-500', text: `${item.date || ''}${isInc && item.allocation ? `・用途：${item.allocation}` : ''}` })),
+              el('p', { className: 'truncate text-xs text-slate-500', text: `${item.date || ''}${isInc && displayAlloc(item) ? `・用途：${displayAlloc(item)}` : ''}` })),
             el('span', { className: `shrink-0 text-base font-extrabold ${isInc || isRef ? 'text-emerald-700' : isDep ? 'text-teal-700' : 'text-rose-700'}`, text: `${isInc || isRef ? '+' : '-'}${formatMoney(Math.abs(Number(item.amount) || 0))}` }),
             el('button', { type: 'button', text: '編輯', 'aria-label': '編輯此筆', className: 'touch-btn shrink-0 rounded-lg bg-cyan-50 px-2.5 text-sm font-bold text-cyan-800 hover:bg-cyan-100', onClick: () => toggleTxEditor(item, row) }),
             el('button', { type: 'button', text: '複製', 'aria-label': '複製此筆到今日', className: 'touch-btn shrink-0 rounded-lg bg-slate-100 px-2.5 text-sm font-bold text-slate-700 hover:bg-slate-200', onClick: () => copyTx(item) }),
@@ -2352,7 +2355,7 @@ create policy "own rows only" on public.fin_extras
         const month = $('monthFilter').value || monthNow;
         const rows = scope === 'month' ? transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === month) : transactions;
         if (!rows.length) return showStatus('目前沒有可匯出的收支紀錄。', 'info');
-        const lines = [['日期', '月份', '類型', '分類', '金額', '主幣別', '備註', '收入用途'].map(csvCell).join(','), ...rows.slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).map(t => [t.date || '', t.month || String(t.date || '').slice(0, 7), t.type === 'income' ? '收入' : isSavingTransfer(t) ? '存入目標' : isRefundTx(t) ? '退款' : '支出', t.category || '', Number(t.amount) || 0, t.currency || currency, t.note || '', t.allocation || ''].map(csvCell).join(','))];
+        const lines = [['日期', '月份', '類型', '分類', '金額', '主幣別', '備註', '收入用途'].map(csvCell).join(','), ...rows.slice().sort((a, b) => String(a.date || '').localeCompare(String(b.date || ''))).map(t => [t.date || '', t.month || String(t.date || '').slice(0, 7), t.type === 'income' ? '收入' : isSavingTransfer(t) ? '存入目標' : isRefundTx(t) ? '退款' : '支出', t.category || '', Number(t.amount) || 0, t.currency || currency, t.note || '', displayAlloc(t)].map(csvCell).join(','))];
         const fn = scope === 'month' ? `收支明細_${month}.csv` : `全部收支明細_${today}.csv`;
         downloadFile('\uFEFF' + lines.join('\r\n'), fn, 'text/csv;charset=utf-8;');
         showStatus(`已安全匯出 ${rows.length} 筆紀錄至 ${fn}`, 'success');
@@ -2563,7 +2566,7 @@ create policy "own rows only" on public.fin_extras
         if (e.target.checked && repeatCandidate) {
           repeatSnapshot = { cat: $('transactionCategory').value, note: $('transactionNote').value, alloc: $('incomeAllocation').value };
           if (categoriesFor($('transactionType').value).includes(repeatCandidate.category)) $('transactionCategory').value = repeatCandidate.category;
-          $('transactionNote').value = repeatCandidate.note || ''; $('incomeAllocation').value = repeatCandidate.allocation || '';
+          $('transactionNote').value = repeatCandidate.note || ''; $('incomeAllocation').value = displayAlloc(repeatCandidate);
         } else if (repeatSnapshot) { $('transactionCategory').value = repeatSnapshot.cat; $('transactionNote').value = repeatSnapshot.note; $('incomeAllocation').value = repeatSnapshot.alloc; }
       });
 
@@ -2660,8 +2663,8 @@ create policy "own rows only" on public.fin_extras
       
       /* ===== Finance extras: accounts / bills / debts / health (local + JSON backup) ===== */
       const FX_KEY = 'financeExtrasV1', FX_META_KEY = 'financeExtrasMetaV1';
-      const FX_SYNC_KEYS = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','appPrefs','netWorthPrefs','resetMarker'];
-      const fxDefault = () => ({ accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [], allocRules: [], allocApplied: [], goalOrder: [], fixedDeposits: [], autoRecurring: false, fxUpdatedAt: {}, quickChips: null, recurringTemplates: null, customFxRates: null, budgetKinds: null, budgetNoCarry: null, budgetMilestones: null, budgetPaused: null, goalDates: null, appPrefs: null, netWorthPrefs: null, resetMarker: null });
+      const FX_SYNC_KEYS = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','appPrefs','netWorthPrefs','deletedAccounts','resetMarker'];
+      const fxDefault = () => ({ accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [], allocRules: [], allocApplied: [], goalOrder: [], fixedDeposits: [], autoRecurring: false, fxUpdatedAt: {}, quickChips: null, recurringTemplates: null, customFxRates: null, budgetKinds: null, budgetNoCarry: null, budgetMilestones: null, budgetPaused: null, goalDates: null, appPrefs: null, netWorthPrefs: null, deletedAccounts: [], resetMarker: null });
       let financeExtras = fxDefault();
       try { const _fx = JSON.parse(localStorage.getItem(FX_KEY) || 'null'); if (_fx && typeof _fx === 'object') financeExtras = { ...fxDefault(), ..._fx }; } catch {}
       let fxMeta = { updatedAt: {}, dirty: {} };
@@ -2917,7 +2920,7 @@ create policy "own rows only" on public.fin_extras
       const RESET_EMPTY = { accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [],
         allocRules: [], allocApplied: [], goalOrder: [], fixedDeposits: [], autoRecurring: false,
         quickChips: [], recurringTemplates: [], budgetKinds: {}, budgetNoCarry: {},
-        budgetMilestones: {}, budgetPaused: {}, goalDates: {} };
+        budgetMilestones: {}, budgetPaused: {}, goalDates: {}, deletedAccounts: [] };
       const resetEmptyFor = k => Array.isArray(RESET_EMPTY[k]) ? [] : (RESET_EMPTY[k] && typeof RESET_EMPTY[k] === 'object' ? {} : RESET_EMPTY[k]);
       function buildBackupObject(st, exportedAt) {
         st = st || {};
@@ -2928,12 +2931,25 @@ create policy "own rows only" on public.fin_extras
           customFxRates: st.customFxRates || {}, budgetKinds: st.budgetKinds || {}, budgetNoCarry: st.budgetNoCarry || {},
           financeExtras: st.financeExtras ?? null, financeExtrasMeta: st.financeExtrasMeta ?? null };
       }
-      /* Opening net worth from wizard entries: assets - card/loan debt + deposit principal. */
-      function openingNetCalc(accounts, deposits) {
-        const acc = (accounts || []).reduce((s, a) => s + ((a.type === 'card' || a.type === 'loan')
+      /* Account identity: same normalised name + type = same account, never count twice. */
+      const normalizeAccName = n => String(n || '').trim().replace(/\s+/g, '').toLowerCase();
+      const accountKey = a => `${a && a.type || 'bank'}::${normalizeAccName(a && a.name)}`;
+      function dedupeAccounts(list) {
+        const seen = new Map(), out = [], duplicates = [];
+        (list || []).forEach(a => { if (!a) return; const k = accountKey(a);
+          if (a.id === 'cash' || !normalizeAccName(a.name)) { if (!out.some(x => x.id === a.id)) out.push(a); return; }
+          if (seen.has(k)) { duplicates.push(a); return; }
+          seen.set(k, a); out.push(a); });
+        return { accounts: out, duplicates };
+      }
+      /* Opening net worth = accounts - card/loan debt + deposit principal + accrued interest.
+         Same formula as net-worth breakdown / setup message, so numbers always agree. */
+      function openingNetCalc(accounts, deposits, todayStr) {
+        const acc = dedupeAccounts(accounts || []).accounts.reduce((s, a) => s + ((a.type === 'card' || a.type === 'loan')
           ? -Math.abs(Number(a.openingBalance ?? a.balance) || 0) : (Number(a.openingBalance ?? a.balance) || 0)), 0);
         const dep = (deposits || []).filter(d => !d.status || d.status === 'active')
-          .reduce((s, d) => s + Math.abs(Number(d.principal) || 0), 0);
+          .reduce((s, d) => { const c = fixedDepositCalc(d, todayStr || d.startDate || '');
+            return s + c.principal + c.principal * c.rate / 100 * c.elapsedDays / 365; }, 0);
         return Math.round((acc + dep) * 100) / 100;
       }
       function buildResetPlan(st, scopes, ts, cloudApplied) {
@@ -2997,7 +3013,7 @@ create policy "own rows only" on public.fin_extras
       }
       const validResetMarker = m => (m && typeof m === 'object' && Number(m.at) > 0 && Array.isArray(m.scopes)) ? m : null;
       function mergeFinanceExtras(local, localTs, cloudRows) {
-        const keys = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','appPrefs','netWorthPrefs','resetMarker'];
+        const keys = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','appPrefs','netWorthPrefs','deletedAccounts','resetMarker'];
         const cloud = {}; (cloudRows || []).forEach(r => { if (r && keys.includes(r.key)) cloud[r.key] = { data: r.data, ts: Date.parse(r.updated_at || '') || 0 }; });
         const lm = validResetMarker(local && local.resetMarker);
         const cm = validResetMarker(cloud.resetMarker && cloud.resetMarker.data);
@@ -3087,6 +3103,25 @@ create policy "own rows only" on public.fin_extras
           if (JSON.stringify(data[k] ?? null) !== JSON.stringify(cv ?? null)) pushKeys.push(k);
           finish();
         });
+        /* Deleted-account tombstones (union both sides) stop an old device resurrecting
+           a removed duplicate account; same name+type accounts count once only. */
+        const tomb = new Map();
+        [...(Array.isArray(local && local.deletedAccounts) ? local.deletedAccounts : []),
+         ...(Array.isArray(cloud.deletedAccounts && cloud.deletedAccounts.data) ? cloud.deletedAccounts.data : [])]
+          .forEach(t => { if (t && t.id != null) tomb.set(String(t.id), t); });
+        if (tomb.size) {
+          data.deletedAccounts = [...tomb.values()];
+          const before = JSON.stringify(data.accounts || []);
+          data.accounts = (data.accounts || []).filter(a => !tomb.has(String(a && a.id)));
+          if (JSON.stringify(data.accounts) !== before && !pushKeys.includes('accounts')) pushKeys.push('accounts');
+          if (JSON.stringify(data.deletedAccounts) !== JSON.stringify((cloud.deletedAccounts && cloud.deletedAccounts.data) || null)
+            && !pushKeys.includes('deletedAccounts')) pushKeys.push('deletedAccounts');
+        }
+        if (Array.isArray(data.accounts)) {
+          const dd = dedupeAccounts(data.accounts);
+          if (dd.duplicates.length) { data.accounts = dd.accounts;
+            if (!pushKeys.includes('accounts')) pushKeys.push('accounts'); }
+        }
         return { data, updatedAt, pushKeys };
       }
       /*__PURE2_END__*/
@@ -3143,6 +3178,63 @@ create policy "own rows only" on public.fin_extras
           amount: kind === 'refund' ? -Math.abs(amount) : Math.abs(amount), category, note: clampStr(note, 120),
           allocation: ledgerAlloc(kind, accountId || lastAccountId, extra, alloc), currency });
       }
+
+      function accountRefCount(accId) {
+        const txRefs = transactions.filter(t => { const m = ledgerMeta(t, [...transferCatSet()]);
+          return m.accountId === accId || m.fromId === accId || m.toId === accId; });
+        const extraRefs = ['fixedDeposits','subscriptions','installments','debts']
+          .reduce((n, k) => n + (financeExtras[k] || []).filter(x => x && x.accountId === accId).length, 0);
+        return { txRefs, count: txRefs.length + extraRefs };
+      }
+      async function deleteAccountFlow(a, month) {
+        const { txRefs, count } = accountRefCount(a.id);
+        const others = allAccounts().filter(x => x.id !== a.id);
+        let target = null, keepBalance = false;
+        if (!count) {
+          if (!window.confirm(`刪除帳戶「${a.name}」（${formatMoney(Math.abs(Number(a.derived) || 0))}）？\n呢個帳戶冇交易紀錄，刪除後淨資產即刻減返呢筆，唔影響本月結餘。`)) return;
+        } else {
+          const list = others.map((x, i) => `${i + 1}. ${x.name}`).join('\n');
+          const pick = window.prompt(`「${a.name}」有 ${count} 筆相關紀錄，要轉去邊個帳戶？打編號：\n${list}`, '1');
+          if (pick === null) return;
+          target = others[Number(pick) - 1];
+          if (!target) return showStatus('編號唔啱，冇刪除。', 'error');
+          const mode = window.prompt('打 1：合併（金額加埋入目標帳戶，淨資產不變）\n打 2：只轉紀錄，刪除呢個帳戶金額（修正重複計算，淨資產減返呢筆）', '2');
+          if (mode === null) return;
+          keepBalance = mode.trim() === '1';
+        }
+        try {
+          if (target) {
+            for (const t of txRefs) {
+              const m = ledgerMeta(t, [...transferCatSet()]);
+              const alloc = ledgerAlloc(m.kind,
+                m.accountId === a.id ? target.id : m.accountId,
+                { fromId: m.fromId === a.id ? target.id : m.fromId,
+                  toId: m.toId === a.id ? target.id : m.toId,
+                  principal: m.principal, refId: m.refId }, m.alloc || '');
+              await patchRecord('transactions', t.id, { allocation: alloc },
+                upd => { transactions = transactions.map(x => x.id === t.id ? { ...x, allocation: alloc } : x); });
+            }
+            ['fixedDeposits','subscriptions','installments','debts'].forEach(k =>
+              (financeExtras[k] || []).forEach(x => { if (x && x.accountId === a.id) x.accountId = target.id; }));
+            if (keepBalance) {
+              const storedTarget = financeExtras.accounts.find(x => x.id === target.id);
+              const amt = Number(a.openingBalance ?? a.balance) || 0;
+              if (storedTarget) { storedTarget.openingBalance = (Number(storedTarget.openingBalance ?? storedTarget.balance) || 0) + amt;
+                storedTarget.balance = (Number(storedTarget.balance) || 0) + amt; }
+              else if (target.id !== 'cash') financeExtras.accounts.push({ ...target, openingBalance: amt, balance: amt });
+              else financeExtras.accounts.push({ id: 'cash', name: '現金', type: 'cash', balance: amt, openingBalance: amt, openingDate: today, currency });
+            }
+          }
+          financeExtras.accounts = (financeExtras.accounts || []).filter(x => x.id !== a.id);
+          if (!Array.isArray(financeExtras.deletedAccounts)) financeExtras.deletedAccounts = [];
+          financeExtras.deletedAccounts = [...financeExtras.deletedAccounts.filter(t => String(t.id) !== String(a.id)),
+            { id: a.id, name: a.name, type: a.type, at: Date.now() }];
+          if (lastAccountId === a.id) { lastAccountId = target ? target.id : 'cash';
+            try { localStorage.setItem('fin_last_account', lastAccountId); } catch {} }
+          saveFinanceExtras(); renderAll();
+          showStatus(`已刪除帳戶「${a.name}」，淨資產已更新並同步。`, 'success');
+        } catch (err) { showStatus(sbError(err), 'error'); }
+      }
       function renderFinanceExtras(month) {
         month = month || ($('monthFilter').value || monthNow);
         if (!Array.isArray(financeExtras.fixedDeposits)) financeExtras.fixedDeposits = [];
@@ -3175,8 +3267,18 @@ create policy "own rows only" on public.fin_extras
             el('span', { className: `shrink-0 text-sm font-black ${val < 0 ? 'text-rose-600' : ''}`, text: formatMoney(val) }));
           const wrap = el('div', 'rounded-2xl bg-slate-50'); wrap.append(row, detail); return wrap;
         }));
-        $('ledgerRecon').textContent = `對帳：淨資產 ${formatMoney(led.net)} ＝ 期初 ${formatMoney(led.openingNet)} ＋ 累計結餘 ${formatMoney(led.cumBalance)} ＋ 定期累計利息 ${formatMoney(led.depAccrued)} − 定期本金返還 ${formatMoney(led.fdPrincipalReturned)} − 分期尚欠 ${formatMoney(led.instRemaining)}（舊項目調整後差額 ${formatMoney(led.reconDiff)}）`;
+        $('ledgerRecon').textContent = `對帳：淨資產 ${formatMoney(led.net)} ＝ 期初帳戶 ${formatMoney(led.openingNet)} ＋ 累計結餘 ${formatMoney(led.cumBalance)} ＋ 定期本金 ${formatMoney(led.legacyFdPrincipal)} ＋ 定期累計利息 ${formatMoney(led.depAccrued)} − 定期本金返還 ${formatMoney(led.fdPrincipalReturned)} ＋ 應收調整 ${formatMoney(led.legacyReceivable)} − 應付調整 ${formatMoney(led.legacyPayable)} − 分期尚欠 ${formatMoney(led.instRemaining)}（差額 ${formatMoney(led.reconDiff)}${led.reconDiff ? '，差額來自未連帳本嘅舊項目或重複帳戶，請檢查下面帳戶列表' : '，全部對得返'}）`;
         fillAccountSelects();
+        const dupGroups = {};
+        led.accounts.forEach(a => { const k = accountKey(a); (dupGroups[k] = dupGroups[k] || []).push(a); });
+        const dupList = Object.values(dupGroups).filter(g => g.length > 1 && normalizeAccName(g[0].name));
+        $('fxDupAccountWarn').replaceChildren(...dupList.map(g =>
+          el('div', 'rounded-2xl bg-amber-50 px-3 py-2.5 text-sm font-bold text-amber-900',
+            el('p', { text: `⚠️ 有 ${g.length} 個同名帳戶「${g[0].name}」，可能重複計算。保留第一個，刪除多出嘅：` }),
+            ...g.slice(1).map(a => el('button', { type: 'button',
+              text: `刪除重複「${a.name}」${formatMoney(Math.abs(Number(a.derived) || 0))}`,
+              className: 'touch-btn mt-2 mr-2 rounded-lg bg-rose-600 px-3 text-xs font-extrabold text-white',
+              onClick: () => deleteAccountFlow(a, month) })))));
         $('fxAccountList').replaceChildren(...led.accounts.map(a => {
           const row = fxRow(`${accIcon(a.type)} ${a.name}${a.dueDay ? `・${a.dueDay}日還` : ''}`, `${a.currency || currency} ${Math.abs(Number(a.derived) || 0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`, null);
           row.appendChild(el('button', { type: 'button', text: '校正', className: 'touch-btn shrink-0 rounded-lg bg-white px-3 text-xs font-extrabold', onClick: () => {
@@ -3186,8 +3288,7 @@ create policy "own rows only" on public.fin_extras
             if (stored) { stored.openingBalance = (Number(stored.openingBalance ?? stored.balance) || 0) + (desired - Math.abs(Number(a.derived) || 0)); stored.balance = desired; }
             else financeExtras.accounts.push({ id: a.id, name: a.name, type: a.type, balance: desired, openingBalance: desired, openingDate: today, currency: a.currency || currency });
             saveFinanceExtras(); renderFinanceExtras(month); } }));
-          if (a.id !== 'cash') row.appendChild(el('button', { type: 'button', text: '✕', className: 'touch-btn shrink-0 rounded-lg bg-white px-3 font-extrabold text-rose-600', onClick: () => {
-            if (window.confirm(`刪除帳戶「${a.name}」？相關紀錄會歸入現金。`)) { financeExtras.accounts = financeExtras.accounts.filter(x => x.id !== a.id); saveFinanceExtras(); renderFinanceExtras(month); } } }));
+          if (a.id !== 'cash') row.appendChild(el('button', { type: 'button', text: '✕', className: 'touch-btn shrink-0 rounded-lg bg-white px-3 font-extrabold text-rose-600', onClick: () => deleteAccountFlow(a, month) }));
           return row;
         }));
         const accOpts = led.accounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join('');
@@ -3450,6 +3551,17 @@ create policy "own rows only" on public.fin_extras
       $('fxAccountForm').addEventListener('submit', e => { e.preventDefault();
         const name = clampStr($('fxAccName').value, 30), balance = Math.abs(Number($('fxAccBalance').value) || 0);
         if (!name) return;
+        const exist = allAccounts().find(x => accountKey(x) === accountKey({ name, type: $('fxAccType').value }));
+        if (exist) {
+          if (!window.confirm(`已有同名同類型帳戶「${exist.name}」，唔好重複建立以免重複計算。
+㩒「確定」將 ${formatMoney(balance)} 合併入現有帳戶結餘；㩒「取消」唔建立（真係另一個帳戶請改名，例如「${name}2」）。`)) return;
+          const stored = financeExtras.accounts.find(x => x.id === exist.id);
+          if (stored) { stored.openingBalance = (Number(stored.openingBalance ?? stored.balance) || 0) + balance;
+            stored.balance = (Number(stored.balance) || 0) + balance; }
+          else financeExtras.accounts.push({ id: exist.id, name: exist.name, type: exist.type, balance, openingBalance: balance, openingDate: today, currency: $('fxAccCurrency').value });
+          saveFinanceExtras(); e.target.reset(); renderFinanceExtras();
+          return showStatus(`已合併入「${exist.name}」，冇重複建立。`, 'success');
+        }
         financeExtras.accounts.push({ id: makeId(), name, type: $('fxAccType').value, balance, openingBalance: balance, openingDate: today, currency: $('fxAccCurrency').value, dueDay: Number($('fxAccDueDay').value) || null });
         saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); celebrate(['🏦', '✨']); });
       $('fxTransferForm').addEventListener('submit', async e => { e.preventDefault();
@@ -3685,7 +3797,7 @@ create policy "own rows only" on public.fin_extras
       function wizSummaryUpdate() {
         const accs = $('wizAccountsWrap').classList.contains('hidden') ? allAccounts() : wizCollectAccounts();
         const deps = $('wizDepositsWrap').classList.contains('hidden') ? (financeExtras.fixedDeposits || []) : wizCollectDeposits();
-        $('wizSummary').textContent = `期初淨資產 ${formatMoney(openingNetCalc(accs, deps))}・本月收入支出由 $0 開始`;
+        $('wizSummary').textContent = `期初淨資產 ${formatMoney(openingNetCalc(accs, deps, today))}（含定期累計利息，同淨資產明細同一公式）・本月收入支出由 $0 開始`;
       }
       function openResetWizard(scopes) {
         $('wizAccountsWrap').classList.toggle('hidden', !scopes.includes('accounts'));
@@ -3742,7 +3854,12 @@ create policy "own rows only" on public.fin_extras
               row.dataset.done = '1';
             }
           }
-          if (!$('wizAccountsWrap').classList.contains('hidden')) financeExtras.accounts = wizCollectAccounts();
+          if (!$('wizAccountsWrap').classList.contains('hidden')) {
+            const wizAccs = wizCollectAccounts();
+            const dd = dedupeAccounts(wizAccs);
+            if (dd.duplicates.length) throw new Error(`帳戶「${dd.duplicates[0].name}」重複填咗兩行，會重複計算。請刪走一行，或者改名分開。`);
+            financeExtras.accounts = wizAccs;
+          }
           if (deps.length) {
             const settleAcc = (financeExtras.accounts.find(a => a.type === 'bank') || financeExtras.accounts[0] || {}).id || 'cash';
             deps.forEach(d => financeExtras.fixedDeposits.push({ id: makeId(), bank: d.bank, name: '',
@@ -3762,7 +3879,7 @@ create policy "own rows only" on public.fin_extras
         } finally { btn.disabled = false; }
       });
 
-      window.__FIN_TEST__ = { escapeHtml, monthStats, ledgerCalc, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras, buildResetPlan, buildBackupObject, openingNetCalc, RESET_SCOPES, RESET_SCOPE_EXTRAS };
+      window.__FIN_TEST__ = { escapeHtml, monthStats, ledgerCalc, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras, buildResetPlan, buildBackupObject, openingNetCalc, dedupeAccounts, accountKey, RESET_SCOPES, RESET_SCOPE_EXTRAS };
 
       loadPrefs(); refreshSelects(); renderQuickChips(); renderQuickCatChips();
       (async function init() {
