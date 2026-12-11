@@ -636,7 +636,8 @@
             <button id="fdSubmit" class="touch-btn col-span-2 rounded-xl bg-sky-700 font-extrabold text-white">＋定期存款</button>
             <button id="fdCancelEdit" type="button" class="touch-btn col-span-2 hidden rounded-xl border border-slate-300 bg-white font-extrabold">取消編輯</button>
           </form>
-          <p class="rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">本金計入淨資產；如銀行結餘已包本金，請喺帳戶扣返，唔好重複。利息到期入帳先算收入。</p>
+          <p class="rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">定期結束先計入本月結餘。</p>
+          <button id="fdCleanupLegacy" type="button" class="touch-btn hidden w-full rounded-xl bg-rose-600 font-extrabold text-white">清理舊版定期利息收入紀錄</button>
         </div>
       </details>
       <details id="foldBills" class="fold rounded-2xl border border-slate-200 bg-white/95 shadow-sm">
@@ -742,8 +743,8 @@
     </main>
     <script>
       const EXPENSE_CATS = ['餐飲', '交通', '居住', '購物', '娛樂', '醫療', '教育', '帳單', '存錢', '投資', '其他'];
-      const INCOME_CATS = ['薪資', '兼職', '獎金', '投資', '津貼', '其他'];
-      const CAT_ICONS = { 餐飲: '🍜', 交通: '🚇', 居住: '🏠', 購物: '🛍️', 娛樂: '🎮', 醫療: '💊', 教育: '📚', 帳單: '🧾', 存錢: '🐷', 投資: '📈', 薪資: '💼', 兼職: '⚡', 獎金: '🎁', 津貼: '🧧', 其他: '✨' };
+      const INCOME_CATS = ['薪資', '兼職', '獎金', '投資', '定期到期', '津貼', '其他'];
+      const CAT_ICONS = { 餐飲: '🍜', 交通: '🚇', 居住: '🏠', 購物: '🛍️', 娛樂: '🎮', 醫療: '💊', 教育: '📚', 帳單: '🧾', 存錢: '🐷', 投資: '📈', 定期到期: '🏦', 薪資: '💼', 兼職: '⚡', 獎金: '🎁', 津貼: '🧧', 其他: '✨' };
       const CUSTOM_OPT = '__custom__', GOAL_PREFIX = '🎯::', MONTHLY_FLAT_PREFIX = '📆::', MONTHLY_CARRY_PREFIX = '🔁::';
       const ALL_BUDGET_PREFIXES = /^(🎯::|📆::|🔁::|📅::)/;
       const PAGE_LIMIT = 200, MAX_PAGES = 10, MAX_LEVEL = 99;
@@ -755,7 +756,7 @@
       };
       const BASE_RATES_HKD = { HKD: 1, TWD: 4.15, USD: 0.128, CNY: 0.92, JPY: 19.5, EUR: 0.118, GBP: 0.101, KRW: 176, SGD: 0.172 };
       const PALETTE = ['#10b981', '#06b6d4', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f43f5e', '#3b82f6', '#84cc16', '#64748b'];
-      const CAT_COLORS = { 餐飲:'#f97316', 交通:'#0ea5e9', 居住:'#8b5cf6', 購物:'#ec4899', 娛樂:'#a855f7', 醫療:'#ef4444', 教育:'#3b82f6', 帳單:'#f59e0b', 存錢:'#10b981', 投資:'#14b8a6', 薪資:'#059669', 兼職:'#84cc16', 獎金:'#eab308', 津貼:'#f43f5e', 其他:'#64748b' };
+      const CAT_COLORS = { 餐飲:'#f97316', 交通:'#0ea5e9', 居住:'#8b5cf6', 購物:'#ec4899', 娛樂:'#a855f7', 醫療:'#ef4444', 教育:'#3b82f6', 帳單:'#f59e0b', 存錢:'#10b981', 投資:'#14b8a6', 定期到期:'#0284c7', 薪資:'#059669', 兼職:'#84cc16', 獎金:'#eab308', 津貼:'#f43f5e', 其他:'#64748b' };
       const catColor = c => CAT_COLORS[c] || PALETTE[[...String(c||'')].reduce((a,ch)=>a+ch.charCodeAt(0),0) % PALETTE.length];
       const DAILY_TIPS = ['先儲蓄，後消費：出糧先轉一筆去目標 🐷','記帳唔使完美，記咗就贏一半 ✍️','買之前等 24 小時，衝動消費會自己消失 🧊','預算用咗 80% 就係黃燈，唔係失敗係提醒 🟠','細額訂閱加埋好襟計，定期檢查固定支出 📅','儲蓄率升 1%，都係真金白銀嘅進步 📈','外幣消費記低匯率，月底對數唔頭痕 💱','目標拆細站，達成一站慶祝一次 🚩','退款記返入原分類，預算先準確 ↩️','可自由運用先係真正可以使嘅錢 🆓'];
       const reducedMotion = () => Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -882,9 +883,10 @@
       /*__PURE_START__*/
       const escapeHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const txMonthOf = t => t.month || String(t.date || '').slice(0, 7);
+      const isFdLegacyTx = t => String(t.note || '').startsWith('[定期利息]');
       function monthStats(txs, month, transferCats = []) {
         const transfers = new Set(transferCats);
-        const list = (txs || []).filter(t => txMonthOf(t) === month);
+        const list = (txs || []).filter(t => txMonthOf(t) === month && !isFdLegacyTx(t));
         const income = list.filter(t => t.type === 'income').reduce((a, t) => a + (Number(t.amount) || 0), 0);
         const isTransfer = t => t.type === 'expense' && transfers.has(String(t.category || '其他'));
         const expense = list.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((a, t) => a + (Number(t.amount) || 0), 0);
@@ -1376,7 +1378,7 @@
         if (!months.length) return 0;
         let m = months.sort()[0], acc = 0, guard = 0;
         while (m < targetMonth && guard++ < 1200) {
-          const list = transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === m);
+          const list = transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === m && !isFdLegacyTx(t));
           acc += list.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0) - list.filter(t => t.type === 'expense' && !isSavingTransfer(t)).reduce((s, t) => s + (Number(t.amount) || 0), 0);
           m = nextMonthKey(m);
         }
@@ -1505,7 +1507,7 @@
         const anchor = $('monthFilter').value || monthNow, [ey, em] = anchor.split('-').map(Number);
         const series = Array.from({ length: trendRange }, (_, i) => {
           const d = new Date(Date.UTC(ey, em - trendRange + i, 1)), m = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
-          const txs = transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === m);
+          const txs = transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === m && !isFdLegacyTx(t));
           const inc = txs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
           const exp = txs.filter(t => t.type === 'expense' && !isSavingTransfer(t)).reduce((s, t) => s + (Number(t.amount) || 0), 0);
           return { month: m, income: inc, expense: exp, acc: accumulatedBefore(m) + inc - exp };
@@ -2479,6 +2481,17 @@
           total: principal + interest, progressPct: totalDays > 0 ? elapsedDays / totalDays * 100 : 0,
           matured: Number.isFinite(remainDays) && remainDays <= 0 };
       }
+      function fdSettlementCalc(d, mode, actualInterest, todayStr) {
+        const c = fixedDepositCalc(d, todayStr);
+        const elapsedInterest = c.principal * c.rate / 100 * c.elapsedDays / 365;
+        const interest = mode === 'early' ? Math.max(0, Number(actualInterest) || 0) : elapsedInterest;
+        const round2 = v => Math.round(v * 100) / 100;
+        if (mode === 'payout' || mode === 'early')
+          return { principal: c.principal, interest: round2(interest), income: round2(c.principal + interest), newPrincipal: 0, ends: true };
+        if (mode === 'renewPrincipal')
+          return { principal: c.principal, interest: round2(interest), income: round2(interest), newPrincipal: c.principal, ends: false };
+        return { principal: c.principal, interest: round2(interest), income: 0, newPrincipal: round2(c.principal + interest), ends: false };
+      }
       const subMonthlyCalc = subs => (subs || []).reduce((s, x) => s + (x.cycle === 'yearly' ? (Number(x.amount) || 0) / 12 : (Number(x.amount) || 0)), 0);
       const installmentCalc = it => { const total = Number(it.total) || 0, months = Math.max(1, Number(it.months) || 1), paid = Math.min(months, Math.max(0, Number(it.paid) || 0));
         return { monthly: total / months, remaining: total - total / months * paid, paid, months }; };
@@ -2495,7 +2508,7 @@
       }
       function yearStatsCalc(txs, year, transferCats = []) {
         const transfers = new Set(transferCats); let income = 0, expense = 0, deposits = 0; const byCat = {}, byMonth = {};
-        (txs || []).filter(t => String(txMonthOf(t)).startsWith(String(year))).forEach(t => {
+        (txs || []).filter(t => String(txMonthOf(t)).startsWith(String(year)) && !isFdLegacyTx(t)).forEach(t => {
           const m = txMonthOf(t); byMonth[m] = byMonth[m] || { income: 0, expense: 0 };
           if (t.type === 'income') { income += Number(t.amount) || 0; byMonth[m].income += Number(t.amount) || 0; }
           else if (t.type === 'expense' && transfers.has(String(t.category || '其他'))) deposits += Number(t.amount) || 0;
@@ -2550,6 +2563,9 @@
         $('fdNextMaturity').textContent = fdNext ? fdNext.maturity.slice(5) : '—';
         $('fdSummary').textContent = fdActive.length ? `${fdActive.length} 筆・${formatMoney(fdPrincipalMain)}` : '';
         $('fdInNetWorth').textContent = formatMoney(nw.depositPrincipal || 0);
+        const fdLegacyCount = transactions.filter(isFdLegacyTx).length;
+        $('fdCleanupLegacy').classList.toggle('hidden', !fdLegacyCount);
+        if (fdLegacyCount) $('fdCleanupLegacy').textContent = `清理舊版定期利息收入紀錄（${fdLegacyCount} 筆）`;
         $('fdAlerts').replaceChildren(...fdActive.map(d => ({ d, c: fixedDepositCalc(d, today) }))
           .filter(x => x.c.remainDays <= 30).sort((a, b) => a.c.remainDays - b.c.remainDays)
           .map(({ d, c }) => el('p', { className: 'rounded-2xl bg-amber-50 px-3 py-2.5 font-extrabold text-amber-900',
@@ -2677,46 +2693,79 @@
       }
       $('fdCancelEdit').addEventListener('click', () => { fdEditingId = null; $('fdForm').reset();
         $('fdStart').value = today; $('fdSubmit').textContent = '＋定期存款'; $('fdCancelEdit').classList.add('hidden'); });
-      async function fdInterestIncome(d, c) {
-        if (!(c.interest > 0)) return;
-        const rates = fxRates();
-        const amount = Math.round(fxToMain(c.interest, d.currency, currency, rates) * 100) / 100;
-        if (!(amount > 0)) return;
-        await createTx({ type: 'income', date: today, month: today.slice(0, 7), amount, category: '投資',
-          note: clampStr(`[定期利息] ${d.bank}${d.name ? '・' + d.name : ''} ${d.currency || currency} ${c.interest.toFixed(2)}`, 120),
-          allocation: '', currency });
+      async function fdCleanupLegacyTxs() {
+        const legacy = transactions.filter(isFdLegacyTx);
+        if (!legacy.length) return showStatus('冇舊版定期利息紀錄。', 'success');
+        if (!window.confirm(`刪除 ${legacy.length} 筆舊版定期利息收入紀錄？刪除後唔再影響本月結餘。`)) return;
+        try {
+          for (const item of legacy) {
+            if (!browserStorageMode && item.id && sbAccessToken)
+              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}?id=eq.${encodeURIComponent(item.id)}&user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' });
+          }
+          const ids = new Set(legacy.map(t => t.id));
+          transactions = transactions.filter(t => !ids.has(t.id));
+          saveLocal(); renderAll();
+          showStatus(`已清理 ${legacy.length} 筆舊版定期利息紀錄。`, 'success');
+        } catch (err) { showStatus(sbError(err), 'error'); }
+      }
+      $('fdCleanupLegacy').addEventListener('click', fdCleanupLegacyTxs);
+      async function fdCreateSettlementTx(d, incomeFd, marker, label) {
+        if (!(incomeFd > 0)) return null;
+        const existing = transactions.find(t => String(t.note || '').startsWith(marker));
+        if (existing) return existing;
+        const amount = Math.round(fxToMain(incomeFd, d.currency, currency, fxRates()) * 100) / 100;
+        const note = clampStr(`${marker} ${d.bank}${d.name ? '・' + d.name : ''} ${label}`, 120);
+        return createTx({ type: 'income', date: today, month: today.slice(0, 7), amount, category: '定期到期', note, allocation: '', currency });
       }
       async function fdSettle(d, renew) {
         if (d.status && d.status !== 'active') return;
         const c = fixedDepositCalc(d, today);
         if (!c.matured && !window.confirm(`呢筆定期 ${c.maturity} 先到期，仲有 ${c.remainDays} 日。確定而家${renew ? '續存' : '本息入帳'}？`)) return;
-        if (!window.confirm(`${renew ? '續存' : '本息入帳'}「${d.bank}」？利息 ${d.currency || currency} ${c.interest.toFixed(2)} 會入今月收入，本金唔算收入。`)) return;
+        const mode = !renew ? 'payout' : (d.maturityAction === 'renewPrincipal' ? 'renewPrincipal' : 'renewAll');
+        const s = fdSettlementCalc(d, mode, null, today);
+        const confirmText = mode === 'payout'
+          ? `本息入帳「${d.bank}」？本金＋利息 ${formatMoney(fxToMain(s.income, d.currency, currency, fxRates()))} 會放入今個月結餘。`
+          : mode === 'renewPrincipal'
+            ? `只續本金「${d.bank}」？利息 ${formatMoney(fxToMain(s.income, d.currency, currency, fxRates()))} 會放入今個月結餘，本金繼續定期。`
+            : `本息續存「${d.bank}」？唔放入本月結餘，繼續獨立存放。`;
+        if (!window.confirm(confirmText)) return;
         try {
-          await fdInterestIncome(d, c);
+          let tx = null;
+          if (s.income > 0) tx = await fdCreateSettlementTx(d, s.income,
+            mode === 'payout' ? `[定期到期:${d.id}]` : `[定期利息結算:${d.id}]`,
+            mode === 'payout' ? `本金 ${c.principal.toFixed(2)}＋利息 ${s.interest.toFixed(2)}` : `利息 ${s.interest.toFixed(2)}（只續本金）`);
           if (renew) {
             const start = c.matured ? c.maturity : today;
             const term = Math.max(1, Number(d.termMonths) || Math.max(1, Math.round(c.totalDays / 30.44)));
-            const newPrincipal = d.maturityAction === 'renewAll' ? Math.round(c.total * 100) / 100 : c.principal;
-            financeExtras.fixedDeposits.push({ id: makeId(), bank: d.bank, name: d.name || '', principal: newPrincipal,
+            financeExtras.fixedDeposits.push({ id: makeId(), bank: d.bank, name: d.name || '', principal: s.newPrincipal,
               currency: d.currency || currency, rate: c.rate, startDate: start, termMonths: term,
               maturityDate: addMonthsStr(start, term), maturityAction: d.maturityAction || 'payout', status: 'active' });
             d.status = 'renewed';
           } else d.status = 'settled';
-          d.settledDate = today; saveFinanceExtras(); renderAll();
-          showStatus(renew ? '🏦 已續存新一期，利息已入收入。' : '🏦 本息已入帳，利息已入收入。', 'success');
+          d.settledDate = today; d.settledInterest = s.interest; d.settledIncome = s.income;
+          if (tx) d.settledTxId = tx.id;
+          saveFinanceExtras(); renderAll();
+          showStatus(mode === 'payout' ? '🏦 定期結束，本金＋利息已放入本月結餘。'
+            : mode === 'renewPrincipal' ? '🏦 已續本金，利息已放入本月結餘。'
+            : '🏦 已本息續存，唔放入本月結餘。', 'success');
           celebrate(['🏦', '🎉']);
         } catch (err) { showStatus(sbError(err), 'error'); }
       }
       async function fdEarlyWithdraw(d) {
         if (d.status && d.status !== 'active') return;
         const c = fixedDepositCalc(d, today);
-        const raw = window.prompt(`提前解約「${d.bank}」通常會損失利息（預計利息 ${d.currency || currency} ${c.interest.toFixed(2)}）。\n實際收到利息幾多？冇就填 0。`, '0');
+        const raw = window.prompt(`提前解約「${d.bank}」通常會損失利息（預計利息 ${d.currency || currency} ${c.interest.toFixed(2)}）。\n實際收到利息幾多？冇就填 0。本金＋實際利息會放入今個月結餘。`, '0');
         if (raw === null) return;
         const actual = Math.max(0, Number(raw) || 0);
+        const s = fdSettlementCalc(d, 'early', actual, today);
+        if (!window.confirm(`提前解約「${d.bank}」？本金＋實際利息 ${formatMoney(fxToMain(s.income, d.currency, currency, fxRates()))} 會放入今個月結餘。`)) return;
         try {
-          if (actual > 0) await fdInterestIncome(d, { ...c, interest: actual });
+          const tx = await fdCreateSettlementTx(d, s.income, `[定期到期:${d.id}]`,
+            `提前解約 本金 ${c.principal.toFixed(2)}＋利息 ${s.interest.toFixed(2)}`);
           d.status = 'earlyWithdrawn'; d.settledDate = today; d.actualInterest = actual;
-          saveFinanceExtras(); renderAll(); showStatus('🏦 已標記提前解約。', 'success');
+          d.settledInterest = s.interest; d.settledIncome = s.income;
+          if (tx) d.settledTxId = tx.id;
+          saveFinanceExtras(); renderAll(); showStatus('🏦 定期結束，本金＋實際利息已放入本月結餘。', 'success');
         } catch (err) { showStatus(sbError(err), 'error'); }
       }
       if (!$('fdStart').value) $('fdStart').value = today;
@@ -2737,7 +2786,7 @@
           fdEditingId = null; $('fdSubmit').textContent = '＋定期存款'; $('fdCancelEdit').classList.add('hidden');
         } else financeExtras.fixedDeposits.push({ id: makeId(), ...data, status: 'active' });
         saveFinanceExtras(); e.target.reset(); $('fdStart').value = today; renderFinanceExtras();
-        showStatus('🏦 定期已獨立存放，唔計支出／預算／目標。', 'success'); celebrate(['🏦', '✨']); });
+        showStatus('🏦 定期已獨立存放，結束先計入本月結餘。', 'success'); celebrate(['🏦', '✨']); });
       $('fxAccountForm').addEventListener('submit', e => { e.preventDefault();
         const name = clampStr($('fxAccName').value, 30), balance = Math.abs(Number($('fxAccBalance').value) || 0);
         if (!name) return;
@@ -2767,7 +2816,7 @@
         if (financeExtras.allocRules.reduce((s2, r) => s2 + r.pct, 0) + pct > 100) return showStatus('分配總和唔可以超過 100%。', 'error');
         financeExtras.allocRules.push({ id: makeId(), goal, pct }); saveFinanceExtras(); $('fxAllocPct').value = ''; renderFinanceExtras(); });
       $('fxAllocApply').addEventListener('click', async () => {
-        const salary = transactions.filter(t => t.type === 'income' && txMonthOf(t) === monthNow).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const salary = transactions.filter(t => t.type === 'income' && !isFdLegacyTx(t) && txMonthOf(t) === monthNow).reduce((s, t) => s + (Number(t.amount) || 0), 0);
         if (!salary) return showStatus('今月未有收入紀錄。', 'error');
         let added = 0;
         for (const r of financeExtras.allocRules) {
@@ -2799,7 +2848,7 @@
       $('fxYearCopy').addEventListener('click', async () => { if (!fxYearText) $('fxYearBtn').click();
         try { await navigator.clipboard.writeText(fxYearText); showStatus('年度回顧已複製。', 'success'); } catch { showStatus('複製失敗。', 'error'); } });
 
-      window.__FIN_TEST__ = { escapeHtml, monthStats, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, addMonthsStr };
+      window.__FIN_TEST__ = { escapeHtml, monthStats, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx };
 
       loadPrefs(); refreshSelects(); renderQuickChips(); renderQuickCatChips();
       (async function init() {
