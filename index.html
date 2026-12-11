@@ -279,7 +279,7 @@
           <li>本月結餘 ＝ 本月收入 − 本月支出（退款扣減支出）</li>
           <li>存入目標、定期存入／續存、帳戶轉帳、還信用卡 ＝ 資產轉移，唔算收支；定期結束本息入結餘係例外</li>
           <li>可自由運用 ＝ 本月結餘；儲蓄率 ＝ 本月結餘 ÷ 本月收入。目前目標唔計入任何計算，只作記錄／進度顯示</li>
-          <li>每月預算已用 ＝ 該分類本月支出；目前目標已儲 ＝ 累積存入，兩者分開</li>
+          <li>每月預算已用 ＝ 該分類本月支出；目前目標已儲 ＝ 手動累積存入＋鏈接定期（本金＋已累計利息），兩者分開</li>
           <li>淨資產 ＝ 各帳戶結餘（期初＋帳本入出）＋定期本金及已累計利息（至今）＋應收＋其他資產 − 信用卡／貸款／分期／應付。目標唔計入</li>
         </ul>
       </details>
@@ -411,7 +411,7 @@
         <div class="border-t border-slate-100 p-3 sm:p-4"><p class="mb-3 rounded-xl bg-emerald-50 px-3 py-2.5 text-sm font-semibold text-emerald-950">已儲／尚欠／進度同每月預算完全分開；存入目標唔會令預算已用增加，亦唔算本月支出。</p><div id="goalPlanSummary" class="space-y-2"></div><div id="goalList" class="mt-3 space-y-3"></div><div class="mt-4">
           <section class="rounded-3xl border border-emerald-100 bg-gradient-to-br from-white to-emerald-50/80 p-5 shadow-lg sm:p-6">
             <div class="mb-4"><h2 class="text-lg font-extrabold">➕ 新增目前目標</h2>
-            <p class="mt-1 text-sm text-slate-500">跨月累積、唔重置。公式：已儲＝存入目標總和（資產轉移，唔算支出）；進度＝已儲÷目標；尚欠＝目標−已儲。階段小目標只係進度標記，唔影響金額。</p></div>
+            <p class="mt-1 text-sm text-slate-500">跨月累積、唔重置。公式：已儲＝手動存入＋鏈接定期（本金＋已累計利息）；進度＝已儲÷目標；尚欠＝目標−已儲。目標只作進度顯示，唔入淨資產／結餘計算。階段小目標只係進度標記，唔影響金額。</p></div>
             <form id="goalForm" class="space-y-4">
               <label class="block text-sm font-medium">目標名稱
                 <input id="goalName" type="text" maxlength="40" required placeholder="例如：日本旅行、緊急備用金" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none" /></label>
@@ -421,6 +421,14 @@
                 <label class="block text-sm font-medium">目標日期（選填）
                   <input id="goalDate" type="month" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none" /></label>
               </div>
+              <label class="block text-sm font-medium">鏈接定期存款（選填）
+                <select id="goalLinkMode" class="mt-1 block w-full rounded-lg border border-emerald-200 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none">
+                  <option value="none">唔鏈接（手動存入）</option>
+                  <option value="all">全部定期存款</option>
+                  <option value="selected">指定定期存款</option>
+                </select></label>
+              <div id="goalLinkFdList" class="hidden space-y-1.5"></div>
+              <label class="flex cursor-pointer items-center gap-2 text-sm font-medium"><input id="goalLinkKeepSettled" type="checkbox" checked class="h-4 w-4 accent-emerald-700" />定期結束後保留金額喺目標進度</label>
               <label class="block text-sm font-medium">階段小目標 %（選填，只作標記）
                 <input id="goalMilestones" type="text" maxlength="180" placeholder="例如：25, 50, 75" class="mt-1 block w-full rounded-lg border border-emerald-200 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none" /></label>
               <button id="goalSubmit" type="submit" class="touch-btn w-full rounded-xl bg-emerald-700 px-4 font-extrabold text-white shadow-md hover:bg-emerald-800 disabled:opacity-60">🎯 儲存目標</button>
@@ -920,7 +928,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         sbConfig: 'financeSupabaseConfig', sbSession: 'financeSupabaseSession', tx: 'financeLocalTransactions',
         budget: 'financeLocalBudgets', budgetKinds: 'financeBudgetKinds', budgetNoCarry: 'financeBudgetNoCarry',
         budgetMilestones: 'financeBudgetMilestones', budgetPaused: 'financeBudgetPaused',
-        chips: 'financeQuickChips', rec: 'financeRecurringTemplates', fx: 'financeCustomFxRates', goalDates: 'financeGoalDates'
+        chips: 'financeQuickChips', rec: 'financeRecurringTemplates', fx: 'financeCustomFxRates', goalDates: 'financeGoalDates', goalLinks: 'financeGoalLinks'
       };
       const BASE_RATES_HKD = { HKD: 1, TWD: 4.15, USD: 0.128, CNY: 0.92, JPY: 19.5, EUR: 0.118, GBP: 0.101, KRW: 176, SGD: 0.172 };
       const PALETTE = ['#10b981', '#06b6d4', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f43f5e', '#3b82f6', '#84cc16', '#64748b'];
@@ -1014,7 +1022,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       let isChartOpen = false, chartTab = 'category', chartScope = 'month', trendRange = 6; let prefsLoaded = false; let opEpoch = 0; let resetInProgress = false; let autoTimers = [];
       let budgetFormIsGoal = false, budgetFormMsMode = 'percent', budgetViewFilter = 'all', lastKnownLevel = null;
       let quickType = 'expense', quickCat = '餐飲', selectedIds = new Set(), undoState = null, undoTimer = null, lastReportText = '';
-      let goalDates = {}, lastCalc = null;
+      let goalDates = {}, goalLinks = {}, lastCalc = null;
 
       function el(tag, opts = {}, ...children) {
         const node = document.createElement(tag);
@@ -1220,6 +1228,49 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
             && Math.round(Math.abs(Number(tx.amount)) * 100) === Math.round(Math.abs(Number(tpl.amount)) * 100)
             && tpl.note && String(tx.note || '').includes(tpl.note);
         });
+      }
+      function normalizeGoalLinks(raw) {
+        const out = {};
+        if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return out;
+        Object.entries(raw).slice(0, 200).forEach(([cat, v]) => {
+          if (!v || typeof v !== 'object' || Array.isArray(v)) return;
+          if (v.mode !== 'all' && v.mode !== 'selected') return;
+          const name = String(cat || '').trim().slice(0, 40); if (!name) return;
+          out[name] = { mode: v.mode,
+            fdIds: Array.isArray(v.fdIds) ? [...new Set(v.fdIds.map(x => String(x)).filter(Boolean))].slice(0, 500) : [],
+            keepSettled: v.keepSettled !== false };
+        });
+        return out;
+      }
+      /* Goal linked to fixed deposits: progress only, never enters net worth /
+         monthly balance / free money / reconciliation. Active deposits count
+         principal + accrued interest (to date); settled ones keep their
+         principal+interest in progress when keepSettled (default), so the
+         goal does not silently drop to zero at maturity. Renewed deposits
+         are replaced by the new active deposit. */
+      function goalLinkCalc(link, deposits, todayStr, main, rates) {
+        const empty = { linked: 0, active: 0, settledKept: 0, count: 0, settledCount: 0, mode: 'none' };
+        if (!link || (link.mode !== 'all' && link.mode !== 'selected')) return empty;
+        const ids = new Set((link.fdIds || []).map(String));
+        const asOf = String(todayStr || '');
+        const round2 = v => Math.round(v * 100) / 100;
+        let active = 0, settledKept = 0, count = 0, settledCount = 0;
+        (deposits || []).filter(d => d && (link.mode === 'all' || ids.has(String(d.id)))).forEach(d => {
+          const start = String(d.startDate || '');
+          if (asOf && start && start > asOf) return; // not yet deposited as of that date
+          const settledDate = String(d.settledDate || '');
+          const endedByAsOf = d.status && d.status !== 'active' && (!settledDate || !asOf || settledDate <= asOf);
+          if (!endedByAsOf) {
+            const c = fixedDepositCalc(d, asOf || start);
+            active += fxToMain(c.principal + c.accruedInterest, d.currency, main, rates); count++;
+          } else if (d.status !== 'renewed' && link.keepSettled !== false) {
+            const amt = Number(d.settledIncome) > 0 ? Number(d.settledIncome)
+              : (Number(d.principal) || 0) + (Number(d.settledInterest ?? d.actualInterest) || 0);
+            settledKept += fxToMain(amt, d.currency, main, rates); settledCount++;
+          }
+        });
+        active = round2(active); settledKept = round2(settledKept);
+        return { linked: round2(active + settledKept), active, settledKept, count, settledCount, mode: link.mode };
       }
       function goalPlanCalc(goal, saved, monthlyPace, from) {
         const remaining = Math.max(0, (Number(goal) || 0) - (Number(saved) || 0));
@@ -1530,7 +1581,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         budgetKindOverrides = readJson(KEYS.budgetKinds, {});
         budgetNoCarryOverrides = readJson(KEYS.budgetNoCarry, {});
         budgetMilestonesMap = readJson(KEYS.budgetMilestones, {});
-        budgetPausedMap = readJson(KEYS.budgetPaused, {}); goalDates = readJson(KEYS.goalDates, {});
+        budgetPausedMap = readJson(KEYS.budgetPaused, {}); goalDates = readJson(KEYS.goalDates, {}); goalLinks = normalizeGoalLinks(readJson(KEYS.goalLinks, {}));
         const cfg = readJson(KEYS.sbConfig, null);
         if (cfg?.url) { sbUrl = normalizeSupabaseUrl(cfg.url); $('sbUrlInput').value = sbUrl; }
         if (cfg?.anonKey) { sbAnonKey = cfg.anonKey; $('sbAnonKeyInput').value = cfg.anonKey; }
@@ -1544,6 +1595,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         if (!budgetMilestonesMap || typeof budgetMilestonesMap!=='object' || Array.isArray(budgetMilestonesMap)) budgetMilestonesMap={};
         if (!budgetPausedMap || typeof budgetPausedMap!=='object' || Array.isArray(budgetPausedMap)) budgetPausedMap={};
         if (!goalDates || typeof goalDates!=='object' || Array.isArray(goalDates)) goalDates={};
+        goalLinks = normalizeGoalLinks(goalLinks);
         prefsLoaded = true;
         try { if (typeof seedPrefsToExtras === 'function') seedPrefsToExtras(); } catch {}
       }
@@ -1559,6 +1611,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           localStorage.setItem(KEYS.budgetMilestones, JSON.stringify(budgetMilestonesMap));
           localStorage.setItem(KEYS.budgetPaused, JSON.stringify(budgetPausedMap));
           localStorage.setItem(KEYS.goalDates, JSON.stringify(goalDates));
+          localStorage.setItem(KEYS.goalLinks, JSON.stringify(goalLinks));
           localStorage.setItem(KEYS.sbConfig, JSON.stringify({ url: sbUrl, anonKey: sbAnonKey, prefix: sbPrefix }));
         } catch {}
         try { if (typeof syncPrefsToExtras === 'function') syncPrefsToExtras(); } catch {}
@@ -1683,7 +1736,10 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
               const cumSaved = transactions.filter(t => ledgerKind(t, [cat]) === 'goalDeposit' && String(t.category || '其他') === cat && (t.month || String(t.date || '').slice(0, 7)) <= targetMonth).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0) - transactions.filter(t => ledgerKind(t, [cat]) === 'goalWithdraw' && String(t.category || '其他') === cat && (t.month || String(t.date || '').slice(0, 7)) <= targetMonth).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
               const pauseInfo = getGoalPauseState(cat);
               nextCarried.set('goal::'+cat, Math.max(0, cumSaved - ownSpent));
-              return { ...item, isSavings: true, noCarryover: false, isMonthlySaving: false, baseAmount: base, carryOver: Math.max(0, cumSaved - ownSpent), availableAmount: base, spentAmount: ownSpent, linkedGoalSpent: 0, cumulativeSaved: cumSaved, milestoneMode: getGoalMilestoneConfig(cat, base).mode, milestones: resolveGoalMilestones(cat, base), isPaused: Boolean(pauseInfo?.paused), pauseInfo };
+              const linkAsOf = targetMonth >= monthNow ? today : (() => { const [yy, mm] = targetMonth.split('-').map(Number); return `${targetMonth}-${String(new Date(yy, mm, 0).getDate()).padStart(2, '0')}`; })();
+              let linkInfo = { linked: 0, active: 0, settledKept: 0, count: 0, settledCount: 0, mode: 'none' };
+              try { linkInfo = goalLinkCalc(goalLinks[cat], (typeof financeExtras !== 'undefined' && financeExtras) ? financeExtras.fixedDeposits : [], linkAsOf, currency, (typeof fxRates === 'function' ? fxRates() : {})); } catch {}
+              return { ...item, isSavings: true, noCarryover: false, isMonthlySaving: false, baseAmount: base, carryOver: Math.max(0, cumSaved - ownSpent), availableAmount: base, spentAmount: ownSpent, linkedGoalSpent: 0, cumulativeSaved: Math.round((cumSaved + linkInfo.linked) * 100) / 100, manualSaved: cumSaved, linkedSaved: linkInfo.linked, linkActive: linkInfo.active, linkSettledKept: linkInfo.settledKept, linkCount: linkInfo.count, linkSettledCount: linkInfo.settledCount, linkMode: linkInfo.mode, milestoneMode: getGoalMilestoneConfig(cat, base).mode, milestones: resolveGoalMilestones(cat, base), isPaused: Boolean(pauseInfo?.paused), pauseInfo };
             }
             const linkedSpent = 0;
             const spent = isMonthlySavingName(cat) ? (spentMap.get('__goal__' + cat) || 0) : ownSpent;
@@ -1934,6 +1990,54 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         if (typeof updateResetUI === 'function') updateResetUI();
       }
 
+      function allFixedDeposits() { try { return (typeof financeExtras !== 'undefined' && financeExtras && financeExtras.fixedDeposits) || []; } catch { return []; } }
+      function fdLinkLabel(d) {
+        let amt = Number(d.principal) || 0;
+        try { const c = fixedDepositCalc(d, today); amt = fxToMain((!d.status || d.status === 'active') ? c.principal + c.accruedInterest : (Number(d.settledIncome) > 0 ? Number(d.settledIncome) : c.principal), d.currency, currency, fxRates()); } catch {}
+        return `${d.bank || '定期'}${d.name ? '・' + d.name : ''} ${formatMoney(amt)}${(!d.status || d.status === 'active') ? '' : '（已結束）'}`;
+      }
+      function setGoalLink(cat, link) {
+        if (link && (link.mode === 'all' || link.mode === 'selected')) goalLinks[cat] = { mode: link.mode, fdIds: link.fdIds || [], keepSettled: link.keepSettled !== false };
+        else delete goalLinks[cat];
+        savePrefs();
+      }
+      function buildGoalLinkPicker(link) {
+        const modeSel = el('select', 'mt-1 block w-full rounded-lg border border-emerald-200 bg-white px-2.5 py-1.5 text-xs font-semibold',
+          el('option', { value: 'none', text: '唔鏈接（手動存入）' }),
+          el('option', { value: 'all', text: '全部定期存款' }),
+          el('option', { value: 'selected', text: '指定定期存款' }));
+        modeSel.value = link && link.mode ? link.mode : 'none';
+        const keepChk = el('input', { type: 'checkbox', checked: !link || link.keepSettled !== false, className: 'h-4 w-4 accent-emerald-700' });
+        const list = el('div', 'space-y-1.5');
+        const checks = allFixedDeposits().map(d => {
+          const chk = el('input', { type: 'checkbox', value: String(d.id), checked: Boolean(link && link.mode === 'selected' && (link.fdIds || []).map(String).includes(String(d.id))), className: 'h-4 w-4 shrink-0 accent-emerald-700' });
+          list.append(el('label', 'flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-100 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700', chk, el('span', { className: 'min-w-0 truncate', text: fdLinkLabel(d) })));
+          return chk;
+        });
+        if (!checks.length) list.append(el('p', { className: 'text-xs text-slate-500', text: '未有定期存款，新增定期後會自動跟進度。' }));
+        const sync = () => { list.classList.toggle('hidden', modeSel.value !== 'selected'); };
+        modeSel.addEventListener('change', sync); sync();
+        const wrap = el('div', 'space-y-2',
+          el('label', { className: 'block text-xs font-semibold text-slate-700', text: '🏦 鏈接定期存款' }, modeSel),
+          list,
+          el('label', 'flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700', keepChk, el('span', { text: '定期結束後保留金額喺目標進度（唔勾選，結束後該筆會跌出進度）' })));
+        return { wrap, read: () => modeSel.value === 'none' ? null : { mode: modeSel.value, fdIds: checks.filter(c => c.checked).map(c => c.value), keepSettled: keepChk.checked } };
+      }
+      function refreshGoalLinkOptions() {
+        const modeSel = $('goalLinkMode'), list = $('goalLinkFdList'); if (!modeSel || !list) return;
+        const checked = new Set([...list.querySelectorAll('.goalLinkFdChk:checked')].map(c => c.value));
+        list.replaceChildren(...(allFixedDeposits().length ? allFixedDeposits().map(d => {
+          const chk = el('input', { type: 'checkbox', value: String(d.id), checked: checked.has(String(d.id)), className: 'goalLinkFdChk h-4 w-4 shrink-0 accent-emerald-700' });
+          return el('label', 'flex cursor-pointer items-center gap-2 rounded-lg border border-emerald-100 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700', chk, el('span', { className: 'min-w-0 truncate', text: fdLinkLabel(d) }));
+        }) : [el('p', { className: 'text-xs text-slate-500', text: '未有定期存款，新增定期後會自動跟進度。' })]));
+        list.classList.toggle('hidden', modeSel.value !== 'selected');
+      }
+      function readGoalLinkForm() {
+        const mode = $('goalLinkMode') ? $('goalLinkMode').value : 'none';
+        if (mode !== 'all' && mode !== 'selected') return null;
+        return { mode, fdIds: [...document.querySelectorAll('.goalLinkFdChk:checked')].map(c => c.value),
+          keepSettled: $('goalLinkKeepSettled') ? $('goalLinkKeepSettled').checked : true };
+      }
       function buildBudgetCard(item, monthTxs, remDays) {
         const ownSpent = monthTxs.filter(t => t.category === item.category && (item.isSavings ? ledgerKind(t, [item.category]) === 'goalDeposit' : isLedgerExpense(t, [...transferCatSet()])))
           .reduce((s, t) => s + (item.isSavings ? Math.abs(Number(t.amount) || 0) : expenseAmount(t, [...transferCatSet()])), 0);
@@ -2002,7 +2106,11 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           else { const rem = cap - spent, daily = remDays > 0 ? `・剩 ${remDays} 天，每日可用 ${formatMoney(rem / remDays)}` : ''; statusCls = warn ? 'text-xs font-bold text-amber-700' : 'text-xs text-slate-500'; statusTxt = warn ? `⚠️ 就嚟超支！已達 ${Math.round(ratio * 100)}% 警戒線（餘 ${formatMoney(rem)}${daily}）` : ratio < 0.5 && spent > 0 ? `🌟 做得好！只用咗 ${Math.round(ratio * 100)}%，慳到錢繼續保持${daily}` : `已使用 ${Math.round(ratio * 100)}%${daily}`; }
         }
 
-        detailTxt = ''; statusTxt = cap > 0 ? `${Math.round((item.isSavings ? (Number(item.cumulativeSaved) || 0) : spent) / cap * 100)}%` : '';
+        detailTxt = (item.isSavings && item.linkMode && item.linkMode !== 'none')
+          ? `🏦 已鏈接定期，進度自動更新・手動 ${formatMoney(item.manualSaved || 0)} ＋ 定期 ${formatMoney(item.linkedSaved || 0)}（${item.linkCount || 0} 筆未結束${item.linkSettledKept > 0 ? `＋已結束保留 ${formatMoney(item.linkSettledKept)}` : ''}）`
+          : '';
+        if (detailTxt) detailCls = 'mt-1 text-xs font-semibold text-teal-800';
+        statusTxt = cap > 0 ? `${Math.round((item.isSavings ? (Number(item.cumulativeSaved) || 0) : spent) / cap * 100)}%${item.isSavings ? `・尚欠 ${formatMoney(Math.max(0, cap - (Number(item.cumulativeSaved) || 0)))}` : ''}` : '';
         const row = el('div', `rounded-2xl border p-3.5 transition ${item.isSavings ? (item.isPaused ? 'border-amber-200 bg-amber-50/45' : 'border-emerald-100 bg-emerald-50/35') : item.isMonthlySaving ? 'border-teal-200/80 bg-teal-50/35' : 'border-indigo-100/80 bg-slate-50/60'}`);
         const milestoneBtn = item.isSavings && el('button', { type: 'button', text: item.milestones?.length ? `🚩 小目標 (${item.milestones.length}站・${item.milestoneMode === 'percent' ? '%' : '自訂'})` : '🚩 設定小目標', className: 'rounded-md border border-teal-200 bg-teal-50 px-2.5 py-1 text-xs font-semibold text-teal-900 shadow-sm hover:bg-teal-100', onClick: () => toggleMilestoneEditor(item, row) });
         const pauseBtn = item.isSavings && el('button', {
@@ -2019,9 +2127,9 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
             const txs = item.isSavings ? transactions.filter(t => isGoalDeposit(t) && t.category === item.category)
               : transactions.filter(t => t.type === 'expense' && t.category === item.category && txMonthOf(t) === m);
             showDrilldown(item.isSavings ? `🎯 ${item.category} 已儲明細（全部月份）` : `📅 ${item.category} 本月已用明細`,
-              [item.isSavings ? `已儲 ${formatMoney(item.cumulativeSaved)} / 目標 ${formatMoney(item.availableAmount)}・尚欠 ${formatMoney(Math.max(0, (Number(item.availableAmount)||0) - (Number(item.cumulativeSaved)||0)))}`
+              [item.isSavings ? `已儲 ${formatMoney(item.cumulativeSaved)} / 目標 ${formatMoney(item.availableAmount)}・尚欠 ${formatMoney(Math.max(0, (Number(item.availableAmount)||0) - (Number(item.cumulativeSaved)||0)))}${item.linkMode && item.linkMode !== 'none' ? `・手動 ${formatMoney(item.manualSaved || 0)} ＋ 鏈接定期 ${formatMoney(item.linkedSaved || 0)}（未結束 ${formatMoney(item.linkActive || 0)}${item.linkSettledKept > 0 ? `＋已結束保留 ${formatMoney(item.linkSettledKept)}` : ''}，只作進度顯示，唔入淨資產／結餘）` : ''}`
                               : `預算 ${formatMoney(item.availableAmount)}・已用 ${formatMoney(item.spentAmount)}・剩餘 ${formatMoney((Number(item.availableAmount)||0) - (Number(item.spentAmount)||0))}`], txs); } });
-        const depositBtn = item.isSavings && el('button', { type: 'button', text: '🐷 存入一筆', className: 'ml-1.5 rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-bold text-white shadow-sm hover:bg-emerald-800',
+        const depositBtn = item.isSavings && el('button', { type: 'button', text: (item.linkMode && item.linkMode !== 'none') ? '🐷 手動存入' : '🐷 存入一筆', className: 'ml-1.5 rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-bold text-white shadow-sm hover:bg-emerald-800',
           onClick: async () => { const raw = window.prompt(`存入「${item.category}」幾多？（資產轉移，唔算支出）`, ''); const amt = safeNum(raw); if (!amt) return;
             if (!confirmLargeAmount(amt, '存入金額')) return;
             try { const beforeSaved = Number(item.cumulativeSaved) || 0;
@@ -2030,6 +2138,15 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
               const achieved = beforeSaved < (Number(item.availableAmount) || 0) && beforeSaved + amt >= (Number(item.availableAmount) || 0);
               celebrate(achieved ? ['🎉','🏆','🎯','🪙','✨'] : ['🐷','🎯']); floatAmount(`+${formatMoney(amt)} 🐷`, true);
               showStatus(achieved ? `🎉 恭喜！「${item.category}」目標達成！已儲 ${formatMoney(beforeSaved + amt)}` : `已存入「${item.category}」${formatMoney(amt)}（唔計入本月支出）`, 'success'); } catch (e) { showStatus(sbError(e), 'error'); } } });
+        const linkBtn = item.isSavings && el('button', { type: 'button',
+          text: (item.linkMode && item.linkMode !== 'none') ? '🏦 已鏈接定期' : '🏦 一㩒鏈接全部定期',
+          className: 'ml-1.5 rounded-md border border-teal-300 bg-teal-50 px-2.5 py-1 text-xs font-bold text-teal-900 shadow-sm hover:bg-teal-100',
+          onClick: () => {
+            if (item.linkMode && item.linkMode !== 'none') return toggleBudgetEditor(item, row);
+            setGoalLink(item.category, { mode: 'all', fdIds: [], keepSettled: true });
+            renderAll();
+            showStatus(`🏦 「${item.category}」已鏈接全部定期，進度自動跟本金＋已累計利息更新（只作進度顯示，唔入淨資產／結餘）。`, 'success');
+          } });
         const editBtn = el('button', { type: 'button', text: '編輯', className: `${item.isSavings ? 'ml-1.5' : ''} rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-indigo-800 shadow-sm hover:bg-indigo-50`, onClick: () => toggleBudgetEditor(item, row) });
         const delBtn = el('button', { type: 'button', text: '刪除', className: 'ml-1.5 rounded-md bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100', onClick: async () => {
           const versions = budgets.filter(b => b.category === item.category && Boolean(b.isSavings) === Boolean(item.isSavings));
@@ -2039,7 +2156,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
             const vids = new Set(versions.map(v => v.id)); budgets = budgets.filter(b => !vids.has(b.id));
             versions.forEach(v => { delete budgetKindOverrides[v.id]; delete budgetNoCarryOverrides[v.id]; });
             delete budgetKindOverrides[item.category]; delete budgetNoCarryOverrides[item.category];
-            delete budgetMilestonesMap[item.category]; delete budgetPausedMap[item.category]; delete goalDates[item.category];
+            delete budgetMilestonesMap[item.category]; delete budgetPausedMap[item.category]; delete goalDates[item.category]; delete goalLinks[item.category];
             savePrefs(); saveLocal(); renderAll(); showStatus(`已刪除「${item.category}」。`, 'success');
           } catch (err) { showStatus(sbError(err), 'error'); } } });
 
@@ -2048,6 +2165,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
             el('div', 'flex flex-wrap items-center gap-1.5',
               el('span', { className: 'font-bold text-slate-800', text: `${catIcon(item.category)} ${item.category}` }),
               item.isSavings && item.isPaused && el('span', { className: 'rounded-full bg-amber-200/90 px-2 py-0.5 text-[10px] font-extrabold text-amber-950', text: '☕ 暫停休息中' }),
+              item.isSavings && item.linkMode && item.linkMode !== 'none' && el('span', { className: 'rounded-full bg-teal-100 px-2 py-0.5 text-[10px] font-extrabold text-teal-900', text: '🏦 已鏈接定期' }),
               !item.isSavings && item.noCarryover && el('span', { className: 'rounded bg-teal-100 px-1.5 py-0.5 text-[10px] font-bold text-teal-800', text: '每月獨立' })
             ),
             el('span', { className: amtCls, text: amtTxt })
@@ -2055,7 +2173,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           el('p', { className: detailCls, text: detailTxt }),
           milestoneBlock,
           el('div', 'mt-2 h-2.5 overflow-hidden rounded-full bg-slate-200/70', bar),
-          el('div', 'mt-2 flex flex-wrap items-center justify-between gap-2', el('span', { className: statusCls, text: statusTxt }), el('div', 'flex flex-wrap items-center gap-y-1', milestoneBtn, pauseBtn, depositBtn, drillBtn, editBtn, delBtn))
+          el('div', 'mt-2 flex flex-wrap items-center justify-between gap-2', el('span', { className: statusCls, text: statusTxt }), el('div', 'flex flex-wrap items-center gap-y-1', milestoneBtn, pauseBtn, depositBtn, linkBtn, drillBtn, editBtn, delBtn))
         ].filter(Boolean));
         return row;
       }
@@ -2115,6 +2233,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         $('goalList').replaceChildren(...(goalGroup.length
           ? goalGroup.slice().sort(byName).map(item => buildBudgetCard(item, monthTxs, remDays))
           : [el('p', { className: 'rounded-xl bg-slate-50 p-4 text-sm text-slate-500', text: '尚未設定目前目標。用下面表單新增，例如日本旅行 $20,000。' })]));
+        refreshGoalLinkOptions();
       }
 
       function toggleBudgetEditor(item, row) {
@@ -2140,10 +2259,12 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         refreshEditMsPreview();
 
         const pauseChk = el('input', { type: 'checkbox', checked: Boolean(item.isPaused), className: 'h-4 w-4 accent-amber-600' });
+        const linkPicker = buildGoalLinkPicker(goalLinks[item.category]);
         const goalOptsWrap = el('div', `space-y-2 rounded-xl border border-emerald-200 bg-white/90 p-2.5 ${item.isSavings ? '' : 'hidden'}`,
           el('div', 'flex flex-wrap items-center justify-between gap-2', el('span', { className: 'text-xs font-semibold text-emerald-950', text: '🚩 階段小目標（選填）' }), msModeSel),
           msIn, msPreview,
-          el('label', 'flex cursor-pointer items-center gap-2 text-xs font-semibold text-amber-900', pauseChk, el('span', { text: '☕ 暫停休息一陣（保留累積進度，不計入當月新增壓力）' }))
+          el('label', 'flex cursor-pointer items-center gap-2 text-xs font-semibold text-amber-900', pauseChk, el('span', { text: '☕ 暫停休息一陣（保留累積進度，不計入當月新增壓力）' })),
+          linkPicker.wrap
         );
 
         kindSel.addEventListener('change', () => { const isGoal = kindSel.value === 'goal'; noCarryLbl.classList.toggle('hidden', isGoal); goalOptsWrap.classList.toggle('hidden', !isGoal); });
@@ -2158,9 +2279,10 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
             const encodedCategory = encodeBudgetCategory(newName, newSav, newNoCarry);
             try {
               setBudgetOverrides(item.id, newName, newSav, newNoCarry);
-              if (item.category && item.category !== newName) { delete budgetKindOverrides[item.category]; delete budgetNoCarryOverrides[item.category]; delete budgetMilestonesMap[item.category]; delete budgetPausedMap[item.category]; }
-              if (newSav) { setGoalMilestones(newName, msIn.value, msModeSel.value, newAmt); setGoalPauseState(newName, pauseChk.checked, item.pauseInfo?.note); }
-              else { delete budgetMilestonesMap[newName]; delete budgetPausedMap[newName]; }
+              if (item.category && item.category !== newName) { delete budgetKindOverrides[item.category]; delete budgetNoCarryOverrides[item.category]; delete budgetMilestonesMap[item.category]; delete budgetPausedMap[item.category]; delete goalLinks[item.category]; }
+              if (newSav) { setGoalMilestones(newName, msIn.value, msModeSel.value, newAmt); setGoalPauseState(newName, pauseChk.checked, item.pauseInfo?.note);
+                const _gl = linkPicker.read(); if (_gl) goalLinks[newName] = _gl; else delete goalLinks[newName]; }
+              else { delete budgetMilestonesMap[newName]; delete budgetPausedMap[newName]; delete goalLinks[newName]; }
               savePrefs();
               await patchRecord('budgets', item.id, { category: encodedCategory, amount: newAmt, is_savings: newSav }, upd => {
                 budgets = budgets.map(b => b.id === item.id ? decodeBudgetRecord({ ...b, ...upd, id: upd.id || b.id, month: upd.month || b.month, category: encodedCategory, amount: newAmt, is_savings: newSav, noCarryover: newNoCarry }) : b);
@@ -2373,7 +2495,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const pctChange = (a, b) => b > 0 ? `${a >= b ? '+' : ''}${Math.round((a - b) / b * 100)}%` : '上月無數據';
         const mb = budgetsWithCarryover(month), monthly = mb.filter(b => !b.isSavings), goals = mb.filter(b => b.isSavings);
         const bCap = monthly.reduce((a, b) => a + (Number(b.availableAmount) || 0), 0), bUsed = monthly.reduce((a, b) => a + (Number(b.spentAmount) || 0), 0);
-        const gCap = goals.reduce((a, b) => a + (Number(b.availableAmount) || 0), 0), gSaved = goals.reduce((a, b) => a + (Number(b.cumulativeSaved) || 0), 0);
+        const gCap = goals.reduce((a, b) => a + (Number(b.availableAmount) || 0), 0), gSaved = goals.reduce((a, b) => a + (Number(b.cumulativeSaved) || 0), 0), gLinked = goals.reduce((a, b) => a + (Number(b.linkedSaved) || 0), 0);
         return [
           `🗓️ ${month} 月結報告`,
           `收入：${formatMoney(cur.income)}（較上月 ${pctChange(cur.income, prev.income)}）`,
@@ -2383,7 +2505,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           `可自由運用（＝本月結餘，目標唔計入）：${formatMoney(cur.free)}`,
           `儲蓄率（收入−支出）÷收入：${rate == null ? '本月無收入，未能計算' : `${rate.toFixed(1)}%`}`,
           `每月預算：總預算 ${formatMoney(bCap)}・已用 ${formatMoney(bUsed)}・剩餘 ${formatMoney(bCap - bUsed)}`,
-          `目前目標：已儲 ${formatMoney(gSaved)} / ${formatMoney(gCap)}（進度 ${gCap > 0 ? Math.round(gSaved / gCap * 100) : 0}%・尚欠 ${formatMoney(Math.max(0, gCap - gSaved))}）`,
+          `目前目標：已儲 ${formatMoney(gSaved)} / ${formatMoney(gCap)}（進度 ${gCap > 0 ? Math.round(gSaved / gCap * 100) : 0}%・尚欠 ${formatMoney(Math.max(0, gCap - gSaved))}${gLinked > 0 ? `・含鏈接定期 ${formatMoney(gLinked)}` : ''}）`,
           `最大開支分類：${cur.topCategory ? `${catIcon(cur.topCategory.category)} ${cur.topCategory.category} ${formatMoney(cur.topCategory.amount)}（佔支出 ${cur.expense ? Math.round(cur.topCategory.amount / cur.expense * 100) : 0}%）` : '無支出'}`,
           `紀錄筆數：${cur.count} 筆`
         ].join('\n');
@@ -2438,7 +2560,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         $('goalPlanSummary').replaceChildren(...goals.map(g => {
           const plan = goalPlanCalc(Number(g.availableAmount) || 0, Number(g.cumulativeSaved) || 0, goalPace(g.category), now);
           return el('p', { className: 'rounded-xl border border-emerald-200 bg-emerald-50/70 px-3 py-2.5 text-sm font-semibold text-emerald-950',
-            text: `🎯 ${g.category}：進度 ${plan.progressPct.toFixed(1)}%（已儲 ${formatMoney(g.cumulativeSaved)} / 目標 ${formatMoney(g.availableAmount)}・尚欠 ${formatMoney(plan.remaining)}${goalDates[g.category] ? `・目標日期 ${goalDates[g.category]}` : ''}）${plan.remaining <= 0 ? '・已達標 🎉' : plan.monthsNeeded != null ? `・每月約存 ${formatMoney(goalPace(g.category))}，預計 ${plan.eta} 達成；12 個月達標要 ${formatMoney(plan.perMonth12)}/月` : `・每月存 ${formatMoney(plan.perMonth12)} 可於 12 個月達標`}` });
+            text: `🎯 ${g.category}：進度 ${plan.progressPct.toFixed(1)}%（已儲 ${formatMoney(g.cumulativeSaved)} / 目標 ${formatMoney(g.availableAmount)}・尚欠 ${formatMoney(plan.remaining)}${g.linkMode && g.linkMode !== 'none' ? '・已鏈接定期，進度自動更新' : ''}${goalDates[g.category] ? `・目標日期 ${goalDates[g.category]}` : ''}）${plan.remaining <= 0 ? '・已達標 🎉' : plan.monthsNeeded != null ? `・每月約存 ${formatMoney(goalPace(g.category))}，預計 ${plan.eta} 達成；12 個月達標要 ${formatMoney(plan.perMonth12)}/月` : `・每月存 ${formatMoney(plan.perMonth12)} 可於 12 個月達標`}` });
         }));
         lastReportText = buildMonthlyReport(month);
       }
@@ -2603,6 +2725,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           if (parsed.financeExtras && typeof parsed.financeExtras === 'object' && typeof restoreFinanceExtras === 'function') { restoreFinanceExtras(parsed.financeExtras); applyExtrasPrefs(); }
           if (parsed.budgetMilestones && typeof parsed.budgetMilestones === 'object') Object.entries(parsed.budgetMilestones).forEach(([cat, entry]) => setGoalMilestones(cat, Array.isArray(entry) ? entry : (entry?.values || []), Array.isArray(entry) ? 'amount' : (entry?.mode || 'percent')));
           if (parsed.goalDates && typeof parsed.goalDates === 'object') { goalDates = {}; Object.entries(parsed.goalDates).forEach(([k, v]) => { if (/^\d{4}-\d{2}$/.test(String(v))) goalDates[stripBudgetPrefix(k)] = String(v); }); savePrefs(); }
+          if (parsed.goalLinks && typeof parsed.goalLinks === 'object') { goalLinks = normalizeGoalLinks(Object.fromEntries(Object.entries(parsed.goalLinks).map(([k, v]) => [stripBudgetPrefix(k), v]))); savePrefs(); }
           if (parsed.budgetPaused && typeof parsed.budgetPaused === 'object') { Object.entries(parsed.budgetPaused).forEach(([cat, info]) => { if (info?.paused) budgetPausedMap[stripBudgetPrefix(cat)] = { paused: true, sinceMonth: clampStr(info.sinceMonth || monthNow, 10), note: clampStr(info.note || '', 80) }; }); savePrefs(); }
 
           if (browserStorageMode) { transactions = [...cleanTxs, ...transactions]; budgets = [...budgets, ...cleanBudgets]; saveLocal(); renderAll(); showStatus(`已合併匯入 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標（重複已跳過）。`, 'success'); }
@@ -2732,7 +2855,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         try{localStorage.removeItem('financeExtrasV1');localStorage.removeItem('financeExtrasMetaV1');localStorage.removeItem('fin_last_account')}catch{}
         try{financeExtras=fxDefault();fxMeta={updatedAt:{},dirty:{}};fxSnapshot={}; FX_SYNC_KEYS.forEach(k=>{fxSnapshot[k]=JSON.stringify(financeExtras[k]??null)});}catch{}
         transactions=[]; budgets=[]; quickChips=[...DEFAULT_CHIPS]; recurringTemplates=[]; customFxRates={};
-        budgetKindOverrides={}; budgetNoCarryOverrides={}; budgetMilestonesMap={}; budgetPausedMap={}; goalDates={};
+        budgetKindOverrides={}; budgetNoCarryOverrides={}; budgetMilestonesMap={}; budgetPausedMap={}; goalDates={}; goalLinks={};
         selectedIds.clear(); undoState=null; repeatCandidate=null; lastAccountId='cash'; browserStorageMode=true;
         window.__subAutoRan=false; fxAutoRan=false;
         savePrefs(); saveLocal(); setConnectedUI(false); renderQuickChips(); renderAll();
@@ -2792,7 +2915,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
 
       $('exportMonthCsvBtn').addEventListener('click', () => exportCsv('month'));
       $('exportAllCsvBtn').addEventListener('click', () => exportCsv('all'));
-      function currentBackupState() { return { currency, transactions, budgets, budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, goalDates, quickChips, recurringTemplates, customFxRates, budgetKinds: budgetKindOverrides, budgetNoCarry: budgetNoCarryOverrides, financeExtras: (typeof financeExtras !== 'undefined' ? financeExtras : null), financeExtrasMeta: (typeof fxMeta !== 'undefined' ? fxMeta : null) }; }
+      function currentBackupState() { return { currency, transactions, budgets, budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, goalDates, goalLinks, quickChips, recurringTemplates, customFxRates, budgetKinds: budgetKindOverrides, budgetNoCarry: budgetNoCarryOverrides, financeExtras: (typeof financeExtras !== 'undefined' ? financeExtras : null), financeExtrasMeta: (typeof fxMeta !== 'undefined' ? fxMeta : null) }; }
       $('exportJsonBtn').addEventListener('click', () => downloadFile(JSON.stringify(buildBackupObject(currentBackupState(), new Date().toISOString()), null, 2), `財務小天地備份_${today}.json`, 'application/json;charset=utf-8;'));
 
       const tabActive = 'rounded-md bg-white px-3 py-1.5 text-emerald-800 shadow-sm', tabIdle = 'rounded-md px-3 py-1.5 text-slate-600 hover:text-slate-900';
@@ -2871,11 +2994,21 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
             budgets.push(decodeBudgetRecord({ ...(created || {}), category: encodedCategory, amount, month: monthNow, currency, is_savings: true })); saveLocal();
           }
           if (targetMonth) goalDates[category] = targetMonth; else delete goalDates[category];
+          const _gl = readGoalLinkForm(); if (_gl) goalLinks[category] = _gl; else delete goalLinks[category];
           setGoalMilestones(category, $('goalMilestones').value, 'percent', amount); savePrefs();
           $('goalName').value = ''; $('goalAmount').value = ''; $('goalDate').value = ''; $('goalMilestones').value = '';
+          if ($('goalLinkMode')) $('goalLinkMode').value = 'none'; refreshGoalLinkOptions();
           renderAll(); celebrate(['🎯', '🐷', '🎉']);
           showStatus(`已儲存目前目標「${category}」：${formatMoney(amount)}${targetMonth ? `（目標日期 ${targetMonth}）` : ''}`, 'success');
         } catch (err) { showStatus(sbError(err), 'error'); } finally { btn.disabled = false; btn.textContent = '🎯 儲存目標'; }
+      });
+      if ($('goalLinkMode')) $('goalLinkMode').addEventListener('change', refreshGoalLinkOptions);
+      if ($('goalName')) $('goalName').addEventListener('input', () => {
+        const link = goalLinks[stripBudgetPrefix($('goalName').value)];
+        if ($('goalLinkMode')) $('goalLinkMode').value = link ? link.mode : 'none';
+        if ($('goalLinkKeepSettled')) $('goalLinkKeepSettled').checked = !link || link.keepSettled !== false;
+        refreshGoalLinkOptions();
+        if (link && link.mode === 'selected') document.querySelectorAll('.goalLinkFdChk').forEach(c => { c.checked = (link.fdIds || []).map(String).includes(c.value); });
       });
       [['drillIncome','income'],['drillExpense','expense'],['drillBalance','balance'],['drillBudget','budget'],['drillGoal','goal'],['drillGoalDeposit','deposit'],['drillFree','free']]
         .forEach(([id, kind]) => $(id).addEventListener('click', () => drill(kind)));
@@ -2883,8 +3016,8 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       
       /* ===== Finance extras: accounts / bills / debts / health (local + JSON backup) ===== */
       const FX_KEY = 'financeExtrasV1', FX_META_KEY = 'financeExtrasMetaV1';
-      const FX_SYNC_KEYS = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','appPrefs','netWorthPrefs','deletedAccounts','resetMarker'];
-      const fxDefault = () => ({ accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [], allocRules: [], allocApplied: [], goalOrder: [], fixedDeposits: [], autoRecurring: false, fxUpdatedAt: {}, quickChips: null, recurringTemplates: null, customFxRates: null, budgetKinds: null, budgetNoCarry: null, budgetMilestones: null, budgetPaused: null, goalDates: null, appPrefs: null, netWorthPrefs: null, deletedAccounts: [], resetMarker: null });
+      const FX_SYNC_KEYS = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','goalLinks','appPrefs','netWorthPrefs','deletedAccounts','resetMarker'];
+      const fxDefault = () => ({ accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [], allocRules: [], allocApplied: [], goalOrder: [], fixedDeposits: [], autoRecurring: false, fxUpdatedAt: {}, quickChips: null, recurringTemplates: null, customFxRates: null, budgetKinds: null, budgetNoCarry: null, budgetMilestones: null, budgetPaused: null, goalDates: null, goalLinks: null, appPrefs: null, netWorthPrefs: null, deletedAccounts: [], resetMarker: null });
       let financeExtras = fxDefault();
       try { const _fx = JSON.parse(localStorage.getItem(FX_KEY) || 'null'); if (_fx && typeof _fx === 'object') financeExtras = { ...fxDefault(), ..._fx }; } catch {}
       let fxMeta = { updatedAt: {}, dirty: {} };
@@ -2911,7 +3044,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         financeExtras.quickChips = quickChips; financeExtras.recurringTemplates = recurringTemplates;
         financeExtras.customFxRates = customFxRates; financeExtras.budgetKinds = budgetKindOverrides;
         financeExtras.budgetNoCarry = budgetNoCarryOverrides; financeExtras.budgetMilestones = budgetMilestonesMap;
-        financeExtras.budgetPaused = budgetPausedMap; financeExtras.goalDates = goalDates;
+        financeExtras.budgetPaused = budgetPausedMap; financeExtras.goalDates = goalDates; financeExtras.goalLinks = goalLinks;
         financeExtras.appPrefs = { currency, chartScope, trendRange, chartTab };
         saveFinanceExtras();
       }
@@ -2926,6 +3059,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         if (financeExtras.budgetMilestones == null && has(KEYS.budgetMilestones)) financeExtras.budgetMilestones = budgetMilestonesMap;
         if (financeExtras.budgetPaused == null && has(KEYS.budgetPaused)) financeExtras.budgetPaused = budgetPausedMap;
         if (financeExtras.goalDates == null && has(KEYS.goalDates)) financeExtras.goalDates = goalDates;
+        if (financeExtras.goalLinks == null && has(KEYS.goalLinks)) financeExtras.goalLinks = goalLinks;
         FX_SYNC_KEYS.forEach(k => { fxSnapshot[k] = JSON.stringify(financeExtras[k] ?? null); });
         try { localStorage.setItem(FX_KEY, JSON.stringify(financeExtras)); } catch {}
       }
@@ -2938,6 +3072,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         if (financeExtras.budgetMilestones && typeof financeExtras.budgetMilestones === 'object') budgetMilestonesMap = financeExtras.budgetMilestones;
         if (financeExtras.budgetPaused && typeof financeExtras.budgetPaused === 'object') budgetPausedMap = financeExtras.budgetPaused;
         if (financeExtras.goalDates && typeof financeExtras.goalDates === 'object') goalDates = financeExtras.goalDates;
+        if (financeExtras.goalLinks && typeof financeExtras.goalLinks === 'object') goalLinks = normalizeGoalLinks(financeExtras.goalLinks);
         const ap = financeExtras.appPrefs;
         if (ap && typeof ap === 'object') {
           if (typeof ap.currency === 'string' && ap.currency) { currency = ap.currency; const cs = $('currencySelect'); if (cs) cs.value = currency; const tc = $('txCurrency'); if (tc) tc.value = currency; }
@@ -2954,6 +3089,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           localStorage.setItem(KEYS.budgetMilestones, JSON.stringify(budgetMilestonesMap));
           localStorage.setItem(KEYS.budgetPaused, JSON.stringify(budgetPausedMap));
           localStorage.setItem(KEYS.goalDates, JSON.stringify(goalDates));
+          localStorage.setItem(KEYS.goalLinks, JSON.stringify(goalLinks));
         } catch {}
         if (typeof renderQuickChips === 'function') renderQuickChips();
         if (typeof renderRecurring === 'function') renderRecurring();
@@ -3163,7 +3299,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       ];
       const RESET_SCOPE_EXTRAS = {
         tx: ['allocApplied'], monthly: ['budgetKinds', 'budgetNoCarry'],
-        goals: ['allocRules', 'allocApplied', 'goalOrder', 'budgetKinds', 'budgetNoCarry', 'budgetMilestones', 'budgetPaused', 'goalDates'],
+        goals: ['allocRules', 'allocApplied', 'goalOrder', 'budgetKinds', 'budgetNoCarry', 'budgetMilestones', 'budgetPaused', 'goalDates', 'goalLinks'],
         accounts: ['accounts', 'transfers'], deposits: ['fixedDeposits'],
         subs: ['subscriptions', 'installments'], debts: ['debts', 'reminders'],
         quick: ['quickChips', 'recurringTemplates', 'autoRecurring']
@@ -3171,13 +3307,13 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       const RESET_EMPTY = { accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [],
         allocRules: [], allocApplied: [], goalOrder: [], fixedDeposits: [], autoRecurring: false,
         quickChips: [], recurringTemplates: [], budgetKinds: {}, budgetNoCarry: {},
-        budgetMilestones: {}, budgetPaused: {}, goalDates: {}, deletedAccounts: [] };
+        budgetMilestones: {}, budgetPaused: {}, goalDates: {}, goalLinks: {}, deletedAccounts: [] };
       const resetEmptyFor = k => Array.isArray(RESET_EMPTY[k]) ? [] : (RESET_EMPTY[k] && typeof RESET_EMPTY[k] === 'object' ? {} : RESET_EMPTY[k]);
       function buildBackupObject(st, exportedAt) {
         st = st || {};
         return { version: 4, backend: 'supabase', exportedAt: exportedAt || new Date().toISOString(),
           currency: st.currency, transactions: st.transactions || [], budgets: st.budgets || [],
-          budgetMilestones: st.budgetMilestones || {}, budgetPaused: st.budgetPaused || {}, goalDates: st.goalDates || {},
+          budgetMilestones: st.budgetMilestones || {}, budgetPaused: st.budgetPaused || {}, goalDates: st.goalDates || {}, goalLinks: st.goalLinks || {},
           quickChips: st.quickChips || [], recurringTemplates: st.recurringTemplates || [],
           customFxRates: st.customFxRates || {}, budgetKinds: st.budgetKinds || {}, budgetNoCarry: st.budgetNoCarry || {},
           financeExtras: st.financeExtras ?? null, financeExtrasMeta: st.financeExtrasMeta ?? null };
@@ -3213,6 +3349,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         let budgetKinds = { ...(st.budgetKinds || {}) }, budgetNoCarry = { ...(st.budgetNoCarry || {}) };
         let budgetMilestones = { ...(st.budgetMilestones || {}) }, budgetPaused = { ...(st.budgetPaused || {}) };
         let goalDates = { ...(st.goalDates || {}) };
+        let goalLinks = normalizeGoalLinks(st.goalLinks || (st.extras && st.extras.goalLinks) || {});
         if (sel.has('tx')) { clearedIds.tx = idsOf(transactions); transactions = [];
           clearedIds.allocApplied = [...new Set([...(clearedIds.allocApplied || []), ...(extras.allocApplied || [])])];
           extras.allocApplied = []; }
@@ -3233,7 +3370,8 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           Object.keys(goalDates).forEach(k => clearedNames.add(k));
           Object.keys(budgetMilestones).forEach(k => clearedNames.add(k));
           Object.keys(budgetPaused).forEach(k => clearedNames.add(k));
-          budgetMilestones = {}; budgetPaused = {}; goalDates = {};
+          Object.keys(goalLinks).forEach(k => clearedNames.add(k));
+          budgetMilestones = {}; budgetPaused = {}; goalDates = {}; goalLinks = {};
           extras.allocRules = []; extras.allocApplied = []; extras.goalOrder = [];
         }
         if (sel.has('accounts')) {
@@ -3256,7 +3394,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         }
         if (sel.has('quick')) { extras.quickChips = quickChips; extras.recurringTemplates = recurringTemplates; }
         if (sel.has('monthly') || sel.has('goals')) { extras.budgetKinds = budgetKinds; extras.budgetNoCarry = budgetNoCarry; }
-        if (sel.has('goals')) { extras.budgetMilestones = budgetMilestones; extras.budgetPaused = budgetPaused; extras.goalDates = goalDates; }
+        if (sel.has('goals')) { extras.budgetMilestones = budgetMilestones; extras.budgetPaused = budgetPaused; extras.goalDates = goalDates; extras.goalLinks = goalLinks; }
         if (sel.size >= 8) { extras.customFxRates = {}; extras.fxUpdatedAt = {}; extras.appPrefs = null; extras.netWorthPrefs = null;
           clearedIds.accounts = [...new Set([...(clearedIds.accounts || []),
             ...((extras.deletedAccounts || []).map(t => t && t.id).filter(v => v != null))])];
@@ -3273,11 +3411,11 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         extras.resetMarker = marker;
         const pushKeys = [...new Set([...sel].flatMap(id => RESET_SCOPE_EXTRAS[id]))];
         return { transactions, budgets, quickChips, recurringTemplates, budgetKinds, budgetNoCarry,
-          budgetMilestones, budgetPaused, goalDates, extras, marker, pushKeys: [...pushKeys, 'resetMarker'] };
+          budgetMilestones, budgetPaused, goalDates, goalLinks, extras, marker, pushKeys: [...pushKeys, 'resetMarker'] };
       }
       const validResetMarker = m => (m && typeof m === 'object' && Number(m.at) > 0 && Array.isArray(m.scopes)) ? m : null;
       function mergeFinanceExtras(local, localTs, cloudRows) {
-        const keys = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','appPrefs','netWorthPrefs','deletedAccounts','resetMarker'];
+        const keys = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','autoRecurring','fxUpdatedAt','quickChips','recurringTemplates','customFxRates','budgetKinds','budgetNoCarry','budgetMilestones','budgetPaused','goalDates','goalLinks','appPrefs','netWorthPrefs','deletedAccounts','resetMarker'];
         const cloud = {}; (cloudRows || []).forEach(r => { if (r && keys.includes(r.key)) cloud[r.key] = { data: r.data, ts: Date.parse(r.updated_at || '') || 0 }; });
         const lm = validResetMarker(local && local.resetMarker);
         const cm = validResetMarker(cloud.resetMarker && cloud.resetMarker.data);
@@ -3911,9 +4049,13 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           if (renew) {
             const start = c.matured ? c.maturity : today;
             const term = Math.max(1, Number(d.termMonths) || Math.max(1, Math.round(c.totalDays / 30.44)));
-            financeExtras.fixedDeposits.push({ id: makeId(), bank: d.bank, name: d.name || '', principal: s.newPrincipal,
+            const renewedFd = { id: makeId(), bank: d.bank, name: d.name || '', principal: s.newPrincipal,
               currency: d.currency || currency, rate: c.rate, startDate: start, termMonths: term,
-              maturityDate: addMonthsStr(start, term), maturityAction: d.maturityAction || 'payout', status: 'active', accountId: d.accountId || lastAccountId, ledgerLinked: true });
+              maturityDate: addMonthsStr(start, term), maturityAction: d.maturityAction || 'payout', status: 'active', accountId: d.accountId || lastAccountId, ledgerLinked: true };
+            financeExtras.fixedDeposits.push(renewedFd);
+            let linkMoved = false;
+            Object.values(goalLinks).forEach(l => { if (l && l.mode === 'selected' && (l.fdIds || []).map(String).includes(String(d.id)) && !(l.fdIds || []).map(String).includes(String(renewedFd.id))) { l.fdIds.push(renewedFd.id); linkMoved = true; } });
+            if (linkMoved) savePrefs();
             d.status = 'renewed';
           } else d.status = 'settled';
           d.settledDate = today; d.settledInterest = s.interest; d.settledIncome = s.income;
@@ -4123,7 +4265,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const ts = Date.now();
         const plan = buildResetPlan({ transactions, budgets, quickChips, recurringTemplates,
           budgetKinds: budgetKindOverrides, budgetNoCarry: budgetNoCarryOverrides,
-          budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, goalDates,
+          budgetMilestones: budgetMilestonesMap, budgetPaused: budgetPausedMap, goalDates, goalLinks,
           extras: financeExtras }, scopes, ts, loggedIn);
         let extrasCloud = loggedIn ? 'pending' : 'local';
         if (loggedIn) {
@@ -4159,7 +4301,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         transactions = plan.transactions; budgets = plan.budgets;
         quickChips = plan.quickChips; recurringTemplates = plan.recurringTemplates;
         budgetKindOverrides = plan.budgetKinds; budgetNoCarryOverrides = plan.budgetNoCarry;
-        budgetMilestonesMap = plan.budgetMilestones; budgetPausedMap = plan.budgetPaused; goalDates = plan.goalDates;
+        budgetMilestonesMap = plan.budgetMilestones; budgetPausedMap = plan.budgetPaused; goalDates = plan.goalDates; goalLinks = normalizeGoalLinks(plan.goalLinks || {});
         financeExtras = plan.extras;
         plan.pushKeys.forEach(k => { fxMeta.updatedAt[k] = ts;
           if (loggedIn && extrasCloud === 'pending') fxMeta.dirty[k] = true; else delete fxMeta.dirty[k]; });
@@ -4172,6 +4314,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           localStorage.setItem(KEYS.budgetMilestones, JSON.stringify(budgetMilestonesMap));
           localStorage.setItem(KEYS.budgetPaused, JSON.stringify(budgetPausedMap));
           localStorage.setItem(KEYS.goalDates, JSON.stringify(goalDates));
+          localStorage.setItem(KEYS.goalLinks, JSON.stringify(goalLinks));
           localStorage.setItem('fin_last_account', 'cash');
         } catch {}
         lastAccountId = 'cash'; selectedIds.clear(); undoState = null; repeatCandidate = null; fdEditingId = null;
@@ -4343,7 +4486,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         } finally { btn.disabled = false; }
       });
 
-      window.__FIN_TEST__ = { escapeHtml, monthStats, ledgerCalc, accountCorrectionCalc, expenseAmount, ledgerAccountEffects, isLedgerIncome, isLedgerExpense, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras, buildResetPlan, buildBackupObject, openingNetCalc, dedupeAccounts, accountKey, RESET_SCOPES, RESET_SCOPE_EXTRAS };
+      window.__FIN_TEST__ = { escapeHtml, monthStats, ledgerCalc, accountCorrectionCalc, expenseAmount, ledgerAccountEffects, isLedgerIncome, isLedgerExpense, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, goalLinkCalc, normalizeGoalLinks, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras, buildResetPlan, buildBackupObject, openingNetCalc, dedupeAccounts, accountKey, RESET_SCOPES, RESET_SCOPE_EXTRAS };
 
       loadPrefs(); refreshSelects(); renderQuickChips(); renderQuickCatChips();
       (async function init() {
