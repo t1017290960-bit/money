@@ -69,7 +69,7 @@
         main>header{order:1} #dailyTip{order:2;white-space:normal!important;line-height:1.45;border-radius:18px}
         #levelUpBanner{order:2}
         section[aria-label="本月摘要"]{order:3}
-        #quickBar{order:4} #alertsBox,#statusMessage,#undoBar,#retryLoadButton{order:5}
+        #moreNumbers{order:3} #quickBar{order:4} #alertsBox,#statusMessage,#undoBar,#retryLoadButton{order:5}
         section[aria-label="近期紀錄"]{order:6}
         section[aria-label="預算與目標摘要（分開計，唔加埋）"]{order:7}
         #drillPanel{order:8} main>details.fold{order:10}
@@ -253,7 +253,7 @@
       </section>
 
 
-      <details class="rounded-2xl border border-slate-200 bg-white/80 px-3 py-2">
+      <details id="moreNumbers" class="rounded-2xl border border-slate-200 bg-white/80 px-3 py-2">
         <summary class="cursor-pointer text-sm font-extrabold text-slate-700">更多數字（預算・目標・可自由運用）</summary>
       <section class="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="預算與目標摘要（分開計，唔加埋）">
         <button id="drillBudget" type="button" class="min-w-0 rounded-2xl border border-indigo-100 bg-white/95 p-3 text-left shadow-sm">
@@ -280,7 +280,7 @@
           <li>存入目標、定期存入／續存、帳戶轉帳、還信用卡 ＝ 資產轉移，唔算收支；定期結束本息入結餘係例外</li>
           <li>可自由運用 ＝ 本月結餘；儲蓄率 ＝ 本月結餘 ÷ 本月收入。目前目標唔計入任何計算，只作記錄／進度顯示</li>
           <li>每月預算已用 ＝ 該分類本月支出；目前目標已儲 ＝ 累積存入，兩者分開</li>
-          <li>淨資產 ＝ 各帳戶結餘（期初＋帳本入出）＋定期本金及累計利息＋應收＋其他資產 − 信用卡／貸款／分期／應付。目標唔計入</li>
+          <li>淨資產 ＝ 各帳戶結餘（期初＋帳本入出）＋定期本金及已累計利息（至今）＋應收＋其他資產 − 信用卡／貸款／分期／應付。目標唔計入</li>
         </ul>
       </details>
       </details>
@@ -604,20 +604,74 @@
 <div class="mt-3 rounded-xl border border-sky-200 bg-sky-50 px-3 py-2.5">
   <p class="text-sm font-bold text-sky-900">🏦 帳戶・訂閱・分期・借貸・提醒・定期存款同步</p>
   <p id="fxSyncStatus" class="mt-1 text-xs font-semibold text-sky-800">未登入：資料只存本機，登入後自動同步去雲端。</p>
-  <p class="mt-1 text-xs leading-relaxed text-sky-800">第一次用要先去 Supabase → SQL Editor 貼下面 SQL 建表加開 RLS，之後每個裝置登入同一帳戶就會自動同步，唔使再做。</p>
-  <textarea id="fxSyncSql" readonly rows="6" class="mt-2 w-full rounded-lg border border-sky-200 bg-white p-2 font-mono text-[11px] leading-relaxed text-slate-700">create table if not exists public.fin_extras (
+  <p class="mt-1 text-xs leading-relaxed text-sky-800">去 Supabase → SQL Editor 貼下面 SQL 一次過核對三張表同 RLS（可重複執行，唔會刪資料），之後每個裝置登入同一帳戶就會自動同步。</p>
+  <textarea id="fxSyncSql" readonly rows="6" class="mt-2 w-full rounded-lg border border-sky-200 bg-white p-2 font-mono text-[11px] leading-relaxed text-slate-700">-- 我的財務小天地：一次過核對/補齊三張表（可重複執行，唔會刪資料）
+create table if not exists public.fin_transactions (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null,
+  type text not null,
+  date date,
+  month text,
+  amount numeric not null default 0,
+  category text,
+  note text,
+  allocation text,
+  currency text,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.fin_budgets (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null,
+  category text,
+  amount numeric not null default 0,
+  month text,
+  currency text,
+  is_savings boolean not null default false,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.fin_extras (
   user_id uuid not null,
   key text not null,
   data jsonb not null default 'null'::jsonb,
   updated_at timestamptz not null default now(),
   primary key (user_id, key)
 );
+alter table public.fin_transactions add column if not exists user_id uuid;
+alter table public.fin_transactions add column if not exists type text;
+alter table public.fin_transactions add column if not exists date date;
+alter table public.fin_transactions add column if not exists month text;
+alter table public.fin_transactions add column if not exists amount numeric;
+alter table public.fin_transactions add column if not exists category text;
+alter table public.fin_transactions add column if not exists note text;
+alter table public.fin_transactions add column if not exists allocation text;
+alter table public.fin_transactions add column if not exists currency text;
+alter table public.fin_transactions add column if not exists created_at timestamptz default now();
+alter table public.fin_budgets add column if not exists user_id uuid;
+alter table public.fin_budgets add column if not exists category text;
+alter table public.fin_budgets add column if not exists amount numeric;
+alter table public.fin_budgets add column if not exists month text;
+alter table public.fin_budgets add column if not exists currency text;
+alter table public.fin_budgets add column if not exists is_savings boolean default false;
+alter table public.fin_budgets add column if not exists created_at timestamptz default now();
+alter table public.fin_extras add column if not exists data jsonb default 'null'::jsonb;
+alter table public.fin_extras add column if not exists updated_at timestamptz default now();
+create index if not exists fin_transactions_user_date_idx on public.fin_transactions (user_id, date desc);
+create index if not exists fin_budgets_user_month_idx on public.fin_budgets (user_id, month);
+alter table public.fin_transactions enable row level security;
+alter table public.fin_budgets enable row level security;
 alter table public.fin_extras enable row level security;
+drop policy if exists "own rows only" on public.fin_transactions;
+create policy "own rows only" on public.fin_transactions for all to authenticated
+  using (auth.uid()::text = user_id::text) with check (auth.uid()::text = user_id::text);
+drop policy if exists "own rows only" on public.fin_budgets;
+create policy "own rows only" on public.fin_budgets for all to authenticated
+  using (auth.uid()::text = user_id::text) with check (auth.uid()::text = user_id::text);
 drop policy if exists "own rows only" on public.fin_extras;
-create policy "own rows only" on public.fin_extras
-  for all to authenticated
-  using (auth.uid()::text = user_id::text)
-  with check (auth.uid()::text = user_id::text);</textarea>
+create policy "own rows only" on public.fin_extras for all to authenticated
+  using (auth.uid()::text = user_id::text) with check (auth.uid()::text = user_id::text);
+-- 驗證：三行都應該 rowsecurity = true
+select tablename, rowsecurity from pg_tables
+where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','fin_extras');</textarea>
   <button id="fxSyncSqlCopy" type="button" class="touch-btn mt-2 w-full rounded-xl bg-sky-700 font-extrabold text-white">📋 複製建表 SQL</button>
 </div></div>
       </details>
@@ -686,6 +740,23 @@ create policy "own rows only" on public.fin_extras
           <div id="ledgerRecon" class="rounded-2xl bg-slate-50 p-3 text-sm font-bold text-slate-700"></div>
           <p class="text-xs font-bold text-slate-500">帳戶結餘由期初結餘加帳本自動計；目標唔計入淨資產。</p>
           <div id="fxDupAccountWarn" class="space-y-2"></div>
+          <div id="fxOpeningWarn" class="space-y-2"></div>
+          <div id="accCorrectPanel" class="hidden space-y-3 rounded-3xl border-2 border-sky-300 bg-sky-50 p-4">
+            <p id="accCorrectTitle" class="text-lg font-black"></p>
+            <div class="grid grid-cols-2 gap-2 text-center">
+              <div class="rounded-2xl bg-white p-3"><p class="text-xs font-bold text-slate-500">而家結餘</p><p id="accCorrectCurrent" class="text-lg font-black">—</p></div>
+              <div class="rounded-2xl bg-white p-3"><p class="text-xs font-bold text-slate-500">差額</p><p id="accCorrectDiff" class="text-lg font-black">—</p></div>
+            </div>
+            <label class="block text-sm font-extrabold">正確結餘係幾多？
+              <input id="accCorrectInput" type="number" step="0.01" inputmode="decimal" class="mt-1 w-full rounded-2xl border border-slate-300 bg-white px-4 py-3 text-xl font-black">
+            </label>
+            <p id="accCorrectPreview" class="rounded-2xl bg-white px-3 py-2.5 text-sm font-bold text-slate-700"></p>
+            <p class="text-xs font-bold text-slate-500">只改期初結餘，唔計入本月收入／支出，本月結餘不變；淨資產即刻跟住變，同步去其他裝置。</p>
+            <div class="grid grid-cols-2 gap-2">
+              <button id="accCorrectCancel" type="button" class="touch-btn rounded-2xl border border-slate-300 bg-white font-extrabold">取消</button>
+              <button id="accCorrectSave" type="button" class="touch-btn rounded-2xl bg-sky-700 font-extrabold text-white">確認校正</button>
+            </div>
+          </div>
           <div id="fxAccountList" class="space-y-2"></div>
           <form id="fxAccountForm" class="grid grid-cols-2 gap-2">
             <input id="fxAccName" required maxlength="30" placeholder="帳戶名" class="rounded-xl border border-slate-300 px-3 py-2">
@@ -707,11 +778,13 @@ create policy "own rows only" on public.fin_extras
       <details id="foldDeposits" class="fold rounded-2xl border border-slate-200 bg-white/95 shadow-sm">
         <summary class="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3"><span class="text-base font-extrabold">🏦 定期存款</span><span id="fdSummary" class="min-w-0 truncate text-right text-xs font-semibold text-slate-500"></span><span class="fold-arrow shrink-0 text-slate-400">▾</span></summary>
         <div class="space-y-3 border-t border-slate-100 p-3 sm:p-4">
-          <div class="grid grid-cols-3 gap-2 text-center">
+          <div class="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
             <div class="rounded-2xl bg-sky-50 p-3"><p class="text-xs font-bold text-sky-700">總本金</p><p id="fdTotalPrincipal" class="truncate text-base font-black">—</p></div>
-            <div class="rounded-2xl bg-emerald-50 p-3"><p class="text-xs font-bold text-emerald-700">預計利息</p><p id="fdTotalInterest" class="truncate text-base font-black">—</p></div>
+            <div class="rounded-2xl bg-emerald-50 p-3"><p class="text-xs font-bold text-emerald-700">到期總利息</p><p id="fdTotalInterest" class="truncate text-base font-black">—</p></div>
+            <div class="rounded-2xl bg-teal-50 p-3"><p class="text-xs font-bold text-teal-700">已累計利息（至今）</p><p id="fdAccruedInterest" class="truncate text-base font-black">—</p></div>
             <div class="rounded-2xl bg-amber-50 p-3"><p class="text-xs font-bold text-amber-700">最近到期</p><p id="fdNextMaturity" class="truncate text-base font-black">—</p></div>
           </div>
+          <p id="fdInterestProgress" class="text-center text-xs font-bold text-slate-500"></p>
           <div id="fdAlerts" class="space-y-2"></div>
           <div id="fdList" class="space-y-2"></div>
           <form id="fdForm" class="grid grid-cols-2 gap-2">
@@ -842,7 +915,7 @@ create policy "own rows only" on public.fin_extras
       const CAT_ICONS = { 餐飲: '🍜', 交通: '🚇', 居住: '🏠', 購物: '🛍️', 娛樂: '🎮', 醫療: '💊', 教育: '📚', 帳單: '🧾', 存錢: '🐷', 投資: '📈', 定期到期: '🏦', 薪資: '💼', 兼職: '⚡', 獎金: '🎁', 津貼: '🧧', 其他: '✨' };
       const CUSTOM_OPT = '__custom__', GOAL_PREFIX = '🎯::', MONTHLY_FLAT_PREFIX = '📆::', MONTHLY_CARRY_PREFIX = '🔁::';
       const ALL_BUDGET_PREFIXES = /^(🎯::|📆::|🔁::|📅::)/;
-      const PAGE_LIMIT = 200, MAX_PAGES = 10, MAX_LEVEL = 99;
+      const PAGE_LIMIT = 200, MAX_PAGES = 100, MAX_LEVEL = 99;
       const KEYS = {
         sbConfig: 'financeSupabaseConfig', sbSession: 'financeSupabaseSession', tx: 'financeLocalTransactions',
         budget: 'financeLocalBudgets', budgetKinds: 'financeBudgetKinds', budgetNoCarry: 'financeBudgetNoCarry',
@@ -938,7 +1011,7 @@ create policy "own rows only" on public.fin_extras
       let repeatCandidate = null, repeatSnapshot = null;
       let sbUrl = 'https://malzsozlmawfohsqpbro.supabase.co', sbAnonKey = 'sb_publishable_F1Gu0lKuyBAqpH-TM_owXg_UWZs4B2b';
       let sbPrefix = 'fin_', sbAccessToken = '', sbRefreshToken = '', sbUserId = '';
-      let isChartOpen = false, chartTab = 'category', chartScope = 'month', trendRange = 6; savePrefs();
+      let isChartOpen = false, chartTab = 'category', chartScope = 'month', trendRange = 6; let prefsLoaded = false; let opEpoch = 0; let resetInProgress = false; let autoTimers = [];
       let budgetFormIsGoal = false, budgetFormMsMode = 'percent', budgetViewFilter = 'all', lastKnownLevel = null;
       let quickType = 'expense', quickCat = '餐飲', selectedIds = new Set(), undoState = null, undoTimer = null, lastReportText = '';
       let goalDates = {}, lastCalc = null;
@@ -977,13 +1050,13 @@ create policy "own rows only" on public.fin_extras
       const clampStr = (v, max = 120) => String(v ?? '').trim().slice(0, max);
       /*__PURE_START__*/
       const escapeHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-      const txMonthOf = t => t.month || String(t.date || '').slice(0, 7);
+      const txMonthOf = t => /^\d{4}-\d{2}-\d{2}$/.test(String(t.date||'')) ? String(t.date).slice(0,7) : (t.month || String(t.date || '').slice(0, 7));
       const isFdLegacyTx = t => String(t.note || '').startsWith('[定期利息]');
       /* ===== Unified ledger: every number derived from transactions =====
          Meta is stored in existing `allocation` column as L1:{kind,accountId,fromId,toId,alloc,refId}
          so Supabase schema unchanged and old versions still read the row. Goal deposits
          are record-only: excluded from balance, free, savings rate, net worth, reconciliation. */
-      const LEDGER_KINDS = ['income','expense','refund','transfer','goalDeposit','goalWithdraw','fdDeposit','fdSettle','fdInterest','cardRepay','lend','borrow','debtCollect','debtRepay','installmentPay','subscription'];
+      const LEDGER_KINDS = ['income','expense','refund','transfer','goalDeposit','goalWithdraw','fdDeposit','fdSettle','fdInterest','cardRepay','lend','borrow','debtCollect','debtRepay','installmentPay','subscription','fdAdjustIn','fdAdjustOut'];
       function ledgerMeta(t, transferCats = []) {
         const raw = String((t && t.allocation) || '');
         if (raw.startsWith('L1:')) { try { const m = JSON.parse(raw.slice(3)); if (m && LEDGER_KINDS.includes(m.kind)) return m; } catch {} }
@@ -1000,13 +1073,17 @@ create policy "own rows only" on public.fin_extras
       const displayAlloc = t => { const a = String(ledgerMeta(t).alloc || '').trim(); return a.startsWith('L1:') ? '' : a; };
       const isLedgerIncome = (t, tc = []) => ['income','fdSettle','fdInterest'].includes(ledgerKind(t, tc));
       const isLedgerExpense = (t, tc = []) => ['expense','subscription','installmentPay','refund'].includes(ledgerKind(t, tc));
+      /* Signed expense contribution: refund always subtracts, even if an old
+         import stored it as a positive amount. */
+      const expenseAmount = (t, tc = []) => ledgerKind(t, tc) === 'refund'
+        ? -Math.abs(Number(t.amount) || 0) : Math.abs(Number(t.amount) || 0);
       function monthStats(txs, month, transferCats = []) {
         const list = (txs || []).filter(t => txMonthOf(t) === month && !isFdLegacyTx(t));
         const income = list.filter(t => isLedgerIncome(t, transferCats)).reduce((a, t) => a + Math.abs(Number(t.amount) || 0), 0);
-        const expense = list.filter(t => isLedgerExpense(t, transferCats)).reduce((a, t) => a + (Number(t.amount) || 0), 0);
+        const expense = list.filter(t => isLedgerExpense(t, transferCats)).reduce((a, t) => a + expenseAmount(t, transferCats), 0);
         const goalDeposits = list.filter(t => ledgerKind(t, transferCats) === 'goalDeposit').reduce((a, t) => a + Math.abs(Number(t.amount) || 0), 0);
         const byCat = {};
-        list.filter(t => isLedgerExpense(t, transferCats)).forEach(t => { const c = String(t.category || '其他'); byCat[c] = (byCat[c] || 0) + (Number(t.amount) || 0); });
+        list.filter(t => isLedgerExpense(t, transferCats)).forEach(t => { const c = String(t.category || '其他'); byCat[c] = (byCat[c] || 0) + expenseAmount(t, transferCats); });
         const top = Object.entries(byCat).map(([category, amount]) => ({ category, amount })).filter(x => x.amount > 0).sort((a, b) => b.amount - a.amount)[0] || null;
         const balance = income - expense;
         return { income, expense, goalDeposits, balance, free: balance, count: list.length, byCat, topCategory: top };
@@ -1017,29 +1094,48 @@ create policy "own rows only" on public.fin_extras
         const m = ledgerMeta(t, transferCats), amt = Math.abs(Number(t.amount) || 0), out = [];
         const acc = m.accountId || 'cash';
         switch (m.kind) {
-          case 'income': case 'fdSettle': case 'fdInterest': case 'borrow': case 'debtCollect': out.push([acc, amt]); break;
-          case 'expense': case 'subscription': case 'fdDeposit': case 'lend': case 'debtRepay': case 'installmentPay': out.push([acc, -amt]); break;
+          case 'income': case 'fdSettle': case 'fdInterest': case 'borrow': case 'debtCollect': case 'fdAdjustIn': out.push([acc, amt]); break;
+          case 'expense': case 'subscription': case 'fdDeposit': case 'lend': case 'debtRepay': case 'installmentPay': case 'fdAdjustOut': out.push([acc, -amt]); break;
           case 'refund': out.push([acc, amt]); break;
           case 'transfer': case 'cardRepay': out.push([m.fromId || acc, -amt]); if (m.toId) out.push([m.toId, amt]); break;
           default: break; // goalDeposit/goalWithdraw/fdLegacy: no account or calculation effect
         }
         return out;
       }
-      function ledgerCalc({ txs = [], accounts = [], deposits = [], debts = [], installments = [], transferCats = [], today = '', fdCalc = null } = {}) {
+      /* Correction: change opening only, so desired balance is reached and
+         monthly income/expense (hence monthly balance) never moves. */
+      function accountCorrectionCalc({ current = 0, desired = 0, opening = 0, isLiability = false, netBefore = 0, fxRate = 1 } = {}) {
+        const cur = Number(current) || 0, des = Number(desired) || 0;
+        const diff = Math.round((des - cur) * 100) / 100;
+        const netDiff = Math.round((isLiability ? -diff : diff) * (Number(fxRate) > 0 ? Number(fxRate) : 1) * 100) / 100;
+        return { current: cur, desired: des, diff, newOpening: Math.round(((Number(opening) || 0) + diff) * 100) / 100,
+          netDiff, netAfter: Math.round(((Number(netBefore) || 0) + netDiff) * 100) / 100 };
+      }
+      function ledgerCalc({ txs = [], accounts = [], deposits = [], debts = [], installments = [], transferCats = [], today = '', fdCalc = null, rates = null, mainCurrency = 'HKD' } = {}) {
+        const toMain = (amt, curr) => { const a = Number(amt) || 0; if (!curr || curr === mainCurrency) return a; const r = rates && rates[`${curr}_${mainCurrency}`]; return r > 0 ? a * r : a; };
         const byId = new Map();
-        (accounts || []).forEach(a => byId.set(a.id, { ...a,
-          openingBalance: Number(a.openingBalance ?? a.balance) || 0,
-          openingDate: a.openingDate || '0000-01-01', derived: Number(a.openingBalance ?? a.balance) || 0 }));
-        if (!byId.has('cash')) byId.set('cash', { id: 'cash', name: '現金', type: 'cash', openingBalance: 0, openingDate: '0000-01-01', derived: 0 });
+        (accounts || []).filter(a => a && a.id != null).forEach(a => { const openingMain = toMain(Number(a.openingBalance ?? a.balance) || 0, a.currency);
+          byId.set(a.id, { ...a, openingBalanceRaw: Number(a.openingBalance ?? a.balance) || 0,
+          openingBalance: openingMain,
+          openingDate: a.openingDate || '0000-01-01', derived: openingMain,
+          flowIn: 0, flowOut: 0 }); });
+        if (!byId.has('cash')) byId.set('cash', { id: 'cash', name: '現金', type: 'cash', openingBalance: 0, openingDate: '0000-01-01', derived: 0, flowIn: 0, flowOut: 0 });
         let cumIncome = 0, cumExpense = 0, fdPrincipalReturned = 0;
         let fdDepositTotal = 0, lendTotal = 0, collectTotal = 0, borrowTotal = 0, repayTotal = 0;
         (txs || []).filter(t => !isFdLegacyTx(t)).forEach(t => {
           const m = ledgerMeta(t, transferCats), kind = m.kind, amt = Math.abs(Number(t.amount) || 0);
-          const mainAcc = byId.get(m.accountId || 'cash') || byId.get('cash');
-          const inPeriod = String(t.date || '') >= mainAcc.openingDate;
+          const effects = ledgerAccountEffects(t, transferCats);
+          const isFuture = today && String(t.date || '') > today;
+          const brokenTransfer = (kind === 'transfer' || kind === 'cardRepay') && !m.toId;
+          const effectOk = !isFuture && !brokenTransfer && effects.every(([id]) => {
+            const a = byId.get(id); if (!a) return false;
+            if (a.openingAt && t.createdAt) return String(t.createdAt) > String(a.openingAt);
+            return String(t.date || '') >= a.openingDate;
+          });
+          const inPeriod = effectOk;
           if (inPeriod) {
             if (isLedgerIncome(t, transferCats)) cumIncome += amt;
-            if (isLedgerExpense(t, transferCats)) cumExpense += Number(t.amount) || 0;
+            if (isLedgerExpense(t, transferCats)) cumExpense += expenseAmount(t, transferCats);
             if (kind === 'fdSettle') fdPrincipalReturned += Math.min(amt, Math.abs(Number(m.principal) || 0) || amt);
             if (kind === 'fdDeposit') fdDepositTotal += amt;
             if (kind === 'lend') lendTotal += amt;
@@ -1047,23 +1143,24 @@ create policy "own rows only" on public.fin_extras
             if (kind === 'borrow') borrowTotal += amt;
             if (kind === 'debtRepay') repayTotal += amt;
           }
-          ledgerAccountEffects(t, transferCats).forEach(([id, delta]) => {
-            const a = byId.get(id) || byId.get('cash');
-            if (String(t.date || '') < a.openingDate) return;
+          if (!effectOk) return;
+          effects.forEach(([id, delta]) => {
+            const a = byId.get(id); if (!a) return;
             const liab = a.type === 'card' || a.type === 'loan';
+            if (delta > 0) a.flowIn += delta; else a.flowOut += -delta;
             a.derived += liab ? -delta : delta;
           });
         });
         const accList = [...byId.values()];
         accList.forEach(a => { a.balance = a.derived; });
         let assets = 0, liabilities = 0;
-        accList.forEach(a => { if (a.type === 'card' || a.type === 'loan') liabilities += a.derived; else assets += a.derived; });
+        accList.forEach(a => { const liab = a.type === 'card' || a.type === 'loan'; const v = liab ? -a.derived : a.derived; if (v >= 0) assets += v; else liabilities += -v; });
         let depPrincipal = 0, depAccrued = 0;
         (deposits || []).filter(d => !d.status || d.status === 'active').forEach(d => {
           const c = fdCalc ? fdCalc(d, today) : null;
           const principal = c ? c.principal : Math.abs(Number(d.principal) || 0);
-          depPrincipal += principal;
-          depAccrued += c ? principal * c.rate / 100 * c.elapsedDays / 365 : 0;
+          depPrincipal += toMain(principal, d.currency);
+          depAccrued += toMain(c ? (c.accruedInterest ?? principal * c.rate / 100 * c.elapsedDays / 365) : 0, d.currency);
         });
         let receivable = 0, payable = 0;
         (debts || []).filter(d => !d.settled).forEach(d => { if (d.dir === 'in') receivable += Math.abs(Number(d.amount) || 0); else if (d.dir === 'out') payable += Math.abs(Number(d.amount) || 0); });
@@ -1083,30 +1180,54 @@ create policy "own rows only" on public.fin_extras
         const legacyFdPrincipal = depPrincipal - (fdDepositTotal - fdPrincipalReturned);
         const expectedNet = openingNet + cumBalance - fdPrincipalReturned + depAccrued - instRemaining
           + legacyReceivable - legacyPayable + legacyFdPrincipal;
-        return { accounts: accList, assets, liabilities, net, openingNet, cumIncome, cumExpense, cumBalance,
+        /* Possible double-count: a large opening balance plus income into the
+           same account right after the opening date, or income equal to the
+           opening amount. Warn only; never change user data automatically. */
+        const openingWarnings = [];
+        accList.forEach(a => {
+          const opening = Number(a.openingBalance) || 0;
+          if (opening < 1000 || a.type === 'card' || a.type === 'loan') return;
+          const incomes = (txs || []).filter(t => !isFdLegacyTx(t) && isLedgerIncome(t, transferCats)
+            && (ledgerMeta(t, transferCats).accountId || 'cash') === a.id
+            && String(t.date || '') >= a.openingDate);
+          const sameAmt = incomes.find(t => Math.abs(Math.abs(Number(t.amount) || 0) - opening) < 0.01);
+          const openMs = Date.parse(a.openingDate || '');
+          const soon = Number.isFinite(openMs) && openMs > 0 ? incomes.find(t => {
+            const ms = Date.parse(t.date || ''); return Number.isFinite(ms) && ms - openMs >= 0 && ms - openMs <= 7 * 86400000;
+          }) : null;
+          const hit = sameAmt || (opening >= 10000 ? soon : null);
+          if (hit) openingWarnings.push({ accountId: a.id, accountName: a.name, opening,
+            incomeAmount: Math.abs(Number(hit.amount) || 0), incomeDate: String(hit.date || ''),
+            reason: sameAmt ? 'sameAmount' : 'soonAfterOpening' });
+        });
+        return { accounts: accList, assets, liabilities, net, openingNet, cumIncome, cumExpense, cumBalance, openingWarnings,
           fdPrincipalReturned, fdDepositTotal, depPrincipal, depAccrued, receivable, payable, instRemaining,
           expectedNet, legacyFdPrincipal, legacyReceivable, legacyPayable, reconDiff: Math.round((net - expectedNet) * 100) / 100 };
       }
-      const budgetUsagePct = (spent, cap) => cap > 0 ? (Number(spent) || 0) / cap * 100 : 0;
+      const budgetUsagePct = (spent, cap) => cap > 0 ? (Number(spent) || 0) / cap * 100 : ((Number(spent)||0) > 0 || cap < 0 ? 150 : 0);
       const savingsRateCalc = (income, expense) => income > 0 ? (income - expense) / income * 100 : null;
       function forecastCalc({ income = 0, expense = 0, accBefore = 0, elapsedDays = 1, daysInMonth = 30, goalDeposits = 0 }) {
         const elapsed = Math.max(1, Math.min(elapsedDays, daysInMonth));
-        const projectedExpense = expense / elapsed * daysInMonth;
+        const projectedExpense = Math.max(0, expense) / elapsed * daysInMonth;
         const projectedBalance = income - projectedExpense;
         return { projectedExpense, projectedBalance, projectedFree: projectedBalance, projectedAccumulated: accBefore + projectedBalance, dailyExpense: expense / elapsed };
       }
       function isRecurringImportedPure(txs, tpl, month) {
-        return (txs || []).some(tx => txMonthOf(tx) === month && tx.type === tpl.type && tx.category === tpl.category
-          && Math.round(Number(tx.amount) * 100) === Math.round(Number(tpl.amount) * 100)
-          && String(tx.note || '').includes(tpl.note));
+        return (txs || []).some(tx => {
+          const m = ledgerMeta(tx);
+          if (m.refId && tpl.id) return m.refId === tpl.id && (m.period || txMonthOf(tx)) === month;
+          return txMonthOf(tx) === month && tx.type === tpl.type && tx.category === tpl.category
+            && Math.round(Math.abs(Number(tx.amount)) * 100) === Math.round(Math.abs(Number(tpl.amount)) * 100)
+            && tpl.note && String(tx.note || '').includes(tpl.note);
+        });
       }
       function goalPlanCalc(goal, saved, monthlyPace, from) {
         const remaining = Math.max(0, (Number(goal) || 0) - (Number(saved) || 0));
         const pace = Number(monthlyPace) || 0;
-        const monthsNeeded = remaining <= 0 ? 0 : pace > 0 ? Math.ceil(remaining / pace) : null;
+        const monthsNeeded = remaining <= 0 ? 0 : pace > 0 ? Math.min(600, Math.ceil(remaining / pace)) : null;
         let eta = null;
         if (monthsNeeded != null && from) { const d = new Date(from.getFullYear(), from.getMonth() + monthsNeeded, 1); eta = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; }
-        return { remaining, progressPct: goal > 0 ? Math.min(100, (Number(saved) || 0) / goal * 100) : 0,
+        return { remaining, progressPct: goal > 0 ? Math.max(0, Math.min(100, (Number(saved) || 0) / goal * 100)) : 0,
           monthsNeeded, eta, perMonth12: remaining / 12, perMonth6: remaining / 6 };
       }
       const prevMonthKey = m => { const [y, mo] = m.split('-').map(Number); const d = new Date(Date.UTC(y, mo - 2, 1)); return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`; };
@@ -1414,10 +1535,21 @@ create policy "own rows only" on public.fin_extras
         if (cfg?.url) { sbUrl = normalizeSupabaseUrl(cfg.url); $('sbUrlInput').value = sbUrl; }
         if (cfg?.anonKey) { sbAnonKey = cfg.anonKey; $('sbAnonKeyInput').value = cfg.anonKey; }
         if (typeof cfg?.prefix === 'string') { sbPrefix = cfg.prefix; $('sbTablePrefix').value = cfg.prefix; }
+        if (!Array.isArray(quickChips)) quickChips = [...DEFAULT_CHIPS];
+        if (!Array.isArray(recurringTemplates)) recurringTemplates = [];
+        [customFxRates,budgetKindOverrides,budgetNoCarryOverrides,budgetMilestonesMap,budgetPausedMap,goalDates].forEach((o,i)=>{});
+        if (!customFxRates || typeof customFxRates!=='object' || Array.isArray(customFxRates)) customFxRates={};
+        if (!budgetKindOverrides || typeof budgetKindOverrides!=='object' || Array.isArray(budgetKindOverrides)) budgetKindOverrides={};
+        if (!budgetNoCarryOverrides || typeof budgetNoCarryOverrides!=='object' || Array.isArray(budgetNoCarryOverrides)) budgetNoCarryOverrides={};
+        if (!budgetMilestonesMap || typeof budgetMilestonesMap!=='object' || Array.isArray(budgetMilestonesMap)) budgetMilestonesMap={};
+        if (!budgetPausedMap || typeof budgetPausedMap!=='object' || Array.isArray(budgetPausedMap)) budgetPausedMap={};
+        if (!goalDates || typeof goalDates!=='object' || Array.isArray(goalDates)) goalDates={};
+        prefsLoaded = true;
         try { if (typeof seedPrefsToExtras === 'function') seedPrefsToExtras(); } catch {}
       }
 
       function savePrefs() {
+        if (!prefsLoaded) return;
         try {
           localStorage.setItem(KEYS.chips, JSON.stringify(quickChips));
           localStorage.setItem(KEYS.rec, JSON.stringify(recurringTemplates));
@@ -1512,7 +1644,7 @@ create policy "own rows only" on public.fin_extras
         if (isRecurringImported(tpl, targetMonth)) return false;
         const [y, m] = targetMonth.split('-').map(Number);
         const day = Math.min(Math.max(1, Number(tpl.day) || 1), new Date(y, m, 0).getDate());
-        await createTx({ type: tpl.type, date: `${targetMonth}-${String(day).padStart(2, '0')}`, month: targetMonth, amount: safeNum(tpl.amount), category: tpl.category, note: `${tpl.note}（固定項目）`, allocation: '', currency, accountId: tpl.accountId || lastAccountId }); return true;
+        await createTx({ type: tpl.type, date: `${targetMonth}-${String(day).padStart(2, '0')}`, month: targetMonth, amount: safeNum(tpl.amount), category: tpl.category, note: `${tpl.note}（固定項目）`, allocation: ledgerAlloc(tpl.type === 'income' ? 'income' : (transferCatSet().has(tpl.category) ? 'goalDeposit' : 'expense'), tpl.accountId || lastAccountId, { refId: tpl.id, period: targetMonth }), currency, accountId: tpl.accountId || lastAccountId }); return true;
       }
 
       const nextMonthKey = m => {
@@ -1538,9 +1670,9 @@ create policy "own rows only" on public.fin_extras
           const goalCatsHere = new Set(active.filter(b => b.isSavings).map(b => String(b.category || '其他')));
           transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === m && (isLedgerExpense(t, [...goalCatsHere]) || ledgerKind(t, [...goalCatsHere]) === 'goalDeposit')).forEach(t => {
             const c = String(t.category || '其他');
-            // 存入目標係資產轉移：唔計入每月預算已用，亦唔再疊加落「存錢」預算（避免重複扣）
-            if (goalCatsHere.has(c)) { spentMap.set('__goal__' + c, (spentMap.get('__goal__' + c) || 0) + (Number(t.amount) || 0)); return; }
-            spentMap.set(c, (spentMap.get(c) || 0) + (Number(t.amount) || 0));
+            // 按交易類型分流，唔按分類名：存入目標入目標；真支出就算同目標同名都入每月預算
+            if (ledgerKind(t, [...goalCatsHere]) === 'goalDeposit') { spentMap.set('__goal__' + c, (spentMap.get('__goal__' + c) || 0) + Math.abs(Number(t.amount) || 0)); return; }
+            spentMap.set(c, (spentMap.get(c) || 0) + expenseAmount(t, [...goalCatsHere]));
           });
 
           const nextCarried = new Map();
@@ -1548,13 +1680,13 @@ create policy "own rows only" on public.fin_extras
             const cat = String(item.category || '其他'), sav = Boolean(item.isSavings), noCarry = !sav && Boolean(item.noCarryover);
             const base = Number(item.amount) || 0, carry = carried.get((sav?'goal::':'monthly::')+cat) || 0, ownSpent = sav ? (spentMap.get('__goal__' + cat) || 0) : (spentMap.get(cat) || 0);
             if (sav) {
-              const cumSaved = transactions.filter(t => ledgerKind(t, [cat]) === 'goalDeposit' && String(t.category || '其他') === cat && (t.month || String(t.date || '').slice(0, 7)) <= targetMonth).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0) - transactions.filter(t => ledgerKind(t, [cat]) === 'goalWithdraw' && String(t.category || '其他') === cat).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
+              const cumSaved = transactions.filter(t => ledgerKind(t, [cat]) === 'goalDeposit' && String(t.category || '其他') === cat && (t.month || String(t.date || '').slice(0, 7)) <= targetMonth).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0) - transactions.filter(t => ledgerKind(t, [cat]) === 'goalWithdraw' && String(t.category || '其他') === cat && (t.month || String(t.date || '').slice(0, 7)) <= targetMonth).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
               const pauseInfo = getGoalPauseState(cat);
               nextCarried.set('goal::'+cat, Math.max(0, cumSaved - ownSpent));
               return { ...item, isSavings: true, noCarryover: false, isMonthlySaving: false, baseAmount: base, carryOver: Math.max(0, cumSaved - ownSpent), availableAmount: base, spentAmount: ownSpent, linkedGoalSpent: 0, cumulativeSaved: cumSaved, milestoneMode: getGoalMilestoneConfig(cat, base).mode, milestones: resolveGoalMilestones(cat, base), isPaused: Boolean(pauseInfo?.paused), pauseInfo };
             }
             const linkedSpent = 0;
-            const spent = ownSpent;
+            const spent = isMonthlySavingName(cat) ? (spentMap.get('__goal__' + cat) || 0) : ownSpent;
             if (noCarry) { nextCarried.set('monthly::'+cat, 0); return { ...item, isSavings: false, noCarryover: true, isMonthlySaving: isMonthlySavingName(cat), baseAmount: base, carryOver: 0, availableAmount: base, spentAmount: spent, linkedGoalSpent: linkedSpent }; }
             const avail = base + carry;
             nextCarried.set('monthly::'+cat, avail - spent);
@@ -1591,12 +1723,19 @@ create policy "own rows only" on public.fin_extras
         return err.name === 'TypeError' ? '無法連線至 Supabase，請確認 Project URL 與 Publishable/Anon Key 是否正確。' : `Supabase 錯誤：${msg || '請稍後再試。'}`;
       }
 
+      let refreshPromise = null;
       async function refreshSupabaseSession() {
+        if (refreshPromise) return refreshPromise;
+        refreshPromise = refreshSupabaseSessionInner().finally(() => { refreshPromise = null; });
+        return refreshPromise;
+      }
+      async function refreshSupabaseSessionInner() {
         if (!sbUrl || !sbAnonKey || !sbRefreshToken) return false;
         const res = await fetch(`${sbUrl}/auth/v1/token?grant_type=refresh_token`, { method: 'POST', headers: { apikey: sbAnonKey, 'Content-Type': 'application/json' }, body: JSON.stringify({ refresh_token: sbRefreshToken }) });
         if (!res.ok) return false;
         const data = await res.json();
         if (!data?.access_token) return false;
+        if (data.user?.id && sbUserId && data.user.id !== sbUserId) return false;
         sbAccessToken = data.access_token; sbRefreshToken = data.refresh_token || sbRefreshToken; sbUserId = data.user?.id || sbUserId;
         localStorage.setItem(KEYS.sbSession, JSON.stringify({ accessToken: sbAccessToken, refreshToken: sbRefreshToken, userId: sbUserId }));
         return true;
@@ -1605,7 +1744,7 @@ create policy "own rows only" on public.fin_extras
       async function sbRequest(path, options = {}, allowRetry = true) {
         const ctrl = new AbortController(), timer = setTimeout(() => ctrl.abort(), 15000);
         try {
-          const res = await fetch(`${sbUrl}${path}`, { ...options, headers: { apikey: sbAnonKey, ...(sbAccessToken ? { Authorization: `Bearer ${sbAccessToken}` } : {}), ...(options.headers || {}) }, signal: ctrl.signal });
+          const res = await fetch(`${sbUrl}${path}`, { ...options, headers: { apikey: sbAnonKey, ...(sbAccessToken && !path.startsWith('/auth/v1/') ? { Authorization: `Bearer ${sbAccessToken}` } : {}), ...(options.headers || {}) }, signal: ctrl.signal });
           if (res.status === 401 && allowRetry && sbRefreshToken && !path.startsWith('/auth/v1/')) { clearTimeout(timer); if (await refreshSupabaseSession()) return sbRequest(path, options, false); }
           const text = await res.text();
           let data = null;
@@ -1645,8 +1784,8 @@ create policy "own rows only" on public.fin_extras
         $('retryLoadButton').classList.add('hidden');
         try {
           const [txRows, bRows] = await Promise.all([
-            sbSelectPaginated('transactions', 'id,type,date,month,amount,category,note,allocation,currency,created_at', 'date.desc,created_at.desc'),
-            sbSelectPaginated('budgets', 'id,category,amount,month,currency,is_savings,created_at', 'month.asc,created_at.asc')
+            sbSelectPaginated('transactions', 'id,type,date,month,amount,category,note,allocation,currency,created_at', 'date.desc,created_at.desc,id.desc'),
+            sbSelectPaginated('budgets', 'id,category,amount,month,currency,is_savings,created_at', 'month.asc,created_at.asc,id.asc')
           ]);
           transactions = txRows.map(mapTxFromDb); budgets = bRows.map(decodeBudgetRecord); browserStorageMode = false;
           saveLocal(); hideStatus(); setConnectedUI(true); renderAll(); renderRepeatSuggestion();
@@ -1666,12 +1805,13 @@ create policy "own rows only" on public.fin_extras
 
       function renderCategoryChart() {
         const month = $('monthFilter').value || monthNow, year = month.slice(0, 4);
-        const list = transactions.filter(t => t.type === 'expense' && !isSavingTransfer(t) && (chartScope === 'month' ? (t.month || String(t.date || '').slice(0, 7)) === month : String(t.date || '').startsWith(`${year}-`)));
+        const list = transactions.filter(t => isLedgerExpense(t, [...transferCatSet()]) && (chartScope === 'month' ? txMonthOf(t) === month : txMonthOf(t).startsWith(`${year}-`)));
         $('chartScopeLabel').textContent = chartScope === 'month' ? `顯示 ${month} 各分類開支佔比` : `顯示 ${year} 全年各分類開支佔比`;
         $('chartPeriodText').textContent = chartScope === 'month' ? `${month} 總開支` : `${year} 全年總開支`;
 
         const map = new Map(); let total = 0;
-        list.forEach(t => { const c = String(t.category || '其他'), a = Number(t.amount) || 0; map.set(c, (map.get(c) || 0) + a); total += a; });
+        list.forEach(t => { const c = String(t.category || '其他'), a = expenseAmount(t, [...transferCatSet()]); map.set(c, (map.get(c) || 0) + a); });
+        [...map.entries()].forEach(([c,a]) => { if (a <= 0) map.delete(c); else total += a; });
         $('chartTotalExpense').textContent = formatMoney(total);
 
         const sorted = [...map.entries()].map(([category, amount]) => ({ category, amount })).sort((a, b) => b.amount - a.amount);
@@ -1702,8 +1842,8 @@ create policy "own rows only" on public.fin_extras
         const series = Array.from({ length: trendRange }, (_, i) => {
           const d = new Date(Date.UTC(ey, em - trendRange + i, 1)), m = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}`;
           const txs = transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === m && !isFdLegacyTx(t));
-          const inc = txs.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
-          const exp = txs.filter(t => t.type === 'expense' && !isSavingTransfer(t)).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+          const inc = txs.filter(t => isLedgerIncome(t, [...transferCatSet()])).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
+          const exp = txs.filter(t => isLedgerExpense(t, [...transferCatSet()])).reduce((s, t) => s + expenseAmount(t, [...transferCatSet()]), 0);
           return { month: m, income: inc, expense: exp, acc: accumulatedBefore(m) + inc - exp };
         });
 
@@ -1795,7 +1935,8 @@ create policy "own rows only" on public.fin_extras
       }
 
       function buildBudgetCard(item, monthTxs, remDays) {
-        const ownSpent = monthTxs.filter(t => t.type === 'expense' && t.category === item.category).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const ownSpent = monthTxs.filter(t => t.category === item.category && (item.isSavings ? ledgerKind(t, [item.category]) === 'goalDeposit' : isLedgerExpense(t, [...transferCatSet()])))
+          .reduce((s, t) => s + (item.isSavings ? Math.abs(Number(t.amount) || 0) : expenseAmount(t, [...transferCatSet()])), 0);
         const linkedSpent = !item.isSavings ? (Number(item.linkedGoalSpent) || 0) : 0;
         const spent = typeof item.spentAmount === 'number' ? item.spentAmount : (ownSpent + linkedSpent);
         const cap = Number(item.availableAmount) || 0, base = Number(item.baseAmount) || 0, carry = Number(item.carryOver) || 0;
@@ -1890,7 +2031,17 @@ create policy "own rows only" on public.fin_extras
               celebrate(achieved ? ['🎉','🏆','🎯','🪙','✨'] : ['🐷','🎯']); floatAmount(`+${formatMoney(amt)} 🐷`, true);
               showStatus(achieved ? `🎉 恭喜！「${item.category}」目標達成！已儲 ${formatMoney(beforeSaved + amt)}` : `已存入「${item.category}」${formatMoney(amt)}（唔計入本月支出）`, 'success'); } catch (e) { showStatus(sbError(e), 'error'); } } });
         const editBtn = el('button', { type: 'button', text: '編輯', className: `${item.isSavings ? 'ml-1.5' : ''} rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-indigo-800 shadow-sm hover:bg-indigo-50`, onClick: () => toggleBudgetEditor(item, row) });
-        const delBtn = el('button', { type: 'button', text: '刪除', className: 'ml-1.5 rounded-md bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100', onClick: () => deleteRecord('budgets', item.id, () => { budgets = budgets.filter(b => b.id !== item.id); [item.id, item.category].forEach(k => { delete budgetKindOverrides[k]; delete budgetNoCarryOverrides[k]; }); delete budgetMilestonesMap[item.category]; delete budgetPausedMap[item.category]; savePrefs(); }, `已刪除「${item.category}」。`) });
+        const delBtn = el('button', { type: 'button', text: '刪除', className: 'ml-1.5 rounded-md bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100', onClick: async () => {
+          const versions = budgets.filter(b => b.category === item.category && Boolean(b.isSavings) === Boolean(item.isSavings));
+          if (!window.confirm(`確定刪除「${item.category}」？會刪晒所有月份版本，唔會俾舊版本復活。`)) return;
+          try { for (const v of versions) { if (!browserStorageMode && v.id && sbAccessToken)
+              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}?id=eq.${encodeURIComponent(v.id)}&user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' }); }
+            const vids = new Set(versions.map(v => v.id)); budgets = budgets.filter(b => !vids.has(b.id));
+            versions.forEach(v => { delete budgetKindOverrides[v.id]; delete budgetNoCarryOverrides[v.id]; });
+            delete budgetKindOverrides[item.category]; delete budgetNoCarryOverrides[item.category];
+            delete budgetMilestonesMap[item.category]; delete budgetPausedMap[item.category]; delete goalDates[item.category];
+            savePrefs(); saveLocal(); renderAll(); showStatus(`已刪除「${item.category}」。`, 'success');
+          } catch (err) { showStatus(sbError(err), 'error'); } } });
 
         row.append(...[
           el('div', 'flex items-center justify-between gap-2',
@@ -2037,7 +2188,7 @@ create policy "own rows only" on public.fin_extras
         catSel.value = cats.includes(prevCat) ? prevCat : 'all';
         const sorted = (allMonths ? transactions : monthTxs)
           .filter(t => (tf === 'all' || t.type === tf) && (catSel.value === 'all' || String(t.category || '其他') === catSel.value)
-            && (!minA || Number(t.amount) >= minA) && (!maxA || Number(t.amount) <= maxA)
+            && (!minA || Math.abs(Number(t.amount)||0) >= minA) && (!maxA || Math.abs(Number(t.amount)||0) <= maxA)
             && (!q || [t.note, t.category, t.date, displayAlloc(t)].some(f => String(f || '').toLocaleLowerCase('zh-TW').includes(q))))
           .slice().sort((a, b) => `${b.date || ''}${b.createdAt || ''}`.localeCompare(`${a.date || ''}${a.createdAt || ''}`));
         const visible = showAllTransactions ? sorted : sorted.slice(0, 10);
@@ -2073,18 +2224,21 @@ create policy "own rows only" on public.fin_extras
       }
 
       function toggleTxEditor(item, row) {
+        const _kind0 = ledgerKind(item, [...transferCatSet()]);
+        if (!['income','expense','refund','goalDeposit','goalWithdraw','subscription'].includes(_kind0))
+          return showStatus('呢筆係連結紀錄（定期／借貸／轉帳／還卡／分期），唔可以直接編輯；請去對應區塊改，或者刪除後重新建立。', 'error');
         const next = row.nextElementSibling;
         if (next?.dataset.editor === 'tx') return next.remove();
         const typeSel = el('select', 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold', el('option', { value: 'expense', text: '支出' }), el('option', { value: 'income', text: '收入' }));
         typeSel.value = item.type || 'expense';
         const dateIn = el('input', { type: 'date', required: true, value: item.date || '', className: 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs' });
-        const amtIn = el('input', { type: 'number', min: '0.01', max: '999999999', step: '0.01', required: true, value: String(item.amount || ''), className: 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
+        const amtIn = el('input', { type: 'number', min: '0.01', max: '999999999', step: '0.01', required: true, value: String(Math.abs(Number(item.amount) || 0) || ''), className: 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold' });
         const catSel = el('select', 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs');
-        fillSelect(catSel, categoriesFor(typeSel.value), false);
-        if (categoriesFor(typeSel.value).includes(item.category)) catSel.value = item.category;
+        fillSelect(catSel, [...new Set([item.category, ...categoriesFor(typeSel.value)])].filter(Boolean), false);
+        catSel.value = item.category;
         const noteIn = el('input', { type: 'text', maxlength: 120, placeholder: '備註', value: item.note || '', className: 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs' });
         const meta0 = ledgerMeta(item, [...transferCatSet()]);
-        const allocIn = el('input', { type: 'text', maxlength: 180, placeholder: '收入用途', value: meta0.alloc || '', className: `rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs ${typeSel.value === 'income' ? '' : 'hidden'}` });
+        const allocIn = el('input', { type: 'text', maxlength: 180, placeholder: '收入用途', value: displayAlloc(item) || '', className: `rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs ${typeSel.value === 'income' ? '' : 'hidden'}` });
         const accSel = el('select', 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs'); accSel.innerHTML = accountOptionsHtml(meta0.accountId || 'cash'); accSel.value = meta0.accountId || 'cash';
 
         typeSel.addEventListener('change', () => { fillSelect(catSel, categoriesFor(typeSel.value), false); allocIn.classList.toggle('hidden', typeSel.value !== 'income'); });
@@ -2095,7 +2249,11 @@ create policy "own rows only" on public.fin_extras
             e.preventDefault();
             const newAmt = safeNum(amtIn.value), newDate = dateIn.value;
             if (!newDate || !newAmt) return showStatus('請輸入有效的日期與金額。', 'error');
-            const kind = ['income','expense','refund'].includes(meta0.kind) ? (typeSel.value === 'income' ? 'income' : isRefundTx(item) ? 'refund' : 'expense') : meta0.kind;
+            const kind = ['income','expense','refund','goalDeposit','goalWithdraw'].includes(meta0.kind)
+              ? (typeSel.value === 'income' ? 'income'
+                : transferCatSet().has(catSel.value) ? 'goalDeposit'
+                : isRefundTx(item) && meta0.kind === 'refund' ? 'refund' : 'expense')
+              : meta0.kind;
             const patch = { type: typeSel.value, date: newDate, month: newDate.slice(0, 7), amount: isRefundTx(item) && typeSel.value === 'expense' ? -newAmt : newAmt, category: catSel.value, note: clampStr(noteIn.value, 120), allocation: ledgerAlloc(kind, accSel.value, { fromId: meta0.fromId, toId: meta0.toId, principal: meta0.principal, refId: meta0.refId }, clampStr(allocIn.value, 180)) };
             try {
               await patchRecord('transactions', item.id, patch, upd => { transactions = transactions.map(t => t.id === item.id ? { ...t, ...upd, month: upd.month || patch.month } : t); });
@@ -2132,6 +2290,7 @@ create policy "own rows only" on public.fin_extras
         if ((!Array.isArray(rows) || !rows.length) && insertFallback) {
           rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName(baseTable))}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify(insertFallback) });
         }
+        if ((!Array.isArray(rows) || !rows.length) && id) throw new Error('雲端搵唔到呢筆紀錄，可能已喺其他裝置刪除，請重新載入。');
         applyState({ ...((Array.isArray(rows) ? rows[0] : rows) || {}), ...patch }); saveLocal();
       }
 
@@ -2145,14 +2304,25 @@ create policy "own rows only" on public.fin_extras
       }
       async function deleteTxsWithUndo(items) {
         if (!items.length) return;
+        const blocked = items.filter(t => ['fdSettle','fdInterest'].includes(ledgerKind(t, [...transferCatSet()])));
+        if (blocked.length) return showStatus('定期結算紀錄唔可以直接刪除，唔係筆錢會消失；請去「定期存款」區塊處理。', 'error');
         const snapshots = items.map(t => ({ ...t }));
+        const deletedItems = [];
         try {
           for (const item of items) {
             if (!browserStorageMode && item.id && sbAccessToken)
               await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}?id=eq.${encodeURIComponent(item.id)}&user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' });
+            deletedItems.push(item);
           }
           const ids = new Set(items.map(t => t.id));
           transactions = transactions.filter(t => !ids.has(t.id));
+          items.forEach(t => { const m = ledgerMeta(t, [...transferCatSet()]); if (!m.refId) return;
+            if (m.kind === 'lend' || m.kind === 'borrow') financeExtras.debts = (financeExtras.debts||[]).filter(d => d.id !== m.refId);
+            else if (m.kind === 'debtCollect' || m.kind === 'debtRepay') { const d = (financeExtras.debts||[]).find(x => x.id === m.refId); if (d) d.settled = false; }
+            else if (m.kind === 'installmentPay') { const it = (financeExtras.installments||[]).find(x => x.id === m.refId); if (it) it.paid = Math.max(0, (Number(it.paid)||0) - 1); }
+            else if (m.kind === 'fdDeposit') financeExtras.fixedDeposits = (financeExtras.fixedDeposits||[]).filter(d => d.id !== m.refId);
+          });
+          saveFinanceExtras();
           selectedIds.clear(); saveLocal(); renderAll();
           showUndo(`已刪除 ${items.length} 筆紀錄`, async () => {
             for (const snap of snapshots) {
@@ -2161,20 +2331,25 @@ create policy "own rows only" on public.fin_extras
             }
             saveLocal(); renderAll(); showStatus('已復原刪除嘅紀錄。', 'success');
           });
-        } catch (e) { showStatus(sbError(e), 'error'); renderAll(); }
+        } catch (e) {
+          if (deletedItems.length) { const dids = new Set(deletedItems.map(t => t.id));
+            transactions = transactions.filter(t => !dids.has(t.id)); saveLocal(); }
+          showStatus(sbError(e) + (deletedItems.length ? `（已刪 ${deletedItems.length} 筆，其餘保留）` : ''), 'error'); renderAll(); }
       }
       async function copyTx(item) {
         if (!confirmLargeAmount(item.amount, '複製金額')) return;
         try {
-          await createTx({ type: item.type, date: today, month: monthNow, amount: Number(item.amount), category: item.category, note: item.note || '', allocation: item.allocation || '', currency: item.currency || currency });
+          const _k = ledgerKind(item, [...transferCatSet()]);
+          const _special = !['income','expense','refund','goalDeposit'].includes(_k);
+          await createTx({ type: item.type, date: today, month: monthNow, amount: Number(item.amount), category: item.category, note: item.note || '', allocation: _special ? '' : (item.allocation || ''), currency: item.currency || currency, accountId: lastAccountId });
           if (!$('allMonthsToggle').checked) $('monthFilter').value = monthNow;
           renderAll(); showStatus(`已複製一筆到今日：${item.category} ${formatMoney(item.amount)}`, 'success');
         } catch (e) { showStatus(sbError(e), 'error'); }
       }
       function goalPace(category) {
         const months = [0, 1, 2].map(i => { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
-        const total = transactions.filter(t => t.type === 'expense' && String(t.category || '') === category && months.includes(txMonthOf(t)))
-          .reduce((a, t) => a + (Number(t.amount) || 0), 0);
+        const total = transactions.filter(t => isGoalDeposit(t) && String(t.category || '') === category && months.includes(txMonthOf(t)))
+          .reduce((a, t) => a + Math.abs(Number(t.amount) || 0), 0);
         return total / 3;
       }
       function goalPlanText(item) {
@@ -2205,7 +2380,7 @@ create policy "own rows only" on public.fin_extras
           `支出：${formatMoney(cur.expense)}（較上月 ${pctChange(cur.expense, prev.expense)}；唔含存入目標）`,
           `本月結餘（收入−支出）：${formatMoney(cur.balance)}`,
           `本月已存入目標（資產轉移）：${formatMoney(cur.goalDeposits)}`,
-          `可自由運用（結餘−存入目標）：${formatMoney(cur.free)}`,
+          `可自由運用（＝本月結餘，目標唔計入）：${formatMoney(cur.free)}`,
           `儲蓄率（收入−支出）÷收入：${rate == null ? '本月無收入，未能計算' : `${rate.toFixed(1)}%`}`,
           `每月預算：總預算 ${formatMoney(bCap)}・已用 ${formatMoney(bUsed)}・剩餘 ${formatMoney(bCap - bUsed)}`,
           `目前目標：已儲 ${formatMoney(gSaved)} / ${formatMoney(gCap)}（進度 ${gCap > 0 ? Math.round(gSaved / gCap * 100) : 0}%・尚欠 ${formatMoney(Math.max(0, gCap - gSaved))}）`,
@@ -2282,9 +2457,9 @@ create policy "own rows only" on public.fin_extras
       function drill(kind) {
         if (!lastCalc) return;
         const c = lastCalc, m = c.month;
-        const incTxs = c.monthTxs.filter(t => t.type === 'income');
-        const expTxs = c.monthTxs.filter(t => t.type === 'expense' && !isSavingTransfer(t));
-        const depTxs = c.monthTxs.filter(t => isSavingTransfer(t));
+        const incTxs = c.monthTxs.filter(t => isLedgerIncome(t, [...transferCatSet()]));
+        const expTxs = c.monthTxs.filter(t => isLedgerExpense(t, [...transferCatSet()]));
+        const depTxs = c.monthTxs.filter(t => ledgerKind(t, [...transferCatSet()]) === 'goalDeposit');
         if (kind === 'income') showDrilldown(`🌱 ${m} 本月收入明細`, [`收入總和 ＝ ${formatMoney(c.newInc)}（${incTxs.length} 筆，唔含前期累積）`], incTxs);
         else if (kind === 'expense') showDrilldown(`🛍️ ${m} 本月支出明細`, [`支出總和 ＝ ${formatMoney(c.exp)}（${expTxs.length} 筆，唔含存入目標 ${formatMoney(c.goalDeposits)}；退款以負數扣減）`], expTxs);
         else if (kind === 'balance') showDrilldown(`🌈 ${m} 本月結餘明細`, [`結餘 ＝ 收入 ${formatMoney(c.newInc)} − 支出 ${formatMoney(c.exp)} ＝ ${formatMoney(c.balance)}`, `累積結餘（含前期 ${formatMoney(c.accBefore)}）＝ ${formatMoney(c.accBefore + c.balance)}`], [...incTxs, ...expTxs]);
@@ -2293,7 +2468,7 @@ create policy "own rows only" on public.fin_extras
           showDrilldown(`📅 ${m} 每月預算剩餘明細`,
             [...c.monthlyGroup.map(b => `${catIcon(b.category)} ${b.category}：預算 ${formatMoney(b.availableAmount)} − 已用 ${formatMoney(b.spentAmount)} ＝ 剩餘 ${formatMoney((Number(b.availableAmount)||0)-(Number(b.spentAmount)||0))}（${Math.round(budgetUsagePct(b.spentAmount, b.availableAmount))}%${b.noCarryover ? '・唔結轉' : '・結轉'}）`),
              `預算剩餘總額 ＝ 總預算 ${formatMoney(c.monthlyCapSum)} − 已用 ${formatMoney(c.monthlySpentSum)} ＝ ${formatMoney(c.budgetRemainingSum)}`],
-            c.monthTxs.filter(t => t.type === 'expense' && cats.has(t.category) && !isGoalDeposit(t)));
+            c.monthTxs.filter(t => isLedgerExpense(t, [...transferCatSet()]) && cats.has(t.category)));
         }
         else if (kind === 'goal') showDrilldown('🎯 目前目標總進度明細',
           [...c.goalGroup.map(g => `${catIcon(g.category)} ${g.category}：已儲 ${formatMoney(g.cumulativeSaved)} / 目標 ${formatMoney(g.availableAmount)}（${Math.round(budgetUsagePct(g.cumulativeSaved, g.availableAmount))}%）・尚欠 ${formatMoney(Math.max(0,(Number(g.availableAmount)||0)-(Number(g.cumulativeSaved)||0)))}`),
@@ -2304,9 +2479,9 @@ create policy "own rows only" on public.fin_extras
           const fixedTxs = expTxs.filter(t => String(t.note || '').includes('（固定項目）'));
           const fixedSum = fixedTxs.reduce((a, t) => a + (Number(t.amount) || 0), 0);
           showDrilldown(`🆓 ${m} 可自由運用明細`,
-            [`可自由運用 ＝ 收入 ${formatMoney(c.newInc)} − 支出 ${formatMoney(c.exp)} − 存入目標 ${formatMoney(c.goalDeposits)} ＝ ${formatMoney(c.free)}`,
+            [`可自由運用 ＝ 本月結餘 ＝ 收入 ${formatMoney(c.newInc)} − 支出 ${formatMoney(c.exp)} ＝ ${formatMoney(c.free)}（目前目標唔計入任何計算）`,
              `唔重複扣：已匯入固定支出 ${formatMoney(fixedSum)} 同預算分類已用 ${formatMoney(c.monthlySpentSum)} 都已經包含喺「支出」入面，所以唔會再扣多次。`],
-            [...expTxs, ...depTxs]);
+            expTxs);
         }
       }
       function renderQuickCatChips() {
@@ -2322,7 +2497,12 @@ create policy "own rows only" on public.fin_extras
         $('quickTypeExpense').className = `touch-btn rounded-lg px-5 text-base font-extrabold ${quickType === 'expense' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600'}`;
         $('quickTypeIncome').className = `touch-btn rounded-lg px-5 text-base font-extrabold ${quickType === 'income' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600'}`;
       }
+      let quickInFlight = false;
       async function submitQuick() {
+        if (quickInFlight) return; quickInFlight = true;
+        try { return await submitQuickInner(); } finally { quickInFlight = false; }
+      }
+      async function submitQuickInner() {
         const amount = safeNum($('quickAmount').value);
         if (!amount) { showStatus('請先輸入金額。', 'error'); $('quickAmount').focus(); return; }
         if (!confirmLargeAmount(amount)) return;
@@ -2345,7 +2525,7 @@ create policy "own rows only" on public.fin_extras
         } catch (e) { showStatus(sbError(e), 'error'); }
       }
 
-      const csvCell = v => { const s = String(v ?? '').replace(/\r?\n/g, ' '); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
+      const csvCell = v => { const s = String(v ?? '').replace(/\r?\n/g, ' '); const danger = typeof v === 'string' && /^[\s]*[=+\-@\t\r]/.test(s); return `"${(danger ? `'${s}` : s).replace(/"/g, '""')}"`; };
       function downloadFile(content, filename, type) {
         const url = URL.createObjectURL(new Blob([content], { type })), a = el('a', { href: url, download: filename });
         document.body.appendChild(a); a.click(); a.remove(); URL.revokeObjectURL(url);
@@ -2364,8 +2544,16 @@ create policy "own rows only" on public.fin_extras
       function sanitizeTx(raw) {
         const rawAmt = Number(raw?.amount);
         const amount = rawAmt < 0 ? -safeNum(Math.abs(rawAmt)) : safeNum(raw?.amount);
-        const _d=String(raw?.date||''); const date = (/^\d{4}-\d{2}-\d{2}$/.test(_d) && !isNaN(Date.parse(_d)) && new Date(_d+'T00:00:00Z').toISOString().slice(0,10)===_d) ? _d : today;
-        return amount ? { id: makeId(), type: raw.type === 'income' ? 'income' : 'expense', date, month: date.slice(0, 7), amount, category: clampStr(raw.category || '其他', 40), note: clampStr(raw.note, 120), allocation: clampStr(raw.allocation, 500), currency: clampStr(raw.currency || currency, 8), createdAt: new Date().toISOString() } : null;
+        const _d=String(raw?.date||''); const date = (/^\d{4}-\d{2}-\d{2}$/.test(_d) && !isNaN(Date.parse(_d)) && new Date(_d+'T00:00:00Z').toISOString().slice(0,10)===_d) ? _d : null;
+        if (!date || !amount) return null;
+        const allocRaw = String(raw.allocation || '').slice(0, 2000);
+        let amt = amount;
+        if (allocRaw.startsWith('L1:')) { try { const m = JSON.parse(allocRaw.slice(3));
+          if (!LEDGER_KINDS.includes(m.kind)) return null;
+          amt = m.kind === 'refund' ? -Math.abs(amount) : Math.abs(amount);
+        } catch { return null; } }
+        else if (raw.type === 'income') amt = Math.abs(amount);
+        return { id: makeId(), type: raw.type === 'income' ? 'income' : 'expense', date, month: date.slice(0, 7), amount: amt, category: clampStr(raw.category || '其他', 40), note: clampStr(raw.note, 120), allocation: allocRaw, currency: clampStr(raw.currency || currency, 8), createdAt: new Date().toISOString() };
       }
 
       function sanitizeBudget(raw) {
@@ -2384,22 +2572,40 @@ create policy "own rows only" on public.fin_extras
         try {
           const parsed = JSON.parse(await file.text());
           if (!Array.isArray(parsed?.transactions) || !Array.isArray(parsed?.budgets)) return showStatus('備份檔格式不正確。', 'error');
+          if (parsed.transactions.length > 2000 || parsed.budgets.length > 500)
+            return showStatus(`備份太大：${parsed.transactions.length} 筆收支、${parsed.budgets.length} 筆預算，超過匯入上限（2000/500），已拒絕，唔會靜默截斷。`, 'error');
+          if (!window.confirm(`匯入備份？會合併入現有資料（重複收支會跳過）：${parsed.transactions.length} 筆收支、${parsed.budgets.length} 筆預算／目標。`)) return;
           const _seenTx = new Set(transactions.map(t => [t.date,t.type,Math.round(Number(t.amount)*100),t.category,t.note||''].join('|'))); const cleanTxs = parsed.transactions.slice(0, 2000).map(sanitizeTx).filter(Boolean).filter(t => { const k=[t.date,t.type,Math.round(Number(t.amount)*100),t.category,t.note||''].join('|'); if (_seenTx.has(k)) return false; _seenTx.add(k); return true; });
-          const cleanBudgets = parsed.budgets.slice(0, 500).map(sanitizeBudget).filter(Boolean);
+          const _seenBud = new Set(budgets.map(b => [b.month, b.category, Boolean(b.isSavings), Math.round(Number(b.amount)*100)].join('|')));
+          const cleanBudgets = parsed.budgets.slice(0, 500).map(sanitizeBudget).filter(Boolean)
+            .filter(b => { const k=[b.month,b.category,Boolean(b.isSavings),Math.round(Number(b.amount)*100)].join('|');
+              if (_seenBud.has(k)) return false; _seenBud.add(k); return true; });
 
-          if (Array.isArray(parsed.quickChips)) quickChips = parsed.quickChips;
-          if (Array.isArray(parsed.recurringTemplates)) recurringTemplates = parsed.recurringTemplates;
-          if (parsed.customFxRates && typeof parsed.customFxRates === 'object') customFxRates = parsed.customFxRates;
-          if (parsed.budgetKinds && typeof parsed.budgetKinds === 'object') budgetKindOverrides = parsed.budgetKinds;
-          if (parsed.budgetNoCarry && typeof parsed.budgetNoCarry === 'object') budgetNoCarryOverrides = parsed.budgetNoCarry;
-          if (typeof parsed.currency === 'string' && parsed.currency) currency = parsed.currency;
+          if (Array.isArray(parsed.quickChips)) quickChips = parsed.quickChips.filter(c => c && typeof c === 'object' && safeNum(c.amount))
+            .slice(0,100).map(c => ({ id: clampStr(c.id,60) || makeId(), type: c.type === 'income' ? 'income' : 'expense',
+              category: clampStr(c.category || '其他',40), amount: safeNum(c.amount), label: clampStr(c.label || c.category,20),
+              accountId: clampStr(c.accountId,60) || undefined }));
+          if (Array.isArray(parsed.recurringTemplates)) recurringTemplates = parsed.recurringTemplates.filter(c => c && typeof c === 'object' && safeNum(c.amount) && clampStr(c.note,80))
+            .slice(0,100).map(c => ({ id: clampStr(c.id,60) || makeId(), type: c.type === 'income' ? 'income' : 'expense',
+              category: clampStr(c.category || '其他',40), amount: safeNum(c.amount),
+              day: Math.min(31, Math.max(1, Math.round(Number(c.day)||1))), note: clampStr(c.note,80),
+              accountId: clampStr(c.accountId,60) || undefined }));
+          if (parsed.customFxRates && typeof parsed.customFxRates === 'object' && !Array.isArray(parsed.customFxRates))
+            customFxRates = Object.fromEntries(Object.entries(parsed.customFxRates)
+              .filter(([k,v]) => /^[A-Z]{3}_[A-Z]{3}$/.test(k) && Number(v) > 0 && Number(v) < 1000000)
+              .map(([k,v]) => [k, Number(v)]));
+          if (parsed.budgetKinds && typeof parsed.budgetKinds === 'object' && !Array.isArray(parsed.budgetKinds))
+            budgetKindOverrides = Object.fromEntries(Object.entries(parsed.budgetKinds).filter(([,v]) => typeof v === 'boolean').slice(0,500));
+          if (parsed.budgetNoCarry && typeof parsed.budgetNoCarry === 'object' && !Array.isArray(parsed.budgetNoCarry))
+            budgetNoCarryOverrides = Object.fromEntries(Object.entries(parsed.budgetNoCarry).filter(([,v]) => typeof v === 'boolean').slice(0,500));
+          if (typeof parsed.currency === 'string' && /^[A-Z]{3}$/.test(parsed.currency)) currency = parsed.currency;
           savePrefs();
           if (parsed.financeExtras && typeof parsed.financeExtras === 'object' && typeof restoreFinanceExtras === 'function') { restoreFinanceExtras(parsed.financeExtras); applyExtrasPrefs(); }
           if (parsed.budgetMilestones && typeof parsed.budgetMilestones === 'object') Object.entries(parsed.budgetMilestones).forEach(([cat, entry]) => setGoalMilestones(cat, Array.isArray(entry) ? entry : (entry?.values || []), Array.isArray(entry) ? 'amount' : (entry?.mode || 'percent')));
           if (parsed.goalDates && typeof parsed.goalDates === 'object') { goalDates = {}; Object.entries(parsed.goalDates).forEach(([k, v]) => { if (/^\d{4}-\d{2}$/.test(String(v))) goalDates[stripBudgetPrefix(k)] = String(v); }); savePrefs(); }
           if (parsed.budgetPaused && typeof parsed.budgetPaused === 'object') { Object.entries(parsed.budgetPaused).forEach(([cat, info]) => { if (info?.paused) budgetPausedMap[stripBudgetPrefix(cat)] = { paused: true, sinceMonth: clampStr(info.sinceMonth || monthNow, 10), note: clampStr(info.note || '', 80) }; }); savePrefs(); }
 
-          if (browserStorageMode) { transactions = cleanTxs; budgets = cleanBudgets; saveLocal(); renderAll(); showStatus(`已安全還原 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標。`, 'success'); }
+          if (browserStorageMode) { transactions = [...cleanTxs, ...transactions]; budgets = [...budgets, ...cleanBudgets]; saveLocal(); renderAll(); showStatus(`已合併匯入 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標（重複已跳過）。`, 'success'); }
           else {
             showStatus(`正在批次寫入 ${cleanTxs.length} 筆收支與 ${cleanBudgets.length} 筆預算／目標…`, 'info');
             await sbBatchInsert('transactions', cleanTxs.map(tx => ({ user_id: sbUserId, type: tx.type, date: tx.date, month: tx.month, amount: tx.amount, category: tx.category, note: tx.note, allocation: tx.allocation, currency: tx.currency })));
@@ -2457,7 +2663,7 @@ create policy "own rows only" on public.fin_extras
         if (!confirmLargeAmount(amount, '預算／目標金額')) return;
         const btn = $('budgetSubmit'); btn.disabled = true; btn.textContent = '儲存中…';
         try {
-          const existing = budgets.find(b => b.month === month && b.category === category);
+          const existing = budgets.find(b => b.month === month && b.category === category && !b.isSavings);
           if (browserStorageMode) {
             const id = existing?.id || makeId(); setBudgetOverrides(id, category, isSavings, noCarryover);
             budgets = existing ? budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, category: encodedCategory, amount, currency, isSavings, noCarryover }) : b) : [...budgets, decodeBudgetRecord({ id, category: encodedCategory, amount, month, currency, isSavings, noCarryover, createdAt: new Date().toISOString() })];
@@ -2488,8 +2694,13 @@ create policy "own rows only" on public.fin_extras
       function readSbInputs() {
         const cleanUrl = normalizeSupabaseUrl($('sbUrlInput').value); $('sbUrlInput').value = cleanUrl;
         const key = $('sbAnonKeyInput').value.trim(), prefix = $('sbTablePrefix').value.trim();
-        if (!/^https:\/\/[a-zA-Z0-9.-]+/.test(cleanUrl)) throw new Error('請輸入有效的 Supabase Project URL（https://...supabase.co）。');
+        let _u; try { _u = new URL(cleanUrl); } catch { throw new Error('請輸入有效的 Supabase Project URL（https://...supabase.co）。'); }
+        if (_u.protocol !== 'https:' || _u.username || _u.password || !/^[a-z0-9-]+\.supabase\.co$/i.test(_u.hostname))
+          throw new Error('Supabase URL 必須係 https://<project>.supabase.co，唔好加帳號密碼。');
         if (key.length < 20) throw new Error('請輸入有效的 Supabase Publishable 或 Anon Key。');
+        if (/^sb_secret_/i.test(key)) throw new Error('唔好貼 secret / service_role key！只可以用 publishable / anon key。');
+        try { const _parts = key.split('.'); if (_parts.length === 3) { const _payload = JSON.parse(atob(_parts[1].replace(/-/g,'+').replace(/_/g,'/')));
+          if (_payload.role === 'service_role') throw new Error('唔好貼 service_role key！只可以用 anon key，唔係會繞過 RLS。'); } } catch (e) { if (/service_role/.test(e.message)) throw e; }
         if (!/^[a-zA-Z0-9_]{0,24}$/.test(prefix)) throw new Error('資料表前綴僅限英數字與底線（例如 fin_）。');
         sbUrl = cleanUrl; sbAnonKey = key; sbPrefix = prefix; savePrefs();
       }
@@ -2507,7 +2718,7 @@ create policy "own rows only" on public.fin_extras
             localStorage.setItem(KEYS.sbSession, JSON.stringify({ accessToken: sbAccessToken, refreshToken: sbRefreshToken, userId: sbUserId }));
             setConnectedUI(true); await loadAccountData();
           } else showStatus('註冊成功！請前往電郵點擊驗證連結後再點選「登入」。', 'success');
-        } catch (err) { if (endpoint.includes('token')) setConnectedUI(false); showStatus(err?.status ? sbError(err) : err.message, 'error'); }
+        } catch (err) { $('sbPassword').value = ''; if (endpoint.includes('token')) setConnectedUI(Boolean(sbAccessToken)); showStatus(err?.status ? sbError(err) : err.message, 'error'); }
         finally { btn.disabled = false; btn.textContent = idleText; }
       }
 
@@ -2515,7 +2726,16 @@ create policy "own rows only" on public.fin_extras
       $('sbSignupButton').addEventListener('click', () => handleAuth('/auth/v1/signup', $('sbSignupButton'), '註冊', '註冊中…'));
       $('footerLogoutBtn').addEventListener('click', async () => {
         try { if (sbAccessToken && sbUrl && sbAnonKey) await sbRequest('/auth/v1/logout', { method: 'POST' }, false); } catch {}
-        sbAccessToken = ''; sbRefreshToken = ''; sbUserId = ''; Object.values(KEYS).forEach(k=>{try{localStorage.removeItem(k)}catch{}}); try{localStorage.removeItem('financeExtrasV1');localStorage.removeItem('financeExtrasMetaV1')}catch{} try{financeExtras=fxDefault();fxMeta={updatedAt:{},dirty:{}};fxSnapshot={};}catch{} transactions=[]; budgets=[]; setConnectedUI(false); renderAll();
+        opEpoch++; autoTimers.forEach(t => clearTimeout(t)); autoTimers = [];
+        sbAccessToken = ''; sbRefreshToken = ''; sbUserId = '';
+        Object.values(KEYS).forEach(k=>{ if (k !== KEYS.sbConfig) try{localStorage.removeItem(k)}catch{} });
+        try{localStorage.removeItem('financeExtrasV1');localStorage.removeItem('financeExtrasMetaV1');localStorage.removeItem('fin_last_account')}catch{}
+        try{financeExtras=fxDefault();fxMeta={updatedAt:{},dirty:{}};fxSnapshot={}; FX_SYNC_KEYS.forEach(k=>{fxSnapshot[k]=JSON.stringify(financeExtras[k]??null)});}catch{}
+        transactions=[]; budgets=[]; quickChips=[...DEFAULT_CHIPS]; recurringTemplates=[]; customFxRates={};
+        budgetKindOverrides={}; budgetNoCarryOverrides={}; budgetMilestonesMap={}; budgetPausedMap={}; goalDates={};
+        selectedIds.clear(); undoState=null; repeatCandidate=null; lastAccountId='cash'; browserStorageMode=true;
+        window.__subAutoRan=false; fxAutoRan=false;
+        savePrefs(); saveLocal(); setConnectedUI(false); renderQuickChips(); renderAll();
         showStatus('已登出並清除本機財務資料，請重新登入以同步雲端資料。', 'info');
       });
 
@@ -2756,7 +2976,8 @@ create policy "own rows only" on public.fin_extras
             updated_at: new Date(fxMeta.updatedAt[k] || Date.now()).toISOString() }));
           await sbRequest(`/rest/v1/${encodeURIComponent(tblName('extras'))}?on_conflict=user_id,key`,
             { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify(rows) });
-          keys.forEach(k => { delete fxMeta.dirty[k]; }); fxSaveMeta();
+          keys.forEach(k => { const row = rows.find(r => r.key === k);
+            if (row && JSON.stringify(financeExtras[k] ?? null) === JSON.stringify(row.data ?? null)) delete fxMeta.dirty[k]; }); fxSaveMeta();
           fxSyncStatus('✅ 全部資料已同步去雲端，其他裝置登入同一帳戶就會見到。');
         } catch (e) {
           if (e?.status === 404 || /relation .* does not exist|PGRST205|Could not find the table/i.test(String(e?.message || ''))) {
@@ -2766,8 +2987,15 @@ create policy "own rows only" on public.fin_extras
           throw e;
         } finally { fxSyncing = false; }
       }
+      let fxSyncPromise = null;
       async function syncFinanceExtras() {
-        if (!sbAccessToken || !sbUserId) return;
+        if (fxSyncPromise) return fxSyncPromise;
+        fxSyncPromise = syncFinanceExtrasInner().finally(() => { fxSyncPromise = null; });
+        return fxSyncPromise;
+      }
+      async function syncFinanceExtrasInner() {
+        if (!sbAccessToken || !sbUserId || resetInProgress) return;
+        const epoch0 = opEpoch, user0 = sbUserId;
         fxSyncStatus('⏳ 全部資料同步中…');
         let cloudRows;
         try {
@@ -2782,6 +3010,7 @@ create policy "own rows only" on public.fin_extras
           return;
         }
         fxTableMissing = false;
+        if (epoch0 !== opEpoch || user0 !== sbUserId) return;
         const merged = mergeFinanceExtras(financeExtras, fxMeta.updatedAt, Array.isArray(cloudRows) ? cloudRows : []);
         financeExtras = { ...fxDefault(), ...merged.data };
         FX_SYNC_KEYS.forEach(k => {
@@ -2798,17 +3027,31 @@ create policy "own rows only" on public.fin_extras
       document.addEventListener('visibilitychange', () => { if (!document.hidden && sbAccessToken && sbUserId && !fxTableMissing) syncFinanceExtras().catch(() => {}); });
       const fxSqlCopyBtn = document.getElementById('fxSyncSqlCopy');
       if (fxSqlCopyBtn) fxSqlCopyBtn.addEventListener('click', async () => {
-        const ta = document.getElementById('fxSyncSql');
+        const ta = document.getElementById('fxSyncSql'); ta.value = ta.value.replace(/fin_/g, /^[a-zA-Z0-9_]{0,24}$/.test(sbPrefix) ? sbPrefix : 'fin_');
         try { await navigator.clipboard.writeText(ta.value); showStatus('建表 SQL 已複製，去 Supabase SQL Editor 貼上㩒 Run。', 'success'); }
         catch { ta.select(); showStatus('複製唔到，請長按 SQL 文字手動複製。', 'error'); }
       });
-      function restoreFinanceExtras(raw) { const clean={}; if(raw&&typeof raw==='object'&&!Array.isArray(raw)){ for(const [k,v] of Object.entries(raw)){ if(['__proto__','constructor','prototype'].includes(k)) continue; clean[k]=Array.isArray(v)?v.slice(0,500):(v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([kk])=>!['__proto__','constructor','prototype'].includes(kk)).slice(0,200)):v); } } financeExtras = { ...fxDefault(), ...clean }; fxSnapshot = {}; saveFinanceExtras(); }
+      function restoreFinanceExtras(raw) { const clean={};
+        const arrKeys = ['accounts','transfers','subscriptions','installments','debts','reminders','allocRules','allocApplied','goalOrder','fixedDeposits','quickChips','recurringTemplates','deletedAccounts'];
+        if (raw && typeof raw === 'object' && !Array.isArray(raw)) {
+          for (const k of FX_SYNC_KEYS) { if (!(k in raw)) continue; const v = raw[k];
+            if (arrKeys.includes(k)) { if (!Array.isArray(v)) continue;
+              clean[k] = v.filter(x => x && typeof x === 'object' && !Array.isArray(x)).slice(0,500)
+                .map(x => Object.fromEntries(Object.entries(x).filter(([kk]) => !['__proto__','constructor','prototype'].includes(kk)))); }
+            else if (k === 'autoRecurring') clean[k] = Boolean(v);
+            else if (v && typeof v === 'object' && !Array.isArray(v))
+              clean[k] = Object.fromEntries(Object.entries(v).filter(([kk]) => !['__proto__','constructor','prototype'].includes(kk)).slice(0,200));
+          } }
+        if (clean.resetMarker && financeExtras.resetMarker
+          && Number(clean.resetMarker.at || 0) < Number(financeExtras.resetMarker.at || 0))
+          clean.resetMarker = financeExtras.resetMarker;
+        financeExtras = { ...fxDefault(), ...clean }; fxSnapshot = {}; saveFinanceExtras(); }
       /*__PURE2_START__*/
       const fxToMain = (amount, curr, main, rates) => { const a = Number(amount) || 0; if (!curr || curr === main) return a; const r = rates && rates[`${curr}_${main}`]; return r > 0 ? a * r : a; };
       function netWorthCalc(accounts, main, rates, deposits = [], opts = {}) {
         const b = { cash: 0, bank: 0, ewallet: 0, otherAssets: 0, depositPrincipal: 0, depositAccrued: 0,
           goalSaved: 0, receivable: 0, card: 0, loan: 0, installmentRemaining: 0, payable: 0 };
-        (accounts || []).forEach(a => { const rawBal = Number(a.derived ?? a.balance) || 0; const v = fxToMain((a.type === 'card' || a.type === 'loan') ? Math.abs(rawBal) : rawBal, a.currency, main, rates);
+        (accounts || []).forEach(a => { const rawBal = Number(a.derived ?? a.balance) || 0; const v = fxToMain(rawBal, a.currency, main, rates);
           if (a.type === 'card') b.card += v;
           else if (a.type === 'loan') b.loan += v;
           else if (a.type === 'cash') b.cash += v;
@@ -2819,7 +3062,7 @@ create policy "own rows only" on public.fin_extras
         (deposits || []).filter(d => !d.status || d.status === 'active').forEach(d => {
           const c = typeof fixedDepositCalc === 'function' ? fixedDepositCalc(d, todayStr) : null;
           const principal = c ? c.principal : Math.abs(Number(d.principal) || 0);
-          const accrued = c ? principal * c.rate / 100 * c.elapsedDays / 365 : 0;
+          const accrued = c ? (c.accruedInterest ?? principal * c.rate / 100 * c.elapsedDays / 365) : 0;
           b.depositPrincipal += fxToMain(principal, d.currency, main, rates);
           b.depositAccrued += fxToMain(accrued, d.currency, main, rates);
         });
@@ -2833,8 +3076,9 @@ create policy "own rows only" on public.fin_extras
           const paid = Math.min(months, Math.max(0, Number(it.paid) || 0));
           return sum + Math.max(0, total - total / months * paid);
         }, 0);
-        const assets = b.cash + b.bank + b.ewallet + b.otherAssets + b.depositPrincipal + b.depositAccrued + b.goalSaved + b.receivable;
-        const liabilities = b.card + b.loan + b.installmentRemaining + b.payable;
+        const negLiab = Math.min(0, b.card) + Math.min(0, b.loan);
+        const assets = b.cash + b.bank + b.ewallet + b.otherAssets + b.depositPrincipal + b.depositAccrued + b.goalSaved + b.receivable - negLiab;
+        const liabilities = Math.max(0, b.card) + Math.max(0, b.loan) + b.installmentRemaining + b.payable;
         return { ...b, assets, liabilities, net: assets - liabilities };
       }
       const addMonthsStr = (dateStr, months) => { const [y, m, d] = String(dateStr || '').split('-').map(Number);
@@ -2847,14 +3091,17 @@ create policy "own rows only" on public.fin_extras
         const totalDays = Math.max(0, Math.round((Date.parse(maturity + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 86400000) || 0);
         const elapsedDays = Math.max(0, Math.min(totalDays, Math.round((Date.parse(String(todayStr) + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 86400000) || 0));
         const remainDays = Math.round((Date.parse(maturity + 'T00:00:00Z') - Date.parse(String(todayStr) + 'T00:00:00Z')) / 86400000);
-        const interest = principal * rate / 100 * totalDays / 365;
+        const interest = principal * rate / 100 * totalDays / 365; // 到期總利息
+        const accruedInterest = principal * rate / 100 * elapsedDays / 365; // 已累計利息（至今）
+        const remainingInterest = interest - accruedInterest; // 尚餘未累計利息，三數加得返
         return { principal, rate, start, maturity, totalDays, elapsedDays, remainDays, interest,
+          totalInterest: interest, accruedInterest, remainingInterest,
           total: principal + interest, progressPct: totalDays > 0 ? elapsedDays / totalDays * 100 : 0,
           matured: Number.isFinite(remainDays) && remainDays <= 0 };
       }
       function fdSettlementCalc(d, mode, actualInterest, todayStr) {
         const c = fixedDepositCalc(d, todayStr);
-        const elapsedInterest = c.principal * c.rate / 100 * c.elapsedDays / 365;
+        const elapsedInterest = c.accruedInterest;
         const interest = mode === 'early' ? Math.max(0, Number(actualInterest) || 0) : elapsedInterest;
         const round2 = v => Math.round(v * 100) / 100;
         if (mode === 'payout' || mode === 'early')
@@ -2863,10 +3110,14 @@ create policy "own rows only" on public.fin_extras
           return { principal: c.principal, interest: round2(interest), income: round2(interest), newPrincipal: c.principal, ends: false };
         return { principal: c.principal, interest: round2(interest), income: 0, newPrincipal: round2(c.principal + interest), ends: false };
       }
-      const subMonthlyCalc = subs => (subs || []).reduce((s, x) => s + (x.cycle === 'yearly' ? (Number(x.amount) || 0) / 12 : (Number(x.amount) || 0)), 0);
-      const installmentCalc = it => { const total = Number(it.total) || 0, months = Math.max(1, Number(it.months) || 1), paid = Math.min(months, Math.max(0, Number(it.paid) || 0));
-        return { monthly: total / months, remaining: total - total / months * paid, paid, months }; };
+      const subMonthlyCalc = subs => (subs || []).reduce((s, x) => s + Math.max(0, Number(x && x.amount) || 0) / (x && x.cycle === 'yearly' ? 12 : 1), 0);
+      const installmentCalc = it => { const total = Math.max(0, Number(it && it.total) || 0), months = Math.max(1, Math.round(Number(it && it.months) || 1)), paid = Math.min(months, Math.max(0, Math.round(Number(it && it.paid) || 0)));
+        const monthly = paid >= months ? 0 : Math.round((total - Math.round(total / months * 100) / 100 * paid) / Math.max(1, months - paid) * 100) / 100;
+        return { monthly: paid === months - 1 ? Math.max(0, Math.round((total - Math.round(total / months * 100) / 100 * paid) * 100) / 100) : Math.round(total / months * 100) / 100, remaining: Math.max(0, Math.round((total - Math.round(total / months * 100) / 100 * paid) * 100) / 100), paid, months }; };
       function healthScoreCalc({ savingsRate = null, budgetPct = null, emergencyMonths = 0 }) {
+        if (!Number.isFinite(savingsRate)) savingsRate = null;
+        if (!Number.isFinite(budgetPct)) budgetPct = null;
+        if (!Number.isFinite(emergencyMonths)) emergencyMonths = 0;
         const save = savingsRate == null ? 0 : Math.max(0, Math.min(40, savingsRate / 30 * 40));
         const bud = budgetPct == null ? 15 : budgetPct <= 100 ? 30 : Math.max(0, 30 - (budgetPct - 100) * 0.6);
         const emg = Math.max(0, Math.min(30, (Number(emergencyMonths) || 0) / 6 * 30));
@@ -2883,8 +3134,8 @@ create policy "own rows only" on public.fin_extras
           const m = txMonthOf(t); byMonth[m] = byMonth[m] || { income: 0, expense: 0 };
           if (isLedgerIncome(t, transferCats)) { income += Math.abs(Number(t.amount) || 0); byMonth[m].income += Math.abs(Number(t.amount) || 0); }
           else if (ledgerKind(t, transferCats) === 'goalDeposit') deposits += Math.abs(Number(t.amount) || 0);
-          else if (isLedgerExpense(t, transferCats)) { expense += Number(t.amount) || 0; byMonth[m].expense += Number(t.amount) || 0;
-            const c = String(t.category || '其他'); byCat[c] = (byCat[c] || 0) + (Number(t.amount) || 0); }
+          else if (isLedgerExpense(t, transferCats)) { expense += expenseAmount(t, transferCats); byMonth[m].expense += expenseAmount(t, transferCats);
+            const c = String(t.category || '其他'); byCat[c] = (byCat[c] || 0) + expenseAmount(t, transferCats); }
         });
         const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0] || null;
         const months = Object.entries(byMonth).map(([month, v]) => ({ month, balance: v.income - v.expense })).sort((a, b) => b.balance - a.balance);
@@ -2911,7 +3162,7 @@ create policy "own rows only" on public.fin_extras
         { id: 'quick', label: '⚡ 快捷標籤・固定範本' }
       ];
       const RESET_SCOPE_EXTRAS = {
-        tx: [], monthly: ['budgetKinds', 'budgetNoCarry'],
+        tx: ['allocApplied'], monthly: ['budgetKinds', 'budgetNoCarry'],
         goals: ['allocRules', 'allocApplied', 'goalOrder', 'budgetKinds', 'budgetNoCarry', 'budgetMilestones', 'budgetPaused', 'goalDates'],
         accounts: ['accounts', 'transfers'], deposits: ['fixedDeposits'],
         subs: ['subscriptions', 'installments'], debts: ['debts', 'reminders'],
@@ -2949,7 +3200,7 @@ create policy "own rows only" on public.fin_extras
           ? -Math.abs(Number(a.openingBalance ?? a.balance) || 0) : (Number(a.openingBalance ?? a.balance) || 0)), 0);
         const dep = (deposits || []).filter(d => !d.status || d.status === 'active')
           .reduce((s, d) => { const c = fixedDepositCalc(d, todayStr || d.startDate || '');
-            return s + c.principal + c.principal * c.rate / 100 * c.elapsedDays / 365; }, 0);
+            return s + c.principal + c.accruedInterest; }, 0);
         return Math.round((acc + dep) * 100) / 100;
       }
       function buildResetPlan(st, scopes, ts, cloudApplied) {
@@ -2962,7 +3213,9 @@ create policy "own rows only" on public.fin_extras
         let budgetKinds = { ...(st.budgetKinds || {}) }, budgetNoCarry = { ...(st.budgetNoCarry || {}) };
         let budgetMilestones = { ...(st.budgetMilestones || {}) }, budgetPaused = { ...(st.budgetPaused || {}) };
         let goalDates = { ...(st.goalDates || {}) };
-        if (sel.has('tx')) { clearedIds.tx = idsOf(transactions); transactions = []; }
+        if (sel.has('tx')) { clearedIds.tx = idsOf(transactions); transactions = [];
+          clearedIds.allocApplied = [...new Set([...(clearedIds.allocApplied || []), ...(extras.allocApplied || [])])];
+          extras.allocApplied = []; }
         const clearedBudgets = budgets.filter(b => (b.isSavings && sel.has('goals')) || (!b.isSavings && sel.has('monthly')));
         if (clearedBudgets.length || sel.has('monthly') || sel.has('goals')) {
           clearedIds.budgets = idsOf(clearedBudgets);
@@ -3001,10 +3254,21 @@ create policy "own rows only" on public.fin_extras
           clearedIds.quickChips = idsOf(quickChips); clearedIds.recurringTemplates = idsOf(recurringTemplates);
           quickChips = []; recurringTemplates = []; extras.autoRecurring = false;
         }
-        extras.quickChips = quickChips; extras.recurringTemplates = recurringTemplates;
-        extras.budgetKinds = budgetKinds; extras.budgetNoCarry = budgetNoCarry;
-        extras.budgetMilestones = budgetMilestones; extras.budgetPaused = budgetPaused; extras.goalDates = goalDates;
-        const marker = { at: ts, scopes: [...sel], cloudApplied: Boolean(cloudApplied),
+        if (sel.has('quick')) { extras.quickChips = quickChips; extras.recurringTemplates = recurringTemplates; }
+        if (sel.has('monthly') || sel.has('goals')) { extras.budgetKinds = budgetKinds; extras.budgetNoCarry = budgetNoCarry; }
+        if (sel.has('goals')) { extras.budgetMilestones = budgetMilestones; extras.budgetPaused = budgetPaused; extras.goalDates = goalDates; }
+        if (sel.size >= 8) { extras.customFxRates = {}; extras.fxUpdatedAt = {}; extras.appPrefs = null; extras.netWorthPrefs = null;
+          clearedIds.accounts = [...new Set([...(clearedIds.accounts || []),
+            ...((extras.deletedAccounts || []).map(t => t && t.id).filter(v => v != null))])];
+          extras.deletedAccounts = []; }
+        const prevMarker = validResetMarker(extras.resetMarker);
+        if (prevMarker) {
+          Object.entries(prevMarker.clearedIds || {}).forEach(([k, ids]) => {
+            clearedIds[k] = [...new Set([...(clearedIds[k] || []), ...(Array.isArray(ids) ? ids : [])])]; });
+          (prevMarker.clearedNames || []).forEach(n => clearedNames.add(String(n)));
+        }
+        const marker = { at: ts, scopes: [...new Set([...(prevMarker ? prevMarker.scopes : []), ...sel])],
+          cloudApplied: Boolean(cloudApplied) || Boolean(prevMarker && prevMarker.cloudApplied),
           clearedIds, clearedNames: [...clearedNames] };
         extras.resetMarker = marker;
         const pushKeys = [...new Set([...sel].flatMap(id => RESET_SCOPE_EXTRAS[id]))];
@@ -3040,7 +3304,7 @@ create policy "own rows only" on public.fin_extras
             return !ids.has(String(item));
           });
           if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v)
-            .filter(([kk]) => !clearedNames.has(String(kk)) && !ids.has(String(kk))));
+            .filter(([kk]) => !ids.has(String(kk)) && (ts && ts > Number(eff.at) ? true : !clearedNames.has(String(kk)))));
           return v;
         };
         const data = {}, updatedAt = {}, pushKeys = [];
@@ -3112,12 +3376,34 @@ create policy "own rows only" on public.fin_extras
         if (tomb.size) {
           data.deletedAccounts = [...tomb.values()];
           const before = JSON.stringify(data.accounts || []);
-          data.accounts = (data.accounts || []).filter(a => !tomb.has(String(a && a.id)));
+          data.accounts = (data.accounts || []).filter(a => { const t = tomb.get(String(a && a.id)); if (!t) return true;
+            return Number(a && a.createdAt) > Number(t.at || 0); });
           if (JSON.stringify(data.accounts) !== before && !pushKeys.includes('accounts')) pushKeys.push('accounts');
           if (JSON.stringify(data.deletedAccounts) !== JSON.stringify((cloud.deletedAccounts && cloud.deletedAccounts.data) || null)
             && !pushKeys.includes('deletedAccounts')) pushKeys.push('deletedAccounts');
         }
         if (Array.isArray(data.accounts)) {
+          /* A corrected account (newer correctedAt) wins over an old device's
+             copy of the same account, whichever side won the whole-array merge. */
+          const corrTs = a => Number(a && (a.correctedAt || a.updatedAt)) || 0;
+          const versions = new Map();
+          [...(Array.isArray(local && local.accounts) ? local.accounts : []),
+           ...(Array.isArray(cloud.accounts && cloud.accounts.data) ? cloud.accounts.data : [])]
+            .forEach(a => { if (!a || a.id == null) return;
+              if (eff && (clearedIds.accounts || []).map(String).includes(String(a.id))
+                && !(Number(a.createdAt) > Number(eff.at))) return;
+              const _tomb = tomb.get(String(a.id));
+              if (_tomb && !(Number(a.createdAt) > Number(_tomb.at || 0))) return;
+              const prev = versions.get(String(a.id));
+              if (!prev || corrTs(a) > corrTs(prev)) versions.set(String(a.id), a); });
+          let correctedChanged = false;
+          data.accounts = data.accounts.map(a => {
+            const best = a && versions.get(String(a.id));
+            if (best && corrTs(best) > corrTs(a)) { correctedChanged = true; return best; }
+            return a;
+          });
+          if (correctedChanged && JSON.stringify(data.accounts) !== JSON.stringify((cloud.accounts && cloud.accounts.data) || null)
+            && !pushKeys.includes('accounts')) pushKeys.push('accounts');
           const dd = dedupeAccounts(data.accounts);
           if (dd.duplicates.length) { data.accounts = dd.accounts;
             if (!pushKeys.includes('accounts')) pushKeys.push('accounts'); }
@@ -3156,7 +3442,7 @@ create policy "own rows only" on public.fin_extras
         normalizeAccounts();
         return ledgerCalc({ txs: transactions, accounts: allAccounts(), deposits: financeExtras.fixedDeposits || [],
           debts: financeExtras.debts || [], installments: financeExtras.installments || [],
-          transferCats: [...transferCatSet()], today, fdCalc: (d, t) => fixedDepositCalc(d, t) });
+          transferCats: [...transferCatSet()], today, fdCalc: (d, t) => fixedDepositCalc(d, t), rates: fxRates(), mainCurrency: currency });
       }
       function accountOptionsHtml(selected) {
         return allAccounts().map(a => `<option value="${escapeHtml(a.id)}" ${a.id === selected ? 'selected' : ''}>${accIcon(a.type)} ${escapeHtml(a.name)}</option>`).join('');
@@ -3235,23 +3521,89 @@ create policy "own rows only" on public.fin_extras
           showStatus(`已刪除帳戶「${a.name}」，淨資產已更新並同步。`, 'success');
         } catch (err) { showStatus(sbError(err), 'error'); }
       }
+      let accCorrectCtx = null;
+      function openAccountCorrection(a, month) {
+        const led = currentLedger();
+        const rates = fxRates();
+        const nw = netWorthCalc(led.accounts.map(a => ({ ...a, currency })), currency, rates, financeExtras.fixedDeposits,
+          { today, debts: financeExtras.debts, installments: financeExtras.installments });
+        const isLiab = a.type === 'card' || a.type === 'loan';
+        accCorrectCtx = { id: a.id, name: a.name, type: a.type, currency,
+          accountCurrency: a.currency || currency,
+          current: Number(a.derived) || 0, opening: Number(a.openingBalance) || 0,
+          isLiab, netBefore: nw.net, month, fxRate: 1,
+          rateToMain: fxToMain(1, a.currency || currency, currency, rates) };
+        $('accCorrectTitle').textContent = `校正「${a.name}」${isLiab ? '欠款' : '結餘'}`;
+        $('accCorrectCurrent').textContent = `${accCorrectCtx.currency} ${accCorrectCtx.current.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+        $('accCorrectInput').value = String(Math.round(accCorrectCtx.current * 100) / 100);
+        $('accCorrectInput').min = isLiab ? '0' : '';
+        $('accCorrectPanel').classList.remove('hidden');
+        updateAccountCorrectionPreview();
+        $('accCorrectPanel').scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'center' });
+        setTimeout(() => { try { $('accCorrectInput').focus(); $('accCorrectInput').select(); } catch {} }, 60);
+      }
+      function updateAccountCorrectionPreview() {
+        if (!accCorrectCtx) return;
+        const raw = $('accCorrectInput').value;
+        const desired = raw === '' ? NaN : Number(raw);
+        if (!Number.isFinite(desired) || (accCorrectCtx.isLiab && desired < 0)) {
+          $('accCorrectDiff').textContent = '—';
+          $('accCorrectPreview').textContent = accCorrectCtx.isLiab ? '請輸入正確欠款（0 或以上）。' : '請輸入正確結餘。';
+          $('accCorrectSave').disabled = true; return;
+        }
+        const c = accountCorrectionCalc({ current: accCorrectCtx.current, desired,
+          opening: accCorrectCtx.opening, isLiability: accCorrectCtx.isLiab,
+          netBefore: accCorrectCtx.netBefore, fxRate: accCorrectCtx.fxRate });
+        $('accCorrectDiff').textContent = `${c.diff > 0 ? '+' : ''}${accCorrectCtx.currency} ${c.diff.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`;
+        $('accCorrectDiff').className = `text-lg font-black ${c.diff < 0 ? 'text-rose-600' : c.diff > 0 ? 'text-emerald-700' : ''}`;
+        $('accCorrectPreview').textContent = c.diff === 0
+          ? '同而家一樣，唔使改。'
+          : `期初由 ${accCorrectCtx.currency} ${accCorrectCtx.opening.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})} 改為 ${accCorrectCtx.currency} ${c.newOpening.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}；淨資產由 ${formatMoney(accCorrectCtx.netBefore)} 變成 ${formatMoney(c.netAfter)}。本月結餘不變。`;
+        $('accCorrectSave').disabled = c.diff === 0;
+      }
+      function closeAccountCorrection() { accCorrectCtx = null; $('accCorrectPanel').classList.add('hidden'); }
+      $('accCorrectInput').addEventListener('input', updateAccountCorrectionPreview);
+      $('accCorrectCancel').addEventListener('click', closeAccountCorrection);
+      $('accCorrectSave').addEventListener('click', () => {
+        if (!accCorrectCtx) return;
+        const desired = Number($('accCorrectInput').value);
+        if (!Number.isFinite(desired) || (accCorrectCtx.isLiab && desired < 0)) return;
+        const c = accountCorrectionCalc({ current: accCorrectCtx.current, desired,
+          opening: accCorrectCtx.opening, isLiability: accCorrectCtx.isLiab,
+          netBefore: accCorrectCtx.netBefore, fxRate: accCorrectCtx.fxRate });
+        const month = accCorrectCtx.month, name = accCorrectCtx.name;
+        let stored = financeExtras.accounts.find(x => x.id === accCorrectCtx.id);
+        if (!stored) {
+          stored = { id: accCorrectCtx.id, name, type: accCorrectCtx.type, currency: accCorrectCtx.accountCurrency,
+            openingDate: '0000-01-01', createdAt: Date.now(), dueDay: null };
+          financeExtras.accounts.push(stored);
+        }
+        const _rate = accCorrectCtx.rateToMain > 0 ? accCorrectCtx.rateToMain : 1;
+        stored.openingBalance = Math.round(c.newOpening / _rate * 100) / 100;
+        stored.balance = Math.round(c.desired / _rate * 100) / 100;
+        stored.correctedAt = Date.now();
+        stored.updatedAt = stored.correctedAt;
+        closeAccountCorrection();
+        saveFinanceExtras(); renderAll();
+        showStatus(`✅ 已校正「${name}」去 ${formatMoney(c.desired, accCorrectCtx.currency)}，淨資產 ${formatMoney(c.netAfter)}，本月結餘不變，同步中。`, 'success');
+      });
       function renderFinanceExtras(month) {
         month = month || ($('monthFilter').value || monthNow);
         if (!Array.isArray(financeExtras.fixedDeposits)) financeExtras.fixedDeposits = [];
         const rates = fxRates();
         const led = currentLedger();
-        const nw = netWorthCalc(led.accounts, currency, rates, financeExtras.fixedDeposits,
+        const nw = netWorthCalc(led.accounts.map(a => ({ ...a, currency })), currency, rates, financeExtras.fixedDeposits,
           { today, debts: financeExtras.debts, installments: financeExtras.installments });
         $('fxAssets').textContent = formatMoney(nw.assets); $('fxLiabilities').textContent = formatMoney(nw.liabilities);
         $('fxNetWorth').textContent = formatMoney(nw.net);
         const accNames = type => led.accounts.filter(a => (a.type || 'bank') === type)
-          .map(a => `${a.name} ${a.currency || currency} ${Math.abs(Number(a.derived) || 0).toLocaleString()}`).join('・') || '未有';
+          .map(a => `${a.name} ${formatMoney(Number(a.derived) || 0)}`).join('・') || '未有';
         const nwRows = [
           ['💵 現金（身上錢）', nw.cash, accNames('cash')],
           ['🏦 銀行戶口', nw.bank, accNames('bank')],
           ['📱 電子錢包', nw.ewallet, accNames('ewallet')],
           ['🏦 定期本金', nw.depositPrincipal, `${financeExtras.fixedDeposits.filter(d => !d.status || d.status === 'active').length} 筆未結束定期`],
-          ['📈 定期累計利息', nw.depositAccrued, '按已存日數比例估算'],
+          ['📈 定期已累計利息（至今）', nw.depositAccrued, '計入淨資產；到期總利息未累計部分唔計'],
           ['⬅️ 應收（借出未收）', nw.receivable, '借貸・重要日期區塊'],
           ['📦 其他資產', nw.otherAssets, accNames('other')],
           ['💳 信用卡欠款', -nw.card, accNames('card')],
@@ -3267,7 +3619,24 @@ create policy "own rows only" on public.fin_extras
             el('span', { className: `shrink-0 text-sm font-black ${val < 0 ? 'text-rose-600' : ''}`, text: formatMoney(val) }));
           const wrap = el('div', 'rounded-2xl bg-slate-50'); wrap.append(row, detail); return wrap;
         }));
-        $('ledgerRecon').textContent = `對帳：淨資產 ${formatMoney(led.net)} ＝ 期初帳戶 ${formatMoney(led.openingNet)} ＋ 累計結餘 ${formatMoney(led.cumBalance)} ＋ 定期本金 ${formatMoney(led.legacyFdPrincipal)} ＋ 定期累計利息 ${formatMoney(led.depAccrued)} − 定期本金返還 ${formatMoney(led.fdPrincipalReturned)} ＋ 應收調整 ${formatMoney(led.legacyReceivable)} − 應付調整 ${formatMoney(led.legacyPayable)} − 分期尚欠 ${formatMoney(led.instRemaining)}（差額 ${formatMoney(led.reconDiff)}${led.reconDiff ? '，差額來自未連帳本嘅舊項目或重複帳戶，請檢查下面帳戶列表' : '，全部對得返'}）`;
+        const reconLines = [
+          ['期初帳戶', led.openingNet],
+          ['＋ 累計結餘（收入－支出）', led.cumBalance],
+          ['＋ 定期本金', led.legacyFdPrincipal],
+          ['＋ 定期已累計利息（至今）', led.depAccrued],
+          ['－ 定期本金返還', -led.fdPrincipalReturned],
+          ['＋ 應收調整', led.legacyReceivable],
+          ['－ 應付調整', -led.legacyPayable],
+          ['－ 分期尚欠', -led.instRemaining],
+        ].filter(([label, v], i) => i < 4 || Math.abs(v) > 0.004);
+        $('ledgerRecon').replaceChildren(
+          el('p', { className: 'mb-1 font-extrabold', text: '對帳' }),
+          ...reconLines.map(([label, v]) => el('div', 'flex items-center justify-between gap-3 py-0.5',
+            el('span', { text: label }), el('span', { className: 'shrink-0 font-black', text: formatMoney(v) }))),
+          el('div', 'mt-1 flex items-center justify-between gap-3 border-t border-slate-200 pt-1.5',
+            el('span', { text: '＝ 淨資產' }), el('span', { className: 'shrink-0 font-black', text: formatMoney(led.net) })),
+          el('p', { className: `mt-1 text-xs ${led.reconDiff ? 'text-rose-700' : 'text-emerald-700'}`,
+            text: led.reconDiff ? `差額 ${formatMoney(led.reconDiff)}，請檢查下面帳戶組成同校正。` : '差額 $0.00，全部對得返。' }));
         fillAccountSelects();
         const dupGroups = {};
         led.accounts.forEach(a => { const k = accountKey(a); (dupGroups[k] = dupGroups[k] || []).push(a); });
@@ -3279,17 +3648,28 @@ create policy "own rows only" on public.fin_extras
               text: `刪除重複「${a.name}」${formatMoney(Math.abs(Number(a.derived) || 0))}`,
               className: 'touch-btn mt-2 mr-2 rounded-lg bg-rose-600 px-3 text-xs font-extrabold text-white',
               onClick: () => deleteAccountFlow(a, month) })))));
+        $('fxOpeningWarn').replaceChildren(...(led.openingWarnings || []).map(w => {
+          const acc = led.accounts.find(x => x.id === w.accountId);
+          return el('div', 'rounded-2xl bg-amber-50 px-3 py-2.5 text-sm font-bold text-amber-900',
+            el('p', { text: w.reason === 'sameAmount'
+              ? `⚠️ 「${w.accountName}」期初 ${formatMoney(w.opening)}，之後又有同金額收入 ${formatMoney(w.incomeAmount)}（${w.incomeDate}），可能重複計算，請檢查。`
+              : `⚠️ 「${w.accountName}」期初 ${formatMoney(w.opening)}，設定後不久又有收入 ${formatMoney(w.incomeAmount)}（${w.incomeDate}）入同一帳戶。如果期初已經包咗呢筆收入，就會重複計算，請檢查。` }),
+            acc ? el('button', { type: 'button', text: `校正「${w.accountName}」結餘`,
+              className: 'touch-btn mt-2 rounded-lg bg-amber-600 px-3 text-xs font-extrabold text-white',
+              onClick: () => openAccountCorrection(acc, month) }) : null);
+        }));
         $('fxAccountList').replaceChildren(...led.accounts.map(a => {
-          const row = fxRow(`${accIcon(a.type)} ${a.name}${a.dueDay ? `・${a.dueDay}日還` : ''}`, `${a.currency || currency} ${Math.abs(Number(a.derived) || 0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`, null);
-          row.appendChild(el('button', { type: 'button', text: '校正', className: 'touch-btn shrink-0 rounded-lg bg-white px-3 text-xs font-extrabold', onClick: () => {
-            const raw = window.prompt(`校正「${a.name}」結餘（只修正結餘，唔計入本月結餘）`, String(Math.abs(Number(a.derived) || 0)));
-            if (raw === null) return; const desired = Math.abs(Number(raw) || 0);
-            const stored = financeExtras.accounts.find(x => x.id === a.id);
-            if (stored) { stored.openingBalance = (Number(stored.openingBalance ?? stored.balance) || 0) + (desired - Math.abs(Number(a.derived) || 0)); stored.balance = desired; }
-            else financeExtras.accounts.push({ id: a.id, name: a.name, type: a.type, balance: desired, openingBalance: desired, openingDate: today, currency: a.currency || currency });
-            saveFinanceExtras(); renderFinanceExtras(month); } }));
+          const isLiab = a.type === 'card' || a.type === 'loan';
+          const fmt2 = v => formatMoney(Number(v) || 0);
+          const row = fxRow(`${accIcon(a.type)} ${a.name}${a.dueDay ? `・${a.dueDay}日還` : ''}`, fmt2(a.derived), null);
+          row.appendChild(el('button', { type: 'button', text: '校正', className: 'touch-btn shrink-0 rounded-lg bg-white px-3 text-xs font-extrabold', onClick: () => openAccountCorrection(a, month) }));
           if (a.id !== 'cash') row.appendChild(el('button', { type: 'button', text: '✕', className: 'touch-btn shrink-0 rounded-lg bg-white px-3 font-extrabold text-rose-600', onClick: () => deleteAccountFlow(a, month) }));
-          return row;
+          const comp = isLiab
+            ? `期初欠款 ${fmt2(a.openingBalance)} ＋ 增加欠款 ${fmt2(a.flowOut)} － 還款／減少 ${fmt2(a.flowIn)} ＝ 欠款 ${fmt2(a.derived)}`
+            : `期初 ${fmt2(a.openingBalance)} ＋ 累計入帳 ${fmt2(a.flowIn)} － 累計出帳 ${fmt2(a.flowOut)} ＝ 結餘 ${fmt2(a.derived)}`;
+          const wrap = el('div', 'rounded-2xl bg-slate-50');
+          wrap.append(row, el('p', { className: 'px-3 pb-2.5 text-xs font-bold leading-relaxed text-slate-500', text: comp }));
+          return wrap;
         }));
         const accOpts = led.accounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join('');
         $('fxTransferFrom').innerHTML = accOpts; $('fxTransferTo').innerHTML = accOpts;
@@ -3305,10 +3685,17 @@ create policy "own rows only" on public.fin_extras
         // fixed deposits: independent asset bucket, never budget/goal/expense
         const fdActive = financeExtras.fixedDeposits.filter(d => !d.status || d.status === 'active');
         const fdPrincipalMain = fdActive.reduce((sum, d) => sum + fxToMain(fixedDepositCalc(d, today).principal, d.currency, currency, rates), 0);
-        const fdInterestMain = fdActive.reduce((sum, d) => sum + fxToMain(fixedDepositCalc(d, today).interest, d.currency, currency, rates), 0);
+        const fdInterestMain = fdActive.reduce((sum, d) => sum + fxToMain(fixedDepositCalc(d, today).totalInterest, d.currency, currency, rates), 0);
+        const fdAccruedMain = fdActive.reduce((sum, d) => sum + fxToMain(fixedDepositCalc(d, today).accruedInterest, d.currency, currency, rates), 0);
+        const fdRemainingMain = fdInterestMain - fdAccruedMain;
+        const fdElapsedW = fdActive.reduce((sum, d) => { const c = fixedDepositCalc(d, today); return sum + c.principal * c.elapsedDays; }, 0);
+        const fdTotalDaysW = fdActive.reduce((sum, d) => { const c = fixedDepositCalc(d, today); return sum + c.principal * c.totalDays; }, 0);
         const fdNext = fdActive.map(d => fixedDepositCalc(d, today)).filter(c => c.maturity).sort((a, b) => a.maturity.localeCompare(b.maturity))[0];
         $('fdTotalPrincipal').textContent = formatMoney(fdPrincipalMain);
         $('fdTotalInterest').textContent = formatMoney(fdInterestMain);
+        $('fdAccruedInterest').textContent = formatMoney(fdAccruedMain);
+        $('fdInterestProgress').textContent = fdActive.length
+          ? `已存進度 ${fdTotalDaysW > 0 ? Math.round(fdElapsedW / fdTotalDaysW * 1000) / 10 : 0}%・尚餘未累計利息 ${formatMoney(fdRemainingMain)}` : '';
         $('fdNextMaturity').textContent = fdNext ? fdNext.maturity.slice(5) : '—';
         $('fdSummary').textContent = fdActive.length ? `${fdActive.length} 筆・${formatMoney(fdPrincipalMain)}` : '';
         const fdLegacyCount = transactions.filter(isFdLegacyTx).length;
@@ -3329,8 +3716,12 @@ create policy "own rows only" on public.fin_extras
             box.appendChild(el('div', 'flex flex-wrap gap-x-3 text-xs font-bold text-slate-500',
               el('span', { text: `${c.rate}%` }), el('span', { text: `到期 ${c.maturity}` }),
               el('span', { text: active ? (c.remainDays < 0 ? `已到期 ${-c.remainDays} 日` : `仲有 ${c.remainDays} 日`) : '' }),
-              el('span', { text: `利息 ${d.currency || currency} ${c.interest.toFixed(2)}` }),
-              el('span', { text: `本息 ${d.currency || currency} ${c.total.toFixed(2)}` })));
+              el('span', { text: `已存 ${c.elapsedDays}/${c.totalDays} 日（${Math.round(c.progressPct * 10) / 10}%）` })));
+            box.appendChild(el('div', 'flex flex-wrap gap-x-3 text-xs font-bold text-slate-500',
+              el('span', { text: `到期總利息 ${d.currency || currency} ${c.totalInterest.toFixed(2)}` }),
+              el('span', { text: `已累計利息（至今） ${d.currency || currency} ${c.accruedInterest.toFixed(2)}` }),
+              el('span', { text: `尚餘未累計利息 ${d.currency || currency} ${c.remainingInterest.toFixed(2)}` }),
+              el('span', { text: `到期本息 ${d.currency || currency} ${c.total.toFixed(2)}` })));
             const barWrap = el('div', 'h-2 overflow-hidden rounded-full bg-slate-200');
             const bar = el('div', 'h-full rounded-full bg-sky-500'); bar.style.width = `${Math.min(100, c.progressPct)}%`;
             barWrap.appendChild(bar); box.appendChild(barWrap);
@@ -3342,10 +3733,16 @@ create policy "own rows only" on public.fin_extras
               btns.appendChild(mkBtn('提前解約', 'bg-amber-100 text-amber-900', () => fdEarlyWithdraw(d)));
               btns.appendChild(mkBtn('編輯', 'bg-white text-slate-700', () => fdEdit(d)));
             }
-            btns.appendChild(mkBtn('刪除', 'bg-white text-rose-600', () => {
-              if (window.confirm(`刪除定期「${d.bank}${d.name ? '・' + d.name : ''}」？唔會改收支紀錄。`)) {
+            btns.appendChild(mkBtn('刪除', 'bg-white text-rose-600', async () => {
+              if (!window.confirm(`刪除定期「${d.bank}${d.name ? '・' + d.name : ''}」？存入紀錄會一齊刪除，帳戶結餘回復，唔入本月結餘。`)) return;
+              const linked = transactions.filter(t => ledgerMeta(t, [...transferCatSet()]).refId === d.id
+                && ['fdDeposit','fdAdjustIn','fdAdjustOut'].includes(ledgerKind(t, [...transferCatSet()])));
+              try { for (const t of linked) { if (!browserStorageMode && t.id && sbAccessToken)
+                  await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}?id=eq.${encodeURIComponent(t.id)}&user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' }); }
+                const lids = new Set(linked.map(t => t.id)); transactions = transactions.filter(t => !lids.has(t.id));
                 financeExtras.fixedDeposits = financeExtras.fixedDeposits.filter(y => y.id !== d.id);
-                saveFinanceExtras(); renderFinanceExtras(month); } }));
+                saveLocal(); saveFinanceExtras(); renderAll();
+              } catch (err) { showStatus(sbError(err), 'error'); } }));
             box.appendChild(btns);
             return box;
           }) : [fxEmpty('未有定期存款')]));
@@ -3376,7 +3773,14 @@ create policy "own rows only" on public.fin_extras
         $('fxPayable').textContent = formatMoney(openDebts.filter(d => d.dir === 'out').reduce((s, d) => s + (Number(d.amount) || 0), 0));
         $('fxDebtList').replaceChildren(...(financeExtras.debts.length ? financeExtras.debts.map(d => {
           const row = fxRow(`${d.dir === 'in' ? '⬅️' : '➡️'} ${d.person}${d.due ? `・${d.due}` : ''}${d.settled ? '・已清' : ''}`, formatMoney(d.amount),
-            () => { financeExtras.debts = financeExtras.debts.filter(y => y.id !== d.id); saveFinanceExtras(); renderFinanceExtras(month); });
+            async () => { if (!window.confirm(`刪除借貸「${d.person}」？相關帳本紀錄會一齊刪除，帳戶結餘回復。`)) return;
+              const linked = transactions.filter(t => ledgerMeta(t, [...transferCatSet()]).refId === d.id);
+              try { for (const t of linked) { if (!browserStorageMode && t.id && sbAccessToken)
+                  await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}?id=eq.${encodeURIComponent(t.id)}&user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' }); }
+                const lids = new Set(linked.map(t => t.id)); transactions = transactions.filter(t => !lids.has(t.id));
+                financeExtras.debts = financeExtras.debts.filter(y => y.id !== d.id);
+                saveLocal(); saveFinanceExtras(); renderAll();
+              } catch (err) { showStatus(sbError(err), 'error'); } });
           if (!d.settled) row.appendChild(el('button', { type: 'button', text: '已清', className: 'touch-btn shrink-0 rounded-lg bg-emerald-600 px-3 font-extrabold text-white',
             onClick: async () => { try { if (d.ledgerLinked) await createLedgerTx({ kind: d.dir === 'in' ? 'debtCollect' : 'debtRepay', accountId: d.accountId || lastAccountId, amount: Number(d.amount) || 0, category: '借貸', note: `${d.dir === 'in' ? '收回' : '還錢'}：${d.person}`, extra: { refId: d.id } }); d.settled = true; saveFinanceExtras(); renderAll(); celebrate(['🤝', '🎉']); } catch (err) { showStatus(sbError(err), 'error'); } } }));
           return row;
@@ -3391,9 +3795,10 @@ create policy "own rows only" on public.fin_extras
         const mb = (lastCalc && lastCalc.month === month ? lastCalc.monthlyGroup : budgetsWithCarryover(month).filter(b => !b.isSavings)).filter(b => !b.isMonthlySaving);
         const cap = mb.reduce((s, b) => s + Math.max(0, Number(b.availableAmount) || 0), 0);
         const spent = mb.reduce((s, b) => s + (Number(b.spentAmount) || 0), 0);
-        const budgetPct = cap > 0 ? spent / cap * 100 : null;
+        const budgetPct = cap > 0 ? spent / cap * 100 : (mb.length ? 150 : null);
         const last3 = [0, 1, 2].map(i => { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
-        const avgExp = last3.reduce((s, m) => s + monthStats(transactions, m, [...transferCatSet()]).expense, 0) / 3;
+        const _expMonths = last3.map(m => monthStats(transactions, m, [...transferCatSet()]).expense).filter(v => v > 0);
+        const avgExp = _expMonths.length ? _expMonths.reduce((s,v)=>s+v,0) / _expMonths.length : 0;
         const liquid = led.accounts.filter(a => ['cash','bank','ewallet'].includes(a.type || 'bank')).reduce((s, a) => s + fxToMain(Number(a.derived) || 0, a.currency, currency, rates), 0);
         const emergencyMonths = avgExp > 0 ? liquid / avgExp : 0;
         const rate = savingsRateCalc(cur.income, cur.expense);
@@ -3418,25 +3823,33 @@ create policy "own rows only" on public.fin_extras
         $('fxFxStale').replaceChildren(...stale.map(([k]) =>
           el('p', { className: 'rounded-2xl bg-sky-50 px-3 py-2.5 font-extrabold text-sky-900', text: `💱 ${k.replace('_', '→')} 匯率超過 30 日未更新` })));
         if (!$('fxYear').value) $('fxYear').value = now.getFullYear();
-        if (!window.__subAutoRan) { window.__subAutoRan = true;
+        if (!window.__subAutoRan && financeExtras.autoRecurring) { window.__subAutoRan = true; const epoch0 = opEpoch, user0 = sbUserId;
           const dueSubs = financeExtras.subscriptions.filter(x => x.next && x.next <= today);
-          if (dueSubs.length) setTimeout(async () => { let added = 0;
+          if (dueSubs.length) autoTimers.push(setTimeout(async () => { if (epoch0 !== opEpoch || user0 !== sbUserId || resetInProgress) return; let added = 0;
             for (const x of dueSubs) { let guard = 0;
               while (x.next && x.next <= today && guard++ < 24) {
+                if (!financeExtras.subscriptions.some(y => y.id === x.id)) break;
                 const dstr = x.next;
-                if (!transactions.some(t => ledgerKind(t, [...transferCatSet()]) === 'subscription' && ledgerMeta(t, [...transferCatSet()]).refId === x.id && t.date === dstr)) {
-                  try { await createLedgerTx({ kind: 'subscription', accountId: x.accountId || lastAccountId, amount: Number(x.amount) || 0, category: '訂閱', note: `訂閱：${x.name}`, date: dstr, extra: { refId: x.id } }); added++; } catch {}
+                const exists = transactions.some(t => ledgerKind(t, [...transferCatSet()]) === 'subscription' && ledgerMeta(t, [...transferCatSet()]).refId === x.id && t.date === dstr);
+                if (!exists) {
+                  try { await createLedgerTx({ kind: 'subscription', accountId: x.accountId || lastAccountId, amount: Number(x.amount) || 0, category: '訂閱', note: `訂閱：${x.name}`, date: dstr, extra: { refId: x.id } }); added++; }
+                  catch { break; }
                 }
-                x.next = x.cycle === 'yearly' ? addMonthsStr(x.next, 12) : addMonthsStr(x.next, 1);
+                const anchorDay = Number(x.anchorDay) || Number(String(dstr).slice(8,10)) || 1; x.anchorDay = anchorDay;
+                let nxt = x.cycle === 'yearly' ? addMonthsStr(x.next, 12) : addMonthsStr(x.next, 1);
+                if (nxt) { const [yy,mm] = nxt.split('-').map(Number);
+                  const last = new Date(Date.UTC(yy, mm, 0)).getUTCDate();
+                  nxt = `${yy}-${String(mm).padStart(2,'0')}-${String(Math.min(anchorDay,last)).padStart(2,'0')}`; }
+                x.next = nxt;
               } }
-            saveFinanceExtras(); if (added) { renderAll(); showStatus(`🔁 已自動扣訂閱 ${added} 筆。`, 'success'); } }, 800); }
+            saveFinanceExtras(); if (added) { renderAll(); showStatus(`🔁 已自動扣訂閱 ${added} 筆。`, 'success'); } }, 800)); }
         // auto recurring (once per load, only current month, duplicate-safe)
         if (financeExtras.autoRecurring && !fxAutoRan && month === monthNow) {
           fxAutoRan = true;
           const due = recurringTemplates.filter(t => Number(t.day) <= now.getDate() && !isRecurringImported(t, monthNow));
-          if (due.length) setTimeout(async () => { let added = 0;
+          if (due.length) { const epoch0 = opEpoch, user0 = sbUserId; autoTimers.push(setTimeout(async () => { if (epoch0 !== opEpoch || user0 !== sbUserId || resetInProgress) return; let added = 0;
             for (const tpl of due) { try { if (await applyRecurringOne(tpl, monthNow)) added++; } catch {} }
-            if (added) { renderAll(); showStatus(`⏰ 已自動入帳 ${added} 筆固定收支。`, 'success'); } }, 600);
+            if (added) { renderAll(); showStatus(`⏰ 已自動入帳 ${added} 筆固定收支。`, 'success'); } }, 600)); }
         }
       }
 
@@ -3480,7 +3893,8 @@ create policy "own rows only" on public.fin_extras
       async function fdSettle(d, renew) {
         if (d.status && d.status !== 'active') return;
         const c = fixedDepositCalc(d, today);
-        if (!c.matured && !window.confirm(`呢筆定期 ${c.maturity} 先到期，仲有 ${c.remainDays} 日。確定而家${renew ? '續存' : '本息入帳'}？`)) return;
+        if (!c.matured && renew) return showStatus(`未到期（${c.maturity}），唔可以續存住；想而家拎返就用「提前解約」填實際利息。`, 'error');
+        if (!c.matured && !renew) return fdEarlyWithdraw(d);
         const mode = !renew ? 'payout' : (d.maturityAction === 'renewPrincipal' ? 'renewPrincipal' : 'renewAll');
         const s = fdSettlementCalc(d, mode, null, today);
         const confirmText = mode === 'payout'
@@ -3514,9 +3928,10 @@ create policy "own rows only" on public.fin_extras
       async function fdEarlyWithdraw(d) {
         if (d.status && d.status !== 'active') return;
         const c = fixedDepositCalc(d, today);
-        const raw = window.prompt(`提前解約「${d.bank}」通常會損失利息（預計利息 ${d.currency || currency} ${c.interest.toFixed(2)}）。\n實際收到利息幾多？冇就填 0。本金＋實際利息會放入今個月結餘。`, '0');
+        const raw = window.prompt(`提前解約「${d.bank}」通常會損失利息（到期總利息 ${d.currency || currency} ${c.totalInterest.toFixed(2)}，已累計利息（至今） ${c.accruedInterest.toFixed(2)}）。\n實際收到利息幾多？冇就填 0。本金＋實際利息會放入今個月結餘。`, '0');
         if (raw === null) return;
         const actual = Math.max(0, Number(raw) || 0);
+        if (actual > c.principal) return showStatus('實際利息大過本金，應該係填錯，請檢查。', 'error');
         const s = fdSettlementCalc(d, 'early', actual, today);
         if (!window.confirm(`提前解約「${d.bank}」？本金＋實際利息 ${formatMoney(fxToMain(s.income, d.currency, currency, fxRates()))} 會放入今個月結餘。`)) return;
         try {
@@ -3542,14 +3957,27 @@ create policy "own rows only" on public.fin_extras
           rate, startDate, termMonths: termMonths || null, maturityDate, maturityAction: $('fdAction').value, accountId: $('fdAccount')?.value || lastAccountId };
         if (fdEditingId) {
           const d = financeExtras.fixedDeposits.find(x => x.id === fdEditingId);
+          if (d && d.ledgerLinked && (!d.status || d.status === 'active')) {
+            const oldMain = fxToMain(Number(d.principal) || 0, d.currency, currency, fxRates());
+            const newMain = fxToMain(principal, data.currency, currency, fxRates());
+            const delta = Math.round((newMain - oldMain) * 100) / 100;
+            try {
+              if (delta > 0) await createLedgerTx({ kind: 'fdAdjustOut', accountId: data.accountId, amount: delta, category: '定期', note: `[定期修正:${d.id}] 本金增加`, extra: { refId: d.id } });
+              else if (delta < 0) await createLedgerTx({ kind: 'fdAdjustIn', accountId: data.accountId, amount: -delta, category: '定期', note: `[定期修正:${d.id}] 本金減少`, extra: { refId: d.id } });
+              if (d.accountId && data.accountId && d.accountId !== data.accountId && newMain > 0)
+                await createLedgerTx({ kind: 'transfer', accountId: data.accountId, amount: newMain, category: '轉帳', note: `[定期修正:${d.id}] 轉出入帳戶`, extra: { fromId: data.accountId, toId: d.accountId, refId: d.id } });
+            } catch (err) { return showStatus('定期未修改：' + sbError(err), 'error'); }
+          }
           if (d) Object.assign(d, data);
           fdEditingId = null; $('fdSubmit').textContent = '＋定期存款'; $('fdCancelEdit').classList.add('hidden');
         } else { const fd = { id: makeId(), ...data, status: 'active', ledgerLinked: true }; financeExtras.fixedDeposits.push(fd);
-          try { await createLedgerTx({ kind: 'fdDeposit', accountId: data.accountId, amount: fxToMain(principal, data.currency, currency, fxRates()), category: '定期', note: `[定期存入:${fd.id}] ${bank}`, date: startDate, extra: { refId: fd.id } }); } catch (err) { showStatus(sbError(err), 'error'); } }
+          try { await createLedgerTx({ kind: 'fdDeposit', accountId: data.accountId, amount: fxToMain(principal, data.currency, currency, fxRates()), category: '定期', note: `[定期存入:${fd.id}] ${bank}`, date: startDate, extra: { refId: fd.id } }); }
+          catch (err) { financeExtras.fixedDeposits = financeExtras.fixedDeposits.filter(y => y.id !== fd.id);
+            saveFinanceExtras(); renderFinanceExtras(); return showStatus('定期未建立：' + sbError(err), 'error'); } }
         saveFinanceExtras(); e.target.reset(); $('fdStart').value = today; renderFinanceExtras();
         showStatus('🏦 定期已獨立存放，結束先計入本月結餘。', 'success'); celebrate(['🏦', '✨']); });
       $('fxAccountForm').addEventListener('submit', e => { e.preventDefault();
-        const name = clampStr($('fxAccName').value, 30), balance = Math.abs(Number($('fxAccBalance').value) || 0);
+        const name = clampStr($('fxAccName').value, 30), _rawBal = Number($('fxAccBalance').value) || 0, balance = ($('fxAccType').value === 'card' || $('fxAccType').value === 'loan') ? Math.abs(_rawBal) : _rawBal;
         if (!name) return;
         const exist = allAccounts().find(x => accountKey(x) === accountKey({ name, type: $('fxAccType').value }));
         if (exist) {
@@ -3562,7 +3990,7 @@ create policy "own rows only" on public.fin_extras
           saveFinanceExtras(); e.target.reset(); renderFinanceExtras();
           return showStatus(`已合併入「${exist.name}」，冇重複建立。`, 'success');
         }
-        financeExtras.accounts.push({ id: makeId(), name, type: $('fxAccType').value, balance, openingBalance: balance, openingDate: today, currency: $('fxAccCurrency').value, dueDay: Number($('fxAccDueDay').value) || null });
+        financeExtras.accounts.push({ id: makeId(), name, type: $('fxAccType').value, balance, openingBalance: balance, openingDate: today, openingAt: new Date().toISOString(), createdAt: Date.now(), currency: $('fxAccCurrency').value, dueDay: Number($('fxAccDueDay').value) || null });
         saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); celebrate(['🏦', '✨']); });
       $('fxTransferForm').addEventListener('submit', async e => { e.preventDefault();
         const from = allAccounts().find(a => a.id === $('fxTransferFrom').value);
@@ -3581,6 +4009,7 @@ create policy "own rows only" on public.fin_extras
         financeExtras.subscriptions.push({ id: makeId(), name: clampStr($('fxSubName').value, 30), amount: safeNum($('fxSubAmount').value), cycle: $('fxSubCycle').value, next: $('fxSubNext').value, accountId: $('fxSubAccount')?.value || lastAccountId });
         saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); });
       $('fxInstallForm').addEventListener('submit', e => { e.preventDefault();
+        if (!window.confirm('分期會即刻計入負債，每期還款計支出。唔好再另外記購入支出，唔係會雙重計算。確定新增？')) return;
         financeExtras.installments.push({ id: makeId(), name: clampStr($('fxInstName').value, 30), total: safeNum($('fxInstTotal').value), months: Math.max(1, Number($('fxInstMonths').value) || 1), paid: Math.max(0, Number($('fxInstPaid').value) || 0), accountId: $('fxInstAccount')?.value || lastAccountId });
         saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); });
       $('fxAutoRecurring').addEventListener('change', e => { financeExtras.autoRecurring = e.target.checked; fxAutoRan = false; saveFinanceExtras(); renderFinanceExtras(); });
@@ -3590,7 +4019,7 @@ create policy "own rows only" on public.fin_extras
         if (financeExtras.allocRules.reduce((s2, r) => s2 + r.pct, 0) + pct > 100) return showStatus('分配總和唔可以超過 100%。', 'error');
         financeExtras.allocRules.push({ id: makeId(), goal, pct }); saveFinanceExtras(); $('fxAllocPct').value = ''; renderFinanceExtras(); });
       $('fxAllocApply').addEventListener('click', async () => {
-        const salary = transactions.filter(t => t.type === 'income' && !isFdLegacyTx(t) && txMonthOf(t) === monthNow).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+        const salary = transactions.filter(t => ledgerKind(t, [...transferCatSet()]) === 'income' && txMonthOf(t) === monthNow).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
         if (!salary) return showStatus('今月未有收入紀錄。', 'error');
         let added = 0;
         for (const r of financeExtras.allocRules) {
@@ -3606,7 +4035,9 @@ create policy "own rows only" on public.fin_extras
       $('fxDebtForm').addEventListener('submit', async e => { e.preventDefault();
         const debt = { id: makeId(), person: clampStr($('fxDebtPerson').value, 30), dir: $('fxDebtDir').value, amount: safeNum($('fxDebtAmount').value), due: $('fxDebtDue').value, settled: false, accountId: $('fxDebtAccount')?.value || lastAccountId, ledgerLinked: true };
         financeExtras.debts.push(debt);
-        try { await createLedgerTx({ kind: debt.dir === 'in' ? 'lend' : 'borrow', accountId: debt.accountId, amount: debt.amount, category: '借貸', note: `${debt.dir === 'in' ? '借出' : '借入'}：${debt.person}`, extra: { refId: debt.id } }); } catch (err) { showStatus(sbError(err), 'error'); }
+        try { await createLedgerTx({ kind: debt.dir === 'in' ? 'lend' : 'borrow', accountId: debt.accountId, amount: debt.amount, category: '借貸', note: `${debt.dir === 'in' ? '借出' : '借入'}：${debt.person}`, extra: { refId: debt.id } }); }
+        catch (err) { financeExtras.debts = financeExtras.debts.filter(y => y.id !== debt.id);
+          saveFinanceExtras(); renderAll(); return showStatus('借貸未建立：' + sbError(err), 'error'); }
         saveFinanceExtras(); e.target.reset(); renderAll(); });
       $('fxReminderForm').addEventListener('submit', e => { e.preventDefault();
         financeExtras.reminders.push({ id: makeId(), kind: $('fxRemKind').value, name: clampStr($('fxRemName').value, 30), date: $('fxRemDate').value, amount: safeNum($('fxRemAmount').value) });
@@ -3625,7 +4056,7 @@ create policy "own rows only" on public.fin_extras
         try { await navigator.clipboard.writeText(fxYearText); showStatus('年度回顧已複製。', 'success'); } catch { showStatus('複製失敗。', 'error'); } });
 
       /* ===== Safe reset UI + re-setup wizard ===== */
-      let resetBackupDone = false, lastResetScopes = [];
+      let resetBackupDone = false, lastResetScopes = [], resetBackupSig = '';
       const resetScopeCounts = () => ({
         tx: transactions.length,
         monthly: budgets.filter(b => !b.isSavings).length,
@@ -3657,7 +4088,11 @@ create policy "own rows only" on public.fin_extras
         $('resetBackupStatus').textContent = resetBackupDone
           ? '✅ 備份已下載，可以繼續。'
           : $('resetSkipBackup').checked ? '⚠️ 已揀唔備份，清咗就冇得還原。' : '未備份 — 備份咗先可以繼續。';
-        const ok = (resetBackupDone || $('resetSkipBackup').checked)
+        const sig = [sbUserId, sbUrl, sbPrefix, transactions.length, budgets.length,
+          (financeExtras.accounts||[]).length, (financeExtras.fixedDeposits||[]).length,
+          resetSelectedScopes().join(',')].join('|');
+        if (resetBackupDone && resetBackupSig && sig !== resetBackupSig) resetBackupDone = false;
+        const ok = !resetInProgress && (resetBackupDone || $('resetSkipBackup').checked)
           && resetSelectedScopes().length > 0
           && $('resetConfirmInput').value.trim() === '重新開始';
         $('resetExecuteBtn').disabled = !ok;
@@ -3670,12 +4105,19 @@ create policy "own rows only" on public.fin_extras
         const stamp = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}`;
         const payload = { ...buildBackupObject(currentBackupState(), d.toISOString()), resetBackup: true, resetScopes: resetSelectedScopes() };
         downloadFile(JSON.stringify(payload, null, 2), `財務小天地重置前備份_${stamp}.json`, 'application/json;charset=utf-8;');
-        resetBackupDone = true; updateResetUI();
+        resetBackupDone = true;
+        resetBackupSig = [sbUserId, sbUrl, sbPrefix, transactions.length, budgets.length,
+          (financeExtras.accounts||[]).length, (financeExtras.fixedDeposits||[]).length,
+          resetSelectedScopes().join(',')].join('|');
+        updateResetUI();
         showStatus('💾 完整備份已下載，唔啱可以喺「備份」區還原 JSON。', 'success');
       });
       async function executeReset() {
         const scopes = resetSelectedScopes();
-        if (!scopes.length) return;
+        if (!scopes.length || resetInProgress) return;
+        resetInProgress = true; opEpoch++;
+        autoTimers.forEach(t => clearTimeout(t)); autoTimers = [];
+        window.__subAutoRan = true; fxAutoRan = true;
         const btn = $('resetExecuteBtn'); btn.disabled = true;
         const loggedIn = Boolean(sbAccessToken && sbUserId);
         const ts = Date.now();
@@ -3687,21 +4129,6 @@ create policy "own rows only" on public.fin_extras
         if (loggedIn) {
           $('resetStatus').textContent = '⏳ 清緊雲端…';
           try {
-            if (scopes.includes('tx'))
-              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}?user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' });
-            const goalF = 'or(category.like.🎯::*,and(is_savings.eq.true,category.not.like.📆::*,category.not.like.🔁::*,category.not.like.📅::*))';
-            const monthlyF = 'or(category.like.📆::*,category.like.🔁::*,category.like.📅::*,and(is_savings.eq.false,category.not.like.🎯::*))';
-            if (scopes.includes('monthly') && scopes.includes('goals'))
-              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}?user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' });
-            else if (scopes.includes('goals'))
-              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}?user_id=eq.${encodeURIComponent(sbUserId)}&or=${encodeURIComponent(goalF.slice(3, -1))}`, { method: 'DELETE' });
-            else if (scopes.includes('monthly'))
-              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}?user_id=eq.${encodeURIComponent(sbUserId)}&or=${encodeURIComponent(monthlyF.slice(3, -1))}`, { method: 'DELETE' });
-          } catch (e) {
-            $('resetStatus').textContent = '❌ 雲端清除未完成，本機未清任何嘢。連線後再㩒一次會繼續。';
-            showStatus(sbError(e), 'error'); updateResetUI(); return;
-          }
-          try {
             const rows = plan.pushKeys.map(k => ({ user_id: sbUserId, key: k, data: plan.extras[k] ?? null,
               updated_at: new Date(ts).toISOString() }));
             await sbRequest(`/rest/v1/${encodeURIComponent(tblName('extras'))}?on_conflict=user_id,key`,
@@ -3711,6 +4138,21 @@ create policy "own rows only" on public.fin_extras
             if (e?.status === 404 || /relation .* does not exist|PGRST205|Could not find the table/i.test(String(e?.message || ''))) {
               extrasCloud = 'missing'; fxTableMissing = true;
             } else extrasCloud = 'pending';
+          }
+          try {
+            if (scopes.includes('tx'))
+              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}?user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' });
+            const goalIds = budgets.filter(b => b.isSavings).map(b => b.id).filter(Boolean);
+            const monthlyIds = budgets.filter(b => !b.isSavings).map(b => b.id).filter(Boolean);
+            const delIds = [...(scopes.includes('goals') ? goalIds : []), ...(scopes.includes('monthly') ? monthlyIds : [])];
+            for (let i = 0; i < delIds.length; i += 50) {
+              const chunk = delIds.slice(i, i + 50).map(id => `"${String(id).replace(/"/g, '')}"`).join(',');
+              await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}?user_id=eq.${encodeURIComponent(sbUserId)}&id=in.(${encodeURIComponent(chunk)})`, { method: 'DELETE' });
+            }
+          } catch (e) {
+            resetInProgress = false;
+            $('resetStatus').textContent = '❌ 雲端清除未完成（標記已寫入，舊訂閱唔會再自動入帳；收支/預算可能已部分刪除）。連線後再㩒一次會繼續完成。';
+            showStatus(sbError(e), 'error'); updateResetUI(); return;
           }
         }
         /* Apply locally: empty state + fresh timestamps + marker (anti-resurrection). */
@@ -3732,7 +4174,13 @@ create policy "own rows only" on public.fin_extras
           localStorage.setItem(KEYS.goalDates, JSON.stringify(goalDates));
           localStorage.setItem('fin_last_account', 'cash');
         } catch {}
-        lastAccountId = 'cash'; selectedIds.clear(); undoState = null;
+        lastAccountId = 'cash'; selectedIds.clear(); undoState = null; repeatCandidate = null; fdEditingId = null;
+        accCorrectCtx = null; $('accCorrectPanel')?.classList.add('hidden');
+        ['recordSearch','recordMinAmt','recordMaxAmt'].forEach(id => { const n = $(id); if (n) n.value = ''; });
+        if ($('recordTypeFilter')) $('recordTypeFilter').value = 'all';
+        if ($('allMonthsToggle')) $('allMonthsToggle').checked = false;
+        if (scopes.size >= 8 || scopes.length >= 8) { customFxRates = {}; }
+        resetInProgress = false;
         $('undoBar').classList.add('hidden'); $('undoBar').classList.remove('flex');
         $('monthFilter').value = monthNow; window.__subAutoRan = true; fxAutoRan = true;
         lastResetScopes = scopes;
@@ -3782,10 +4230,13 @@ create policy "own rows only" on public.fin_extras
       function wizCollectAccounts() {
         return [...document.querySelectorAll('#wizAccounts .wiz-acc-row')].map((row, i) => {
           const type = row.querySelector('select').value;
-          const amount = Math.abs(Number(wizVal(row, 'amount')) || 0);
-          return { id: type === 'cash' && i === 0 ? 'cash' : makeId(), name: clampStr(wizVal(row, 'name'), 30) || '帳戶',
-            type, balance: amount, openingBalance: amount, openingDate: today, currency, dueDay: null };
-        }).filter((a, i) => i === 0 || a.openingBalance > 0);
+          const rawAmt = Number(wizVal(row, 'amount')) || 0;
+          const amount = (type === 'card' || type === 'loan') ? Math.abs(rawAmt) : rawAmt;
+          return { id: type === 'cash' ? 'cash' : makeId(), name: clampStr(wizVal(row, 'name'), 30) || '帳戶',
+            type, balance: amount, openingBalance: amount, openingDate: today, openingAt: new Date().toISOString(),
+            createdAt: Date.now(), currency, dueDay: null, _named: Boolean(clampStr(wizVal(row, 'name'), 30)) };
+        }).filter((a, i) => i === 0 || a._named || a.openingBalance !== 0)
+          .map(({ _named, ...a }) => a);
       }
       function wizCollectDeposits() {
         return [...document.querySelectorAll('#wizDeposits .wiz-dep-row')].map(row => ({
@@ -3797,7 +4248,7 @@ create policy "own rows only" on public.fin_extras
       function wizSummaryUpdate() {
         const accs = $('wizAccountsWrap').classList.contains('hidden') ? allAccounts() : wizCollectAccounts();
         const deps = $('wizDepositsWrap').classList.contains('hidden') ? (financeExtras.fixedDeposits || []) : wizCollectDeposits();
-        $('wizSummary').textContent = `期初淨資產 ${formatMoney(openingNetCalc(accs, deps, today))}（含定期累計利息，同淨資產明細同一公式）・本月收入支出由 $0 開始`;
+        $('wizSummary').textContent = `期初淨資產 ${formatMoney(openingNetCalc(accs, deps, today))}（含定期已累計利息（至今），同淨資產明細同一公式）・本月收入支出由 $0 開始`;
       }
       function openResetWizard(scopes) {
         $('wizAccountsWrap').classList.toggle('hidden', !scopes.includes('accounts'));
@@ -3828,6 +4279,19 @@ create policy "own rows only" on public.fin_extras
             if (!d.bank || !(d.principal > 0)) throw new Error('定期要填銀行同本金，唔填嗰行請清空。');
             if (!d.termMonths) throw new Error('定期要填存期（月）。');
             if (d.rate > 100) throw new Error('定期年利率要喺 0–100% 之間。');
+          }
+          if (!$('wizAccountsWrap').classList.contains('hidden')) {
+            const dd0 = dedupeAccounts(wizCollectAccounts());
+            if (dd0.duplicates.length) throw new Error(`帳戶「${dd0.duplicates[0].name}」重複填咗兩行，會重複計算。請刪走一行，或者改名分開。`);
+          }
+          if (!$('wizBudgetsWrap').classList.contains('hidden')) {
+            const seenCats = new Set();
+            for (const row of document.querySelectorAll('#wizBudgets .wiz-bud-row')) {
+              const cat = stripBudgetPrefix(wizVal(row, 'cat')), amount = safeNum(wizVal(row, 'amount'));
+              if (!amount) continue;
+              if (seenCats.has(cat)) throw new Error(`預算「${cat}」重複填咗兩行，請刪走一行。`);
+              seenCats.add(cat);
+            }
           }
           /* Budgets first (cloud), so a failure leaves the wizard retryable. */
           if (!$('wizBudgetsWrap').classList.contains('hidden')) {
@@ -3879,7 +4343,7 @@ create policy "own rows only" on public.fin_extras
         } finally { btn.disabled = false; }
       });
 
-      window.__FIN_TEST__ = { escapeHtml, monthStats, ledgerCalc, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras, buildResetPlan, buildBackupObject, openingNetCalc, dedupeAccounts, accountKey, RESET_SCOPES, RESET_SCOPE_EXTRAS };
+      window.__FIN_TEST__ = { escapeHtml, monthStats, ledgerCalc, accountCorrectionCalc, expenseAmount, ledgerAccountEffects, isLedgerIncome, isLedgerExpense, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras, buildResetPlan, buildBackupObject, openingNetCalc, dedupeAccounts, accountKey, RESET_SCOPES, RESET_SCOPE_EXTRAS };
 
       loadPrefs(); refreshSelects(); renderQuickChips(); renderQuickCatChips();
       (async function init() {
