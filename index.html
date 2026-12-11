@@ -278,9 +278,9 @@
         <ul class="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-slate-600">
           <li>本月結餘 ＝ 本月收入 − 本月支出（退款扣減支出）</li>
           <li>存入目標、定期存入／續存、帳戶轉帳、還信用卡 ＝ 資產轉移，唔算收支；定期結束本息入結餘係例外</li>
-          <li>可自由運用 ＝ 本月結餘 − 本月存入目標；儲蓄率 ＝ 本月結餘 ÷ 本月收入</li>
+          <li>可自由運用 ＝ 本月結餘；儲蓄率 ＝ 本月結餘 ÷ 本月收入。目前目標唔計入任何計算，只作記錄／進度顯示</li>
           <li>每月預算已用 ＝ 該分類本月支出；目前目標已儲 ＝ 累積存入，兩者分開</li>
-          <li>淨資產 ＝ 現金＋銀行＋電子錢包＋定期本金及累計利息＋目標已儲＋應收＋其他資產 − 信用卡／貸款／分期／應付，係全部身家，唔同本月結餘加埋</li>
+          <li>淨資產 ＝ 各帳戶結餘（期初＋帳本入出）＋定期本金及累計利息＋應收＋其他資產 − 信用卡／貸款／分期／應付。目標唔計入</li>
         </ul>
       </details>
       </details>
@@ -306,6 +306,7 @@
             class="min-w-0 flex-1 rounded-2xl border-2 border-emerald-200 px-4 py-3 text-2xl font-extrabold focus:border-emerald-600 focus:outline-none" />
           <button id="quickSubmit" type="button" class="touch-btn shrink-0 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 px-6 text-lg font-extrabold text-white shadow-md hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60">記一筆</button>
         </div>
+        <div id="quickAccountChips" class="mt-2 flex flex-wrap gap-1.5" aria-label="帳戶"></div>
         <div id="quickCatChips" class="mt-2 flex flex-wrap gap-1.5" aria-label="常用分類"></div>
         <input id="quickNote" type="text" maxlength="120" placeholder="備註（選填，例如：午餐）" aria-label="快速記帳備註"
           class="mt-2 w-full rounded-xl border border-slate-200 px-3 py-2.5 text-base focus:border-emerald-600 focus:outline-none" />
@@ -497,6 +498,7 @@
                 <label class="text-xs font-semibold text-slate-700">金額（主幣別）<input id="recAmount" type="number" inputmode="decimal" min="0.01" max="999999999" step="0.01" required placeholder="例如 8500" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" /></label>
                 <label class="text-xs font-semibold text-slate-700">每月入帳日（1–31）<input id="recDay" type="number" inputmode="decimal" min="1" max="31" value="1" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" /></label>
               </div>
+              <label class="block text-xs font-semibold text-slate-700">帳戶<select id="recAccount" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm"></select></label>
               <label class="block text-xs font-semibold text-slate-700">項目名稱／備註<input id="recNote" type="text" maxlength="80" required placeholder="例如：月薪、房租、電話費" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-sm" /></label>
               <button type="submit" class="w-full rounded-lg bg-teal-700 px-3 py-2 text-xs font-semibold text-white hover:bg-teal-800">儲存固定項目範本</button>
             </form>
@@ -535,6 +537,7 @@
                   <span class="text-xs text-cyan-800">自動換算為主幣別並於備註保留原幣明細。</span>
                 </div>
               </div>
+              <label class="block text-sm font-medium">帳戶<select id="txAccount" class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none"></select></label>
               <label class="block text-sm font-medium">分類<select id="transactionCategory" required class="mt-1 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 focus:border-emerald-600 focus:outline-none"></select></label>
               <div id="repeatSuggestion" class="hidden rounded-xl border border-amber-200 bg-amber-50 p-3" role="status" aria-live="polite">
                 <p id="repeatSuggestionText" class="text-sm font-semibold text-amber-950"></p>
@@ -629,11 +632,8 @@ create policy "own rows only" on public.fin_extras
             </div>
           </div>
           <div id="fxNetBreakdown" class="space-y-1.5"></div>
-          <p class="text-xs font-bold text-slate-500">定期／目標如已計入銀行結餘，請開下面開關，唔好重複填。</p>
-          <div class="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            <label class="flex min-h-[44px] items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 font-bold text-sm"><span>定期已計入銀行</span><input id="nwFdInBank" type="checkbox" class="h-5 w-5 accent-sky-700"></label>
-            <label class="flex min-h-[44px] items-center justify-between gap-2 rounded-2xl bg-slate-50 px-3 font-bold text-sm"><span>目標錢已計入銀行</span><input id="nwGoalInBank" type="checkbox" class="h-5 w-5 accent-emerald-700"></label>
-          </div>
+          <div id="ledgerRecon" class="rounded-2xl bg-slate-50 p-3 text-sm font-bold text-slate-700"></div>
+          <p class="text-xs font-bold text-slate-500">帳戶結餘由期初結餘加帳本自動計；目標唔計入淨資產。</p>
           <div id="fxAccountList" class="space-y-2"></div>
           <form id="fxAccountForm" class="grid grid-cols-2 gap-2">
             <input id="fxAccName" required maxlength="30" placeholder="帳戶名" class="rounded-xl border border-slate-300 px-3 py-2">
@@ -671,6 +671,7 @@ create policy "own rows only" on public.fin_extras
             <input id="fdTermMonths" type="number" min="1" max="600" placeholder="存期（月）" class="rounded-xl border border-slate-300 px-3 py-2">
             <label class="text-xs font-bold text-slate-500">存入日期<input id="fdStart" required type="date" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"></label>
             <label class="text-xs font-bold text-slate-500">到期日（可留空）<input id="fdMaturity" type="date" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"></label>
+            <select id="fdAccount" class="rounded-xl border border-slate-300 bg-white px-3 py-2" aria-label="定期出入帳戶"></select>
             <select id="fdAction" class="col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2"><option value="payout">到期：本息入帳</option><option value="renewPrincipal">到期：只續本金，利息入帳</option><option value="renewAll">到期：本息自動續存</option></select>
             <button id="fdSubmit" class="touch-btn col-span-2 rounded-xl bg-sky-700 font-extrabold text-white">＋定期存款</button>
             <button id="fdCancelEdit" type="button" class="touch-btn col-span-2 hidden rounded-xl border border-slate-300 bg-white font-extrabold">取消編輯</button>
@@ -693,7 +694,8 @@ create policy "own rows only" on public.fin_extras
             <input id="fxSubAmount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="金額" class="rounded-xl border border-slate-300 px-3 py-2">
             <select id="fxSubCycle" class="rounded-xl border border-slate-300 bg-white px-3 py-2"><option value="monthly">每月</option><option value="yearly">每年</option></select>
             <input id="fxSubNext" required type="date" class="rounded-xl border border-slate-300 px-3 py-2">
-            <button class="touch-btn col-span-2 rounded-xl bg-violet-700 font-extrabold text-white">＋訂閱</button>
+            <select id="fxSubAccount" class="rounded-xl border border-slate-300 bg-white px-3 py-2" aria-label="訂閱扣帳戶"></select>
+            <button class="touch-btn rounded-xl bg-violet-700 font-extrabold text-white">＋訂閱</button>
           </form>
           <div id="fxInstallList" class="space-y-2"></div>
           <form id="fxInstallForm" class="grid grid-cols-2 gap-2">
@@ -701,7 +703,8 @@ create policy "own rows only" on public.fin_extras
             <input id="fxInstTotal" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="總額" class="rounded-xl border border-slate-300 px-3 py-2">
             <input id="fxInstMonths" required type="number" min="1" max="120" placeholder="期數" class="rounded-xl border border-slate-300 px-3 py-2">
             <input id="fxInstPaid" type="number" min="0" max="120" placeholder="已還期數" class="rounded-xl border border-slate-300 px-3 py-2">
-            <button class="touch-btn col-span-2 rounded-xl bg-amber-600 font-extrabold text-white">＋分期</button>
+            <select id="fxInstAccount" class="rounded-xl border border-slate-300 bg-white px-3 py-2" aria-label="分期扣帳戶"></select>
+            <button class="touch-btn rounded-xl bg-amber-600 font-extrabold text-white">＋分期</button>
           </form>
           <label class="flex min-h-[48px] items-center justify-between gap-3 rounded-2xl bg-teal-50 px-4 font-extrabold"><span>⏰ 固定收支自動入帳</span><input id="fxAutoRecurring" type="checkbox" class="h-6 w-6 accent-teal-700"></label>
           <div id="fxAllocList" class="space-y-2"></div>
@@ -726,7 +729,8 @@ create policy "own rows only" on public.fin_extras
             <select id="fxDebtDir" class="rounded-xl border border-slate-300 bg-white px-3 py-2"><option value="in">人哋欠我</option><option value="out">我欠人哋</option></select>
             <input id="fxDebtAmount" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="金額" class="rounded-xl border border-slate-300 px-3 py-2">
             <input id="fxDebtDue" type="date" class="rounded-xl border border-slate-300 px-3 py-2">
-            <button class="touch-btn col-span-2 rounded-xl bg-rose-600 font-extrabold text-white">＋借貸</button>
+            <select id="fxDebtAccount" class="rounded-xl border border-slate-300 bg-white px-3 py-2" aria-label="借貸帳戶"></select>
+            <button class="touch-btn rounded-xl bg-rose-600 font-extrabold text-white">＋借貸</button>
           </form>
           <div id="fxReminderList" class="space-y-2"></div>
           <form id="fxReminderForm" class="grid grid-cols-2 gap-2">
@@ -923,18 +927,111 @@ create policy "own rows only" on public.fin_extras
       const escapeHtml = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
       const txMonthOf = t => t.month || String(t.date || '').slice(0, 7);
       const isFdLegacyTx = t => String(t.note || '').startsWith('[定期利息]');
+      /* ===== Unified ledger: every number derived from transactions =====
+         Meta is stored in existing `allocation` column as L1:{kind,accountId,fromId,toId,alloc,refId}
+         so Supabase schema unchanged and old versions still read the row. Goal deposits
+         are record-only: excluded from balance, free, savings rate, net worth, reconciliation. */
+      const LEDGER_KINDS = ['income','expense','refund','transfer','goalDeposit','goalWithdraw','fdDeposit','fdSettle','fdInterest','cardRepay','lend','borrow','debtCollect','debtRepay','installmentPay','subscription'];
+      function ledgerMeta(t, transferCats = []) {
+        const raw = String((t && t.allocation) || '');
+        if (raw.startsWith('L1:')) { try { const m = JSON.parse(raw.slice(3)); if (m && LEDGER_KINDS.includes(m.kind)) return m; } catch {} }
+        const cat = String((t && t.category) || '其他');
+        let kind = 'expense';
+        if (isFdLegacyTx(t)) kind = 'fdLegacy';
+        else if (t && t.type === 'income') kind = cat === '定期到期' ? 'fdSettle' : 'income';
+        else if (t && Number(t.amount) < 0) kind = 'refund';
+        else if ((transferCats || []).includes(cat) || cat === '存錢' || cat === '定期') kind = 'goalDeposit';
+        return { kind, accountId: (t && t.accountId) || 'cash', alloc: raw };
+      }
+      const ledgerKind = (t, transferCats = []) => ledgerMeta(t, transferCats).kind;
+      const isLedgerIncome = (t, tc = []) => ['income','fdSettle','fdInterest'].includes(ledgerKind(t, tc));
+      const isLedgerExpense = (t, tc = []) => ['expense','subscription','installmentPay','refund'].includes(ledgerKind(t, tc));
       function monthStats(txs, month, transferCats = []) {
-        const transfers = new Set(transferCats);
         const list = (txs || []).filter(t => txMonthOf(t) === month && !isFdLegacyTx(t));
-        const income = list.filter(t => t.type === 'income').reduce((a, t) => a + (Number(t.amount) || 0), 0);
-        const isTransfer = t => t.type === 'expense' && transfers.has(String(t.category || '其他'));
-        const expense = list.filter(t => t.type === 'expense' && !isTransfer(t)).reduce((a, t) => a + (Number(t.amount) || 0), 0);
-        const goalDeposits = list.filter(isTransfer).reduce((a, t) => a + (Number(t.amount) || 0), 0);
+        const income = list.filter(t => isLedgerIncome(t, transferCats)).reduce((a, t) => a + Math.abs(Number(t.amount) || 0), 0);
+        const expense = list.filter(t => isLedgerExpense(t, transferCats)).reduce((a, t) => a + (Number(t.amount) || 0), 0);
+        const goalDeposits = list.filter(t => ledgerKind(t, transferCats) === 'goalDeposit').reduce((a, t) => a + Math.abs(Number(t.amount) || 0), 0);
         const byCat = {};
-        list.filter(t => t.type === 'expense' && !isTransfer(t)).forEach(t => { const c = String(t.category || '其他'); byCat[c] = (byCat[c] || 0) + (Number(t.amount) || 0); });
+        list.filter(t => isLedgerExpense(t, transferCats)).forEach(t => { const c = String(t.category || '其他'); byCat[c] = (byCat[c] || 0) + (Number(t.amount) || 0); });
         const top = Object.entries(byCat).map(([category, amount]) => ({ category, amount })).filter(x => x.amount > 0).sort((a, b) => b.amount - a.amount)[0] || null;
         const balance = income - expense;
-        return { income, expense, goalDeposits, balance, free: balance - goalDeposits, count: list.length, byCat, topCategory: top };
+        return { income, expense, goalDeposits, balance, free: balance, count: list.length, byCat, topCategory: top };
+      }
+      /* Account balance = opening + ledger in/out on/after openingDate.
+         Liability accounts (card/loan): balance stored as positive debt. */
+      function ledgerAccountEffects(t, transferCats = []) {
+        const m = ledgerMeta(t, transferCats), amt = Math.abs(Number(t.amount) || 0), out = [];
+        const acc = m.accountId || 'cash';
+        switch (m.kind) {
+          case 'income': case 'fdSettle': case 'fdInterest': case 'borrow': case 'debtCollect': out.push([acc, amt]); break;
+          case 'expense': case 'subscription': case 'fdDeposit': case 'lend': case 'debtRepay': case 'installmentPay': out.push([acc, -amt]); break;
+          case 'refund': out.push([acc, amt]); break;
+          case 'transfer': case 'cardRepay': out.push([m.fromId || acc, -amt]); if (m.toId) out.push([m.toId, amt]); break;
+          default: break; // goalDeposit/goalWithdraw/fdLegacy: no account or calculation effect
+        }
+        return out;
+      }
+      function ledgerCalc({ txs = [], accounts = [], deposits = [], debts = [], installments = [], transferCats = [], today = '', fdCalc = null } = {}) {
+        const byId = new Map();
+        (accounts || []).forEach(a => byId.set(a.id, { ...a,
+          openingBalance: Number(a.openingBalance ?? a.balance) || 0,
+          openingDate: a.openingDate || '0000-01-01', derived: Number(a.openingBalance ?? a.balance) || 0 }));
+        if (!byId.has('cash')) byId.set('cash', { id: 'cash', name: '現金', type: 'cash', openingBalance: 0, openingDate: '0000-01-01', derived: 0 });
+        let cumIncome = 0, cumExpense = 0, fdPrincipalReturned = 0;
+        let fdDepositTotal = 0, lendTotal = 0, collectTotal = 0, borrowTotal = 0, repayTotal = 0;
+        (txs || []).filter(t => !isFdLegacyTx(t)).forEach(t => {
+          const m = ledgerMeta(t, transferCats), kind = m.kind, amt = Math.abs(Number(t.amount) || 0);
+          const mainAcc = byId.get(m.accountId || 'cash') || byId.get('cash');
+          const inPeriod = String(t.date || '') >= mainAcc.openingDate;
+          if (inPeriod) {
+            if (isLedgerIncome(t, transferCats)) cumIncome += amt;
+            if (isLedgerExpense(t, transferCats)) cumExpense += Number(t.amount) || 0;
+            if (kind === 'fdSettle') fdPrincipalReturned += Math.min(amt, Math.abs(Number(m.principal) || 0) || amt);
+            if (kind === 'fdDeposit') fdDepositTotal += amt;
+            if (kind === 'lend') lendTotal += amt;
+            if (kind === 'debtCollect') collectTotal += amt;
+            if (kind === 'borrow') borrowTotal += amt;
+            if (kind === 'debtRepay') repayTotal += amt;
+          }
+          ledgerAccountEffects(t, transferCats).forEach(([id, delta]) => {
+            const a = byId.get(id) || byId.get('cash');
+            if (String(t.date || '') < a.openingDate) return;
+            const liab = a.type === 'card' || a.type === 'loan';
+            a.derived += liab ? -delta : delta;
+          });
+        });
+        const accList = [...byId.values()];
+        accList.forEach(a => { a.balance = a.derived; });
+        let assets = 0, liabilities = 0;
+        accList.forEach(a => { if (a.type === 'card' || a.type === 'loan') liabilities += a.derived; else assets += a.derived; });
+        let depPrincipal = 0, depAccrued = 0;
+        (deposits || []).filter(d => !d.status || d.status === 'active').forEach(d => {
+          const c = fdCalc ? fdCalc(d, today) : null;
+          const principal = c ? c.principal : Math.abs(Number(d.principal) || 0);
+          depPrincipal += principal;
+          depAccrued += c ? principal * c.rate / 100 * c.elapsedDays / 365 : 0;
+        });
+        let receivable = 0, payable = 0;
+        (debts || []).filter(d => !d.settled).forEach(d => { if (d.dir === 'in') receivable += Math.abs(Number(d.amount) || 0); else if (d.dir === 'out') payable += Math.abs(Number(d.amount) || 0); });
+        const instRemaining = (installments || []).reduce((sum, it) => {
+          const total = Number(it.total) || 0, months = Math.max(1, Number(it.months) || 1);
+          const paid = Math.min(months, Math.max(0, Number(it.paid) || 0));
+          return sum + Math.max(0, total - total / months * paid);
+        }, 0);
+        assets += depPrincipal + depAccrued + receivable;
+        liabilities += instRemaining + payable;
+        const net = assets - liabilities;
+        const openingNet = accList.reduce((s, a) => s + ((a.type === 'card' || a.type === 'loan') ? -a.openingBalance : a.openingBalance), 0);
+        const cumBalance = cumIncome - cumExpense;
+        // Legacy items (no ledger tx) are opening assets/liabilities; ledger-linked ones cancel out.
+        const legacyReceivable = receivable - (lendTotal - collectTotal);
+        const legacyPayable = payable - (borrowTotal - repayTotal);
+        const legacyFdPrincipal = depPrincipal - (fdDepositTotal - fdPrincipalReturned);
+        const expectedNet = openingNet + cumBalance - fdPrincipalReturned + depAccrued - instRemaining
+          + legacyReceivable - legacyPayable + legacyFdPrincipal;
+        return { accounts: accList, assets, liabilities, net, openingNet, cumIncome, cumExpense, cumBalance,
+          fdPrincipalReturned, fdDepositTotal, depPrincipal, depAccrued, receivable, payable, instRemaining,
+          expectedNet, reconDiff: Math.round((net - expectedNet) * 100) / 100 };
       }
       const budgetUsagePct = (spent, cap) => cap > 0 ? (Number(spent) || 0) / cap * 100 : 0;
       const savingsRateCalc = (income, expense) => income > 0 ? (income - expense) / income * 100 : null;
@@ -942,7 +1039,7 @@ create policy "own rows only" on public.fin_extras
         const elapsed = Math.max(1, Math.min(elapsedDays, daysInMonth));
         const projectedExpense = expense / elapsed * daysInMonth;
         const projectedBalance = income - projectedExpense;
-        return { projectedExpense, projectedBalance, projectedFree: projectedBalance - goalDeposits, projectedAccumulated: accBefore + projectedBalance, dailyExpense: expense / elapsed };
+        return { projectedExpense, projectedBalance, projectedFree: projectedBalance, projectedAccumulated: accBefore + projectedBalance, dailyExpense: expense / elapsed };
       }
       function isRecurringImportedPure(txs, tpl, month) {
         return (txs || []).some(tx => txMonthOf(tx) === month && tx.type === tpl.type && tx.category === tpl.category
@@ -978,8 +1075,8 @@ create policy "own rows only" on public.fin_extras
 
       const goalCatSet = () => new Set(budgets.filter(b => b.isSavings).map(b => String(b.category || '其他')));
       const transferCatSet = () => new Set([...goalCatSet(), '存錢', '定期']);
-      const isGoalDeposit = t => t.type === 'expense' && goalCatSet().has(String(t.category || '其他'));
-      const isSavingTransfer = t => t.type === 'expense' && transferCatSet().has(String(t.category || '其他'));
+      const isGoalDeposit = t => ledgerKind(t, [...goalCatSet()]) === 'goalDeposit';
+      const isSavingTransfer = t => ledgerKind(t, [...transferCatSet()]) === 'goalDeposit';
       const isRefundTx = t => t.type === 'expense' && Number(t.amount) < 0;
       function syncTabGroup(pairs, activeClass, idleClass) {
         pairs.forEach(([btn, active]) => { btn.className = active ? activeClass : idleClass; });
@@ -1291,7 +1388,7 @@ create policy "own rows only" on public.fin_extras
             onClick: async () => {
               const date = today; if (!confirmLargeAmount(chip.amount, '快捷金額')) return; btn.disabled = true;
               try {
-                await createTx({ type: chip.type, date, month: date.slice(0, 7), amount: safeNum(chip.amount), category: chip.category, note: chip.label || '', allocation: '', currency });
+                await createTx({ type: chip.type, date, month: date.slice(0, 7), amount: safeNum(chip.amount), category: chip.category, note: chip.label || '', allocation: '', currency, accountId: chip.accountId || lastAccountId });
                 if (!$('allMonthsToggle').checked) $('monthFilter').value = date.slice(0, 7);
                 renderAll(); celebrate(['⚡', '✨', '💰']);
                 floatAmount(`${chip.type === 'income' ? '+' : '-'}${formatMoney(chip.amount)}`, chip.type === 'income'); showStatus(`快捷入帳成功：${chip.category}（${chip.label}）${formatMoney(chip.amount)}`, 'success');
@@ -1361,7 +1458,7 @@ create policy "own rows only" on public.fin_extras
         if (isRecurringImported(tpl, targetMonth)) return false;
         const [y, m] = targetMonth.split('-').map(Number);
         const day = Math.min(Math.max(1, Number(tpl.day) || 1), new Date(y, m, 0).getDate());
-        await createTx({ type: tpl.type, date: `${targetMonth}-${String(day).padStart(2, '0')}`, month: targetMonth, amount: safeNum(tpl.amount), category: tpl.category, note: `${tpl.note}（固定項目）`, allocation: '', currency }); return true;
+        await createTx({ type: tpl.type, date: `${targetMonth}-${String(day).padStart(2, '0')}`, month: targetMonth, amount: safeNum(tpl.amount), category: tpl.category, note: `${tpl.note}（固定項目）`, allocation: '', currency, accountId: tpl.accountId || lastAccountId }); return true;
       }
 
       const nextMonthKey = m => {
@@ -1385,7 +1482,7 @@ create policy "own rows only" on public.fin_extras
         while (m <= targetMonth && guard++ < 1200) {
           const active = latestBudgetsForMonth(m), spentMap = new Map();
           const goalCatsHere = new Set(active.filter(b => b.isSavings).map(b => String(b.category || '其他')));
-          transactions.filter(t => t.type === 'expense' && (t.month || String(t.date || '').slice(0, 7)) === m).forEach(t => {
+          transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === m && (isLedgerExpense(t, [...goalCatsHere]) || ledgerKind(t, [...goalCatsHere]) === 'goalDeposit')).forEach(t => {
             const c = String(t.category || '其他');
             // 存入目標係資產轉移：唔計入每月預算已用，亦唔再疊加落「存錢」預算（避免重複扣）
             if (goalCatsHere.has(c)) { spentMap.set('__goal__' + c, (spentMap.get('__goal__' + c) || 0) + (Number(t.amount) || 0)); return; }
@@ -1397,7 +1494,7 @@ create policy "own rows only" on public.fin_extras
             const cat = String(item.category || '其他'), sav = Boolean(item.isSavings), noCarry = !sav && Boolean(item.noCarryover);
             const base = Number(item.amount) || 0, carry = carried.get((sav?'goal::':'monthly::')+cat) || 0, ownSpent = sav ? (spentMap.get('__goal__' + cat) || 0) : (spentMap.get(cat) || 0);
             if (sav) {
-              const cumSaved = transactions.filter(t => t.type === 'expense' && String(t.category || '其他') === cat && (t.month || String(t.date || '').slice(0, 7)) <= targetMonth).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+              const cumSaved = transactions.filter(t => ledgerKind(t, [cat]) === 'goalDeposit' && String(t.category || '其他') === cat && (t.month || String(t.date || '').slice(0, 7)) <= targetMonth).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0) - transactions.filter(t => ledgerKind(t, [cat]) === 'goalWithdraw' && String(t.category || '其他') === cat).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
               const pauseInfo = getGoalPauseState(cat);
               nextCarried.set('goal::'+cat, Math.max(0, cumSaved - ownSpent));
               return { ...item, isSavings: true, noCarryover: false, isMonthlySaving: false, baseAmount: base, carryOver: Math.max(0, cumSaved - ownSpent), availableAmount: base, spentAmount: ownSpent, linkedGoalSpent: 0, cumulativeSaved: cumSaved, milestoneMode: getGoalMilestoneConfig(cat, base).mode, milestones: resolveGoalMilestones(cat, base), isPaused: Boolean(pauseInfo?.paused), pauseInfo };
@@ -1421,7 +1518,7 @@ create policy "own rows only" on public.fin_extras
         let m = months.sort()[0], acc = 0, guard = 0;
         while (m < targetMonth && guard++ < 1200) {
           const list = transactions.filter(t => (t.month || String(t.date || '').slice(0, 7)) === m && !isFdLegacyTx(t));
-          acc += list.filter(t => t.type === 'income').reduce((s, t) => s + (Number(t.amount) || 0), 0) - list.filter(t => t.type === 'expense' && !isSavingTransfer(t)).reduce((s, t) => s + (Number(t.amount) || 0), 0);
+          acc += monthStats(list, m, [...transferCatSet()]).balance;
           m = nextMonthKey(m);
         }
         return acc;
@@ -1603,7 +1700,7 @@ create policy "own rows only" on public.fin_extras
         const newInc = stats.income, exp = stats.expense, goalDeposits = stats.goalDeposits;
         const accBefore = accumulatedBefore(month);
         const balance = newInc - exp;               // 本月結餘（存入目標唔算支出）
-        const free = balance - goalDeposits;        // 可自由運用（固定/預算支出已含喺 exp，唔再扣）
+        const free = balance;        // 可自由運用 = 結餘；目標唔計入任何計算
         const monthBudgets = budgetsWithCarryover(month);
         const monthlyGroup = monthBudgets.filter(b => !b.isSavings), goalGroup = monthBudgets.filter(b => b.isSavings);
         const monthlyCapSum = monthlyGroup.reduce((a, b) => a + (Number(b.availableAmount) || 0), 0);
@@ -1931,7 +2028,9 @@ create policy "own rows only" on public.fin_extras
         fillSelect(catSel, categoriesFor(typeSel.value), false);
         if (categoriesFor(typeSel.value).includes(item.category)) catSel.value = item.category;
         const noteIn = el('input', { type: 'text', maxlength: 120, placeholder: '備註', value: item.note || '', className: 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs' });
-        const allocIn = el('input', { type: 'text', maxlength: 180, placeholder: '收入用途', value: item.allocation || '', className: `rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs ${typeSel.value === 'income' ? '' : 'hidden'}` });
+        const meta0 = ledgerMeta(item, [...transferCatSet()]);
+        const allocIn = el('input', { type: 'text', maxlength: 180, placeholder: '收入用途', value: meta0.alloc || '', className: `rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs ${typeSel.value === 'income' ? '' : 'hidden'}` });
+        const accSel = el('select', 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs'); accSel.innerHTML = accountOptionsHtml(meta0.accountId || 'cash'); accSel.value = meta0.accountId || 'cash';
 
         typeSel.addEventListener('change', () => { fillSelect(catSel, categoriesFor(typeSel.value), false); allocIn.classList.toggle('hidden', typeSel.value !== 'income'); });
 
@@ -1941,7 +2040,8 @@ create policy "own rows only" on public.fin_extras
             e.preventDefault();
             const newAmt = safeNum(amtIn.value), newDate = dateIn.value;
             if (!newDate || !newAmt) return showStatus('請輸入有效的日期與金額。', 'error');
-            const patch = { type: typeSel.value, date: newDate, month: newDate.slice(0, 7), amount: isRefundTx(item) && typeSel.value === 'expense' ? -newAmt : newAmt, category: catSel.value, note: clampStr(noteIn.value, 120), allocation: typeSel.value === 'income' ? clampStr(allocIn.value, 180) : '' };
+            const kind = ['income','expense','refund'].includes(meta0.kind) ? (typeSel.value === 'income' ? 'income' : isRefundTx(item) ? 'refund' : 'expense') : meta0.kind;
+            const patch = { type: typeSel.value, date: newDate, month: newDate.slice(0, 7), amount: isRefundTx(item) && typeSel.value === 'expense' ? -newAmt : newAmt, category: catSel.value, note: clampStr(noteIn.value, 120), allocation: ledgerAlloc(kind, accSel.value, { fromId: meta0.fromId, toId: meta0.toId, principal: meta0.principal, refId: meta0.refId }, clampStr(allocIn.value, 180)) };
             try {
               await patchRecord('transactions', item.id, patch, upd => { transactions = transactions.map(t => t.id === item.id ? { ...t, ...upd, month: upd.month || patch.month } : t); });
               if (!showAllTransactions) $('monthFilter').value = patch.month;
@@ -1950,13 +2050,20 @@ create policy "own rows only" on public.fin_extras
           }
         },
           el('div', 'grid gap-2 sm:grid-cols-4', typeSel, dateIn, amtIn, catSel),
-          el('div', 'grid gap-2 sm:grid-cols-2', noteIn, allocIn),
+          el('div', 'grid gap-2 sm:grid-cols-3', noteIn, allocIn, accSel),
           el('div', 'flex justify-end gap-2', el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }), el('button', { type: 'submit', text: '儲存修改', className: 'rounded-lg bg-cyan-700 px-3 py-1 text-xs font-semibold text-white hover:bg-cyan-800' }))
         );
         row.after(form);
       }
 
       async function createTx(payload) {
+        if (!String(payload.allocation || '').startsWith('L1:')) {
+          const kind = payload.type === 'income' ? (payload.category === '定期到期' ? 'fdSettle' : 'income')
+            : Number(payload.amount) < 0 ? 'refund'
+            : transferCatSet().has(payload.category) ? 'goalDeposit' : 'expense';
+          payload = { ...payload, allocation: ledgerAlloc(kind, payload.accountId || lastAccountId, {}, payload.allocation || '') };
+        }
+        delete payload.accountId;
         if (browserStorageMode) { const item = { ...payload, id: makeId(), createdAt: new Date().toISOString() }; transactions.unshift(item); saveLocal(); return item; }
         const rows = await sbRequest(`/rest/v1/${encodeURIComponent(tblName('transactions'))}`, { method: 'POST', headers: { 'Content-Type': 'application/json', Prefer: 'return=representation' }, body: JSON.stringify({ ...payload, user_id: sbUserId }) });
         const item = mapTxFromDb({ ...payload, ...((Array.isArray(rows) ? rows[0] : rows) || {}) });
@@ -2166,7 +2273,7 @@ create policy "own rows only" on public.fin_extras
         if (!confirmLargeAmount(amount)) return;
         const btn = $('quickSubmit'); btn.disabled = true; btn.textContent = '記錄中…';
         try {
-          await createTx({ type: quickType, date: today, month: monthNow, amount, category: quickCat, note: clampStr($('quickNote').value, 120), allocation: '', currency });
+          await createTx({ type: quickType, date: today, month: monthNow, amount, category: quickCat, note: clampStr($('quickNote').value, 120), allocation: '', currency, accountId: lastAccountId });
           $('quickAmount').value = ''; $('quickNote').value = '';
           if (!$('allMonthsToggle').checked) $('monthFilter').value = monthNow;
           renderAll(); celebrate(quickType === 'income' ? ['💰', '🌟'] : ['✨', '👏']); floatAmount(`${quickType === 'income' ? '+' : '-'}${formatMoney(amount)}`, quickType === 'income');
@@ -2203,7 +2310,7 @@ create policy "own rows only" on public.fin_extras
         const rawAmt = Number(raw?.amount);
         const amount = rawAmt < 0 ? -safeNum(Math.abs(rawAmt)) : safeNum(raw?.amount);
         const _d=String(raw?.date||''); const date = (/^\d{4}-\d{2}-\d{2}$/.test(_d) && !isNaN(Date.parse(_d)) && new Date(_d+'T00:00:00Z').toISOString().slice(0,10)===_d) ? _d : today;
-        return amount ? { id: makeId(), type: raw.type === 'income' ? 'income' : 'expense', date, month: date.slice(0, 7), amount, category: clampStr(raw.category || '其他', 40), note: clampStr(raw.note, 120), allocation: raw.type === 'income' ? clampStr(raw.allocation, 180) : '', currency: clampStr(raw.currency || currency, 8), createdAt: new Date().toISOString() } : null;
+        return amount ? { id: makeId(), type: raw.type === 'income' ? 'income' : 'expense', date, month: date.slice(0, 7), amount, category: clampStr(raw.category || '其他', 40), note: clampStr(raw.note, 120), allocation: clampStr(raw.allocation, 500), currency: clampStr(raw.currency || currency, 8), createdAt: new Date().toISOString() } : null;
       }
 
       function sanitizeBudget(raw) {
@@ -2274,7 +2381,7 @@ create policy "own rows only" on public.fin_extras
         if (!confirmLargeAmount(finalAmt)) return;
         const btn = $('transactionSubmit'); btn.disabled = true; btn.textContent = '儲存中…';
         try {
-          await createTx({ type, date, month: date.slice(0, 7), amount: rawType === 'refund' ? -Math.abs(finalAmt) : finalAmt, category, note: rawType === 'refund' && !note.startsWith('[退款]') ? `[退款] ${note}`.trim() : note, allocation, currency });
+          await createTx({ type, date, month: date.slice(0, 7), amount: rawType === 'refund' ? -Math.abs(finalAmt) : finalAmt, category, note: rawType === 'refund' && !note.startsWith('[退款]') ? `[退款] ${note}`.trim() : note, allocation, currency, accountId: $('txAccount')?.value || lastAccountId }); lastAccountId = $('txAccount')?.value || lastAccountId; try { localStorage.setItem('fin_last_account', lastAccountId); } catch {}
           $('transactionAmount').value = ''; $('transactionNote').value = ''; $('incomeAllocation').value = ''; $('txCurrency').value = currency; updateFxUI();
           $('repeatApply').checked = false; $('repeatSuggestion').classList.add('hidden');
           if (!$('allMonthsToggle').checked) $('monthFilter').value = date.slice(0, 7);
@@ -2389,7 +2496,7 @@ create policy "own rows only" on public.fin_extras
         e.preventDefault();
         const amount = safeNum($('recAmount').value), note = clampStr($('recNote').value, 80);
         if (!amount || !note) return;
-        recurringTemplates.push({ id: makeId(), type: $('recType').value, category: $('recCategory').value, amount, day: Math.min(31, Math.max(1, Number($('recDay').value) || 1)), note });
+        recurringTemplates.push({ id: makeId(), type: $('recType').value, category: $('recCategory').value, amount, day: Math.min(31, Math.max(1, Number($('recDay').value) || 1)), note, accountId: document.getElementById('recAccount')?.value || lastAccountId });
         savePrefs(); $('recAmount').value = ''; $('recNote').value = ''; $('recurringForm').classList.add('hidden'); renderRecurring();
       });
 
@@ -2645,7 +2752,7 @@ create policy "own rows only" on public.fin_extras
       function netWorthCalc(accounts, main, rates, deposits = [], opts = {}) {
         const b = { cash: 0, bank: 0, ewallet: 0, otherAssets: 0, depositPrincipal: 0, depositAccrued: 0,
           goalSaved: 0, receivable: 0, card: 0, loan: 0, installmentRemaining: 0, payable: 0 };
-        (accounts || []).forEach(a => { const v = fxToMain(Math.abs(Number(a.balance) || 0), a.currency, main, rates);
+        (accounts || []).forEach(a => { const rawBal = Number(a.derived ?? a.balance) || 0; const v = fxToMain((a.type === 'card' || a.type === 'loan') ? Math.abs(rawBal) : rawBal, a.currency, main, rates);
           if (a.type === 'card') b.card += v;
           else if (a.type === 'loan') b.loan += v;
           else if (a.type === 'cash') b.cash += v;
@@ -2660,8 +2767,7 @@ create policy "own rows only" on public.fin_extras
           b.depositPrincipal += fxToMain(principal, d.currency, main, rates);
           b.depositAccrued += fxToMain(accrued, d.currency, main, rates);
         });
-        if (opts.fixedDepositsInBank) { b.depositPrincipal = 0; b.depositAccrued = 0; }
-        b.goalSaved = opts.goalsInBank ? 0 : Math.max(0, Number(opts.goalSaved) || 0);
+        b.goalSaved = 0; // 目前目標唔計入淨資產
         (opts.debts || []).filter(d => !d.settled).forEach(d => {
           if (d.dir === 'in') b.receivable += Math.abs(Number(d.amount) || 0);
           else if (d.dir === 'out') b.payable += Math.abs(Number(d.amount) || 0);
@@ -2716,12 +2822,12 @@ create policy "own rows only" on public.fin_extras
           .sort((a, b) => (b.amount - b.prev) - (a.amount - a.prev));
       }
       function yearStatsCalc(txs, year, transferCats = []) {
-        const transfers = new Set(transferCats); let income = 0, expense = 0, deposits = 0; const byCat = {}, byMonth = {};
+        let income = 0, expense = 0, deposits = 0; const byCat = {}, byMonth = {};
         (txs || []).filter(t => String(txMonthOf(t)).startsWith(String(year)) && !isFdLegacyTx(t)).forEach(t => {
           const m = txMonthOf(t); byMonth[m] = byMonth[m] || { income: 0, expense: 0 };
-          if (t.type === 'income') { income += Number(t.amount) || 0; byMonth[m].income += Number(t.amount) || 0; }
-          else if (t.type === 'expense' && transfers.has(String(t.category || '其他'))) deposits += Number(t.amount) || 0;
-          else if (t.type === 'expense') { expense += Number(t.amount) || 0; byMonth[m].expense += Number(t.amount) || 0;
+          if (isLedgerIncome(t, transferCats)) { income += Math.abs(Number(t.amount) || 0); byMonth[m].income += Math.abs(Number(t.amount) || 0); }
+          else if (ledgerKind(t, transferCats) === 'goalDeposit') deposits += Math.abs(Number(t.amount) || 0);
+          else if (isLedgerExpense(t, transferCats)) { expense += Number(t.amount) || 0; byMonth[m].expense += Number(t.amount) || 0;
             const c = String(t.category || '其他'); byCat[c] = (byCat[c] || 0) + (Number(t.amount) || 0); }
         });
         const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0] || null;
@@ -2782,30 +2888,66 @@ create policy "own rows only" on public.fin_extras
       const fxEmpty = txt => el('p', { className: 'rounded-2xl bg-slate-50 px-3 py-3 text-center font-bold text-slate-400', text: txt });
       const accIcon = t => ({ cash: '💵', bank: '🏦', ewallet: '📱', card: '💳', loan: '🧾', other: '📦' })[t] || '🏦';
       let fxYearText = '', fxAutoRan = false;
+
+      // ===== Unified ledger wiring =====
+      let lastAccountId = (() => { try { return localStorage.getItem('fin_last_account') || 'cash'; } catch { return 'cash'; } })();
+      const ledgerAlloc = (kind, accountId, extra = {}, alloc = '') => 'L1:' + JSON.stringify({ kind, accountId: accountId || lastAccountId || 'cash', ...extra, alloc: alloc || '' });
+      function allAccounts() {
+        const list = Array.isArray(financeExtras.accounts) ? financeExtras.accounts : [];
+        return list.some(a => a.id === 'cash') ? list : [{ id: 'cash', name: '現金', type: 'cash', balance: 0, openingBalance: 0, openingDate: '0000-01-01', currency }, ...list];
+      }
+      function normalizeAccounts() {
+        if (!Array.isArray(financeExtras.accounts)) financeExtras.accounts = [];
+        let changed = false;
+        financeExtras.accounts.forEach(a => {
+          if (a.openingBalance == null) { a.openingBalance = Number(a.balance) || 0; a.openingDate = today; changed = true; }
+          if (!a.openingDate) { a.openingDate = '0000-01-01'; changed = true; }
+        });
+        if (changed) saveFinanceExtras();
+      }
+      function currentLedger() {
+        normalizeAccounts();
+        return ledgerCalc({ txs: transactions, accounts: allAccounts(), deposits: financeExtras.fixedDeposits || [],
+          debts: financeExtras.debts || [], installments: financeExtras.installments || [],
+          transferCats: [...transferCatSet()], today, fdCalc: (d, t) => fixedDepositCalc(d, t) });
+      }
+      function accountOptionsHtml(selected) {
+        return allAccounts().map(a => `<option value="${escapeHtml(a.id)}" ${a.id === selected ? 'selected' : ''}>${accIcon(a.type)} ${escapeHtml(a.name)}</option>`).join('');
+      }
+      function fillAccountSelects() {
+        const ids = ['txAccount','fdAccount','fxSubAccount','fxInstAccount','fxDebtAccount','recAccount'];
+        ids.forEach(id => { const elx = document.getElementById(id); if (!elx) return;
+          const prev = elx.value || lastAccountId; elx.innerHTML = accountOptionsHtml(prev);
+          if ([...elx.options].some(o => o.value === prev)) elx.value = prev; });
+        const wrap = document.getElementById('quickAccountChips');
+        if (wrap) wrap.replaceChildren(...allAccounts().map(a => el('button', { type: 'button',
+          text: `${accIcon(a.type)} ${a.name}`,
+          className: `touch-btn rounded-full border px-3 text-sm font-bold ${a.id === lastAccountId ? 'bg-slate-900 text-white' : 'border-slate-200 bg-slate-50 text-slate-700'}`,
+          onClick: () => { lastAccountId = a.id; try { localStorage.setItem('fin_last_account', a.id); } catch {} fillAccountSelects(); } })));
+      }
+      async function createLedgerTx({ kind, accountId, amount, category, note = '', date = today, type, extra = {}, alloc = '' }) {
+        const isIncome = ['income','fdSettle','fdInterest'].includes(kind);
+        return createTx({ type: type || (isIncome ? 'income' : 'expense'), date, month: date.slice(0, 7),
+          amount: kind === 'refund' ? -Math.abs(amount) : Math.abs(amount), category, note: clampStr(note, 120),
+          allocation: ledgerAlloc(kind, accountId || lastAccountId, extra, alloc), currency });
+      }
       function renderFinanceExtras(month) {
         month = month || ($('monthFilter').value || monthNow);
         if (!Array.isArray(financeExtras.fixedDeposits)) financeExtras.fixedDeposits = [];
         const rates = fxRates();
-        if (!financeExtras.netWorthPrefs || typeof financeExtras.netWorthPrefs !== 'object') financeExtras.netWorthPrefs = { fixedDepositsInBank: false, goalsInBank: false };
-        const nwPrefs = financeExtras.netWorthPrefs;
-        let goalSavedTotal = 0;
-        try { goalSavedTotal = budgetsWithCarryover(month).filter(b => b.isSavings).reduce((sum, b) => sum + (Number(b.cumulativeSaved) || 0), 0); } catch {}
-        const nw = netWorthCalc(financeExtras.accounts, currency, rates, financeExtras.fixedDeposits,
-          { today, debts: financeExtras.debts, installments: financeExtras.installments, goalSaved: goalSavedTotal,
-            fixedDepositsInBank: Boolean(nwPrefs.fixedDepositsInBank), goalsInBank: Boolean(nwPrefs.goalsInBank) });
+        const led = currentLedger();
+        const nw = netWorthCalc(led.accounts, currency, rates, financeExtras.fixedDeposits,
+          { today, debts: financeExtras.debts, installments: financeExtras.installments });
         $('fxAssets').textContent = formatMoney(nw.assets); $('fxLiabilities').textContent = formatMoney(nw.liabilities);
         $('fxNetWorth').textContent = formatMoney(nw.net);
-        $('nwFdInBank').checked = Boolean(nwPrefs.fixedDepositsInBank);
-        $('nwGoalInBank').checked = Boolean(nwPrefs.goalsInBank);
-        const accNames = type => financeExtras.accounts.filter(a => (a.type || 'bank') === type)
-          .map(a => `${a.name} ${a.currency || currency} ${Math.abs(Number(a.balance) || 0).toLocaleString()}`).join('・') || '未有';
+        const accNames = type => led.accounts.filter(a => (a.type || 'bank') === type)
+          .map(a => `${a.name} ${a.currency || currency} ${Math.abs(Number(a.derived) || 0).toLocaleString()}`).join('・') || '未有';
         const nwRows = [
           ['💵 現金（身上錢）', nw.cash, accNames('cash')],
           ['🏦 銀行戶口', nw.bank, accNames('bank')],
           ['📱 電子錢包', nw.ewallet, accNames('ewallet')],
-          ['🏦 定期本金', nw.depositPrincipal, nwPrefs.fixedDepositsInBank ? '已計入銀行，唔重複計' : `${financeExtras.fixedDeposits.filter(d => !d.status || d.status === 'active').length} 筆未結束定期`],
-          ['📈 定期累計利息', nw.depositAccrued, nwPrefs.fixedDepositsInBank ? '已計入銀行，唔重複計' : '按已存日數比例估算'],
-          ['🎯 目標已儲', nw.goalSaved, nwPrefs.goalsInBank ? '已計入銀行，唔重複計' : '目前目標累積存入'],
+          ['🏦 定期本金', nw.depositPrincipal, `${financeExtras.fixedDeposits.filter(d => !d.status || d.status === 'active').length} 筆未結束定期`],
+          ['📈 定期累計利息', nw.depositAccrued, '按已存日數比例估算'],
           ['⬅️ 應收（借出未收）', nw.receivable, '借貸・重要日期區塊'],
           ['📦 其他資產', nw.otherAssets, accNames('other')],
           ['💳 信用卡欠款', -nw.card, accNames('card')],
@@ -2821,20 +2963,31 @@ create policy "own rows only" on public.fin_extras
             el('span', { className: `shrink-0 text-sm font-black ${val < 0 ? 'text-rose-600' : ''}`, text: formatMoney(val) }));
           const wrap = el('div', 'rounded-2xl bg-slate-50'); wrap.append(row, detail); return wrap;
         }));
-        $('fxAccountList').replaceChildren(...(financeExtras.accounts.length ? financeExtras.accounts.map(a =>
-          fxRow(`${accIcon(a.type)} ${a.name}${a.dueDay ? `・${a.dueDay}日還` : ''}`, `${a.currency || currency} ${Math.abs(Number(a.balance) || 0).toLocaleString()}`,
-            () => { if (window.confirm(`刪除帳戶「${a.name}」？`)) { financeExtras.accounts = financeExtras.accounts.filter(x => x.id !== a.id); saveFinanceExtras(); renderFinanceExtras(month); } }))
-          : [fxEmpty('未有帳戶')]));
-        const accOpts = financeExtras.accounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join('');
+        $('ledgerRecon').textContent = `對帳：淨資產 ${formatMoney(led.net)} ＝ 期初 ${formatMoney(led.openingNet)} ＋ 累計結餘 ${formatMoney(led.cumBalance)} ＋ 定期累計利息 ${formatMoney(led.depAccrued)} − 定期本金返還 ${formatMoney(led.fdPrincipalReturned)} − 分期尚欠 ${formatMoney(led.instRemaining)}（舊項目調整後差額 ${formatMoney(led.reconDiff)}）`;
+        fillAccountSelects();
+        $('fxAccountList').replaceChildren(...led.accounts.map(a => {
+          const row = fxRow(`${accIcon(a.type)} ${a.name}${a.dueDay ? `・${a.dueDay}日還` : ''}`, `${a.currency || currency} ${Math.abs(Number(a.derived) || 0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}`, null);
+          row.appendChild(el('button', { type: 'button', text: '校正', className: 'touch-btn shrink-0 rounded-lg bg-white px-3 text-xs font-extrabold', onClick: () => {
+            const raw = window.prompt(`校正「${a.name}」結餘（只修正結餘，唔計入本月結餘）`, String(Math.abs(Number(a.derived) || 0)));
+            if (raw === null) return; const desired = Math.abs(Number(raw) || 0);
+            const stored = financeExtras.accounts.find(x => x.id === a.id);
+            if (stored) { stored.openingBalance = (Number(stored.openingBalance ?? stored.balance) || 0) + (desired - Math.abs(Number(a.derived) || 0)); stored.balance = desired; }
+            else financeExtras.accounts.push({ id: a.id, name: a.name, type: a.type, balance: desired, openingBalance: desired, openingDate: today, currency: a.currency || currency });
+            saveFinanceExtras(); renderFinanceExtras(month); } }));
+          if (a.id !== 'cash') row.appendChild(el('button', { type: 'button', text: '✕', className: 'touch-btn shrink-0 rounded-lg bg-white px-3 font-extrabold text-rose-600', onClick: () => {
+            if (window.confirm(`刪除帳戶「${a.name}」？相關紀錄會歸入現金。`)) { financeExtras.accounts = financeExtras.accounts.filter(x => x.id !== a.id); saveFinanceExtras(); renderFinanceExtras(month); } } }));
+          return row;
+        }));
+        const accOpts = led.accounts.map(a => `<option value="${escapeHtml(a.id)}">${escapeHtml(a.name)}</option>`).join('');
         $('fxTransferFrom').innerHTML = accOpts; $('fxTransferTo').innerHTML = accOpts;
-        const cardAlerts = financeExtras.accounts.filter(a => a.type === 'card' && a.dueDay).map(a => {
+        const cardAlerts = led.accounts.filter(a => a.type === 'card' && a.dueDay && Number(a.derived) > 0).map(a => {
           let due = new Date(now.getFullYear(), now.getMonth(), Math.min(28, Number(a.dueDay)));
           if (due.getDate() < now.getDate()) due = new Date(now.getFullYear(), now.getMonth() + 1, Math.min(28, Number(a.dueDay)));
           const d = Math.round((due - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 86400000);
           return { a, d };
         }).filter(x => x.d <= 7).sort((x, y) => x.d - y.d);
         $('fxCardAlerts').replaceChildren(...cardAlerts.map(({ a, d }) =>
-          el('p', { className: 'rounded-2xl bg-rose-50 px-3 py-2.5 font-extrabold text-rose-800', text: `💳 ${a.name} ${d === 0 ? '今日' : `${d} 日後`}還款 ${formatMoney(fxToMain(Math.abs(Number(a.balance) || 0), a.currency, currency, rates))}` })));
+          el('p', { className: 'rounded-2xl bg-rose-50 px-3 py-2.5 font-extrabold text-rose-800', text: `💳 ${a.name} ${d === 0 ? '今日' : `${d} 日後`}還款 ${formatMoney(fxToMain(Math.abs(Number(a.derived) || 0), a.currency, currency, rates))}` })));
 
         // fixed deposits: independent asset bucket, never budget/goal/expense
         const fdActive = financeExtras.fixedDeposits.filter(d => !d.status || d.status === 'active');
@@ -2896,7 +3049,7 @@ create policy "own rows only" on public.fin_extras
           const row = fxRow(`🧩 ${it.name} ${c.paid}/${c.months}期`, `${formatMoney(c.monthly)}/月・尚欠 ${formatMoney(c.remaining)}`,
             () => { financeExtras.installments = financeExtras.installments.filter(y => y.id !== it.id); saveFinanceExtras(); renderFinanceExtras(month); });
           if (c.paid < c.months) row.appendChild(el('button', { type: 'button', text: '還一期', className: 'touch-btn shrink-0 rounded-lg bg-amber-500 px-3 font-extrabold text-white',
-            onClick: () => { it.paid = c.paid + 1; saveFinanceExtras(); renderFinanceExtras(month); celebrate(['🧩', '✨']); } }));
+            onClick: async () => { try { await createLedgerTx({ kind: 'installmentPay', accountId: it.accountId || lastAccountId, amount: c.monthly, category: '分期', note: `分期：${it.name} 第${c.paid + 1}期`, extra: { refId: it.id } }); it.paid = c.paid + 1; saveFinanceExtras(); renderAll(); celebrate(['🧩', '✨']); } catch (err) { showStatus(sbError(err), 'error'); } } }));
           return row;
         }) : [fxEmpty('未有分期')]));
         $('fxAutoRecurring').checked = Boolean(financeExtras.autoRecurring);
@@ -2912,7 +3065,7 @@ create policy "own rows only" on public.fin_extras
           const row = fxRow(`${d.dir === 'in' ? '⬅️' : '➡️'} ${d.person}${d.due ? `・${d.due}` : ''}${d.settled ? '・已清' : ''}`, formatMoney(d.amount),
             () => { financeExtras.debts = financeExtras.debts.filter(y => y.id !== d.id); saveFinanceExtras(); renderFinanceExtras(month); });
           if (!d.settled) row.appendChild(el('button', { type: 'button', text: '已清', className: 'touch-btn shrink-0 rounded-lg bg-emerald-600 px-3 font-extrabold text-white',
-            onClick: () => { d.settled = true; saveFinanceExtras(); renderFinanceExtras(month); celebrate(['🤝', '🎉']); } }));
+            onClick: async () => { try { if (d.ledgerLinked) await createLedgerTx({ kind: d.dir === 'in' ? 'debtCollect' : 'debtRepay', accountId: d.accountId || lastAccountId, amount: Number(d.amount) || 0, category: '借貸', note: `${d.dir === 'in' ? '收回' : '還錢'}：${d.person}`, extra: { refId: d.id } }); d.settled = true; saveFinanceExtras(); renderAll(); celebrate(['🤝', '🎉']); } catch (err) { showStatus(sbError(err), 'error'); } } }));
           return row;
         }) : [fxEmpty('未有借貸')]));
         $('fxReminderList').replaceChildren(...(financeExtras.reminders.length ? financeExtras.reminders.slice().sort((a, b) => String(a.date).localeCompare(String(b.date))).map(r => {
@@ -2928,7 +3081,7 @@ create policy "own rows only" on public.fin_extras
         const budgetPct = cap > 0 ? spent / cap * 100 : null;
         const last3 = [0, 1, 2].map(i => { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
         const avgExp = last3.reduce((s, m) => s + monthStats(transactions, m, [...transferCatSet()]).expense, 0) / 3;
-        const liquid = financeExtras.accounts.filter(a => ['cash','bank','ewallet'].includes(a.type || 'bank')).reduce((s, a) => s + fxToMain(Math.abs(Number(a.balance) || 0), a.currency, currency, rates), 0);
+        const liquid = led.accounts.filter(a => ['cash','bank','ewallet'].includes(a.type || 'bank')).reduce((s, a) => s + fxToMain(Number(a.derived) || 0, a.currency, currency, rates), 0);
         const emergencyMonths = avgExp > 0 ? liquid / avgExp : 0;
         const rate = savingsRateCalc(cur.income, cur.expense);
         $('fxHealthScore').textContent = healthScoreCalc({ savingsRate: rate, budgetPct, emergencyMonths });
@@ -2952,6 +3105,18 @@ create policy "own rows only" on public.fin_extras
         $('fxFxStale').replaceChildren(...stale.map(([k]) =>
           el('p', { className: 'rounded-2xl bg-sky-50 px-3 py-2.5 font-extrabold text-sky-900', text: `💱 ${k.replace('_', '→')} 匯率超過 30 日未更新` })));
         if (!$('fxYear').value) $('fxYear').value = now.getFullYear();
+        if (!window.__subAutoRan) { window.__subAutoRan = true;
+          const dueSubs = financeExtras.subscriptions.filter(x => x.next && x.next <= today);
+          if (dueSubs.length) setTimeout(async () => { let added = 0;
+            for (const x of dueSubs) { let guard = 0;
+              while (x.next && x.next <= today && guard++ < 24) {
+                const dstr = x.next;
+                if (!transactions.some(t => ledgerKind(t, [...transferCatSet()]) === 'subscription' && ledgerMeta(t, [...transferCatSet()]).refId === x.id && t.date === dstr)) {
+                  try { await createLedgerTx({ kind: 'subscription', accountId: x.accountId || lastAccountId, amount: Number(x.amount) || 0, category: '訂閱', note: `訂閱：${x.name}`, date: dstr, extra: { refId: x.id } }); added++; } catch {}
+                }
+                x.next = x.cycle === 'yearly' ? addMonthsStr(x.next, 12) : addMonthsStr(x.next, 1);
+              } }
+            saveFinanceExtras(); if (added) { renderAll(); showStatus(`🔁 已自動扣訂閱 ${added} 筆。`, 'success'); } }, 800); }
         // auto recurring (once per load, only current month, duplicate-safe)
         if (financeExtras.autoRecurring && !fxAutoRan && month === monthNow) {
           fxAutoRan = true;
@@ -2997,7 +3162,7 @@ create policy "own rows only" on public.fin_extras
         if (existing) return existing;
         const amount = Math.round(fxToMain(incomeFd, d.currency, currency, fxRates()) * 100) / 100;
         const note = clampStr(`${marker} ${d.bank}${d.name ? '・' + d.name : ''} ${label}`, 120);
-        return createTx({ type: 'income', date: today, month: today.slice(0, 7), amount, category: '定期到期', note, allocation: '', currency });
+        return createTx({ type: 'income', date: today, month: today.slice(0, 7), amount, category: '定期到期', note, currency, allocation: ledgerAlloc(label.includes('只續本金') ? 'fdInterest' : 'fdSettle', d.accountId || lastAccountId, { principal: fxToMain(Math.min(incomeFd, Number(d.principal) || 0), d.currency, currency, fxRates()), refId: d.id }) });
       }
       async function fdSettle(d, renew) {
         if (d.status && d.status !== 'active') return;
@@ -3021,7 +3186,7 @@ create policy "own rows only" on public.fin_extras
             const term = Math.max(1, Number(d.termMonths) || Math.max(1, Math.round(c.totalDays / 30.44)));
             financeExtras.fixedDeposits.push({ id: makeId(), bank: d.bank, name: d.name || '', principal: s.newPrincipal,
               currency: d.currency || currency, rate: c.rate, startDate: start, termMonths: term,
-              maturityDate: addMonthsStr(start, term), maturityAction: d.maturityAction || 'payout', status: 'active' });
+              maturityDate: addMonthsStr(start, term), maturityAction: d.maturityAction || 'payout', status: 'active', accountId: d.accountId || lastAccountId, ledgerLinked: true });
             d.status = 'renewed';
           } else d.status = 'settled';
           d.settledDate = today; d.settledInterest = s.interest; d.settledIncome = s.income;
@@ -3051,7 +3216,7 @@ create policy "own rows only" on public.fin_extras
         } catch (err) { showStatus(sbError(err), 'error'); }
       }
       if (!$('fdStart').value) $('fdStart').value = today;
-      $('fdForm').addEventListener('submit', e => { e.preventDefault();
+      $('fdForm').addEventListener('submit', async e => { e.preventDefault();
         const bank = clampStr($('fdBank').value, 30), principal = safeNum($('fdPrincipal').value);
         const rate = Number($('fdRate').value), startDate = $('fdStart').value;
         const termMonths = Math.max(0, Math.min(600, Number($('fdTermMonths').value) || 0));
@@ -3061,38 +3226,39 @@ create policy "own rows only" on public.fin_extras
         if (!(rate >= 0 && rate <= 100)) return showStatus('年利率要喺 0–100% 之間。', 'error');
         if (maturityDate <= startDate) return showStatus('到期日要遲過存入日期。', 'error');
         const data = { bank, name: clampStr($('fdName').value, 30), principal, currency: $('fdCurrency').value,
-          rate, startDate, termMonths: termMonths || null, maturityDate, maturityAction: $('fdAction').value };
+          rate, startDate, termMonths: termMonths || null, maturityDate, maturityAction: $('fdAction').value, accountId: $('fdAccount')?.value || lastAccountId };
         if (fdEditingId) {
           const d = financeExtras.fixedDeposits.find(x => x.id === fdEditingId);
           if (d) Object.assign(d, data);
           fdEditingId = null; $('fdSubmit').textContent = '＋定期存款'; $('fdCancelEdit').classList.add('hidden');
-        } else financeExtras.fixedDeposits.push({ id: makeId(), ...data, status: 'active' });
+        } else { const fd = { id: makeId(), ...data, status: 'active', ledgerLinked: true }; financeExtras.fixedDeposits.push(fd);
+          try { await createLedgerTx({ kind: 'fdDeposit', accountId: data.accountId, amount: fxToMain(principal, data.currency, currency, fxRates()), category: '定期', note: `[定期存入:${fd.id}] ${bank}`, date: startDate, extra: { refId: fd.id } }); } catch (err) { showStatus(sbError(err), 'error'); } }
         saveFinanceExtras(); e.target.reset(); $('fdStart').value = today; renderFinanceExtras();
         showStatus('🏦 定期已獨立存放，結束先計入本月結餘。', 'success'); celebrate(['🏦', '✨']); });
       $('fxAccountForm').addEventListener('submit', e => { e.preventDefault();
         const name = clampStr($('fxAccName').value, 30), balance = Math.abs(Number($('fxAccBalance').value) || 0);
         if (!name) return;
-        financeExtras.accounts.push({ id: makeId(), name, type: $('fxAccType').value, balance, currency: $('fxAccCurrency').value, dueDay: Number($('fxAccDueDay').value) || null });
+        financeExtras.accounts.push({ id: makeId(), name, type: $('fxAccType').value, balance, openingBalance: balance, openingDate: today, currency: $('fxAccCurrency').value, dueDay: Number($('fxAccDueDay').value) || null });
         saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); celebrate(['🏦', '✨']); });
-      $('fxTransferForm').addEventListener('submit', e => { e.preventDefault();
-        const from = financeExtras.accounts.find(a => a.id === $('fxTransferFrom').value);
-        const to = financeExtras.accounts.find(a => a.id === $('fxTransferTo').value);
+      $('fxTransferForm').addEventListener('submit', async e => { e.preventDefault();
+        const from = allAccounts().find(a => a.id === $('fxTransferFrom').value);
+        const to = allAccounts().find(a => a.id === $('fxTransferTo').value);
         const amount = safeNum($('fxTransferAmount').value);
-        if (!from || !to || from === to || !amount) return showStatus('請揀兩個唔同帳戶同金額。', 'error');
-        const rates = fxRates();
-        const inMain = fxToMain(amount, from.currency, currency, rates);
-        const toAmount = to.currency === currency ? inMain : inMain / (rates[`${to.currency}_${currency}`] || 1);
-        const _liab = a => a.type === 'card' || a.type === 'loan'; from.balance = (Number(from.balance) || 0) + (_liab(from) ? amount : -amount); to.balance = (Number(to.balance) || 0) + (_liab(to) ? -toAmount : toAmount);
-        financeExtras.transfers.push({ id: makeId(), date: today, from: from.name, to: to.name, amount, currency: from.currency });
-        saveFinanceExtras(); $('fxTransferAmount').value = ''; renderFinanceExtras(); showStatus(`⇄ 已轉帳 ${formatMoney(inMain)}（唔算收支）。`, 'success'); });
+        if (!from || !to || from.id === to.id || !amount) return showStatus('請揀兩個唔同帳戶同金額。', 'error');
+        const inMain = fxToMain(amount, from.currency, currency, fxRates());
+        const kind = to.type === 'card' ? 'cardRepay' : 'transfer';
+        try { await createLedgerTx({ kind, accountId: from.id, amount: inMain, category: kind === 'cardRepay' ? '還信用卡' : '轉帳',
+          note: `${from.name} → ${to.name}`, extra: { fromId: from.id, toId: to.id } });
+          financeExtras.transfers.push({ id: makeId(), date: today, from: from.name, to: to.name, amount, currency: from.currency });
+          saveFinanceExtras(); $('fxTransferAmount').value = ''; renderAll();
+          showStatus(kind === 'cardRepay' ? `💳 已還卡 ${formatMoney(inMain)}（唔再計支出）。` : `⇄ 已轉帳 ${formatMoney(inMain)}（唔算收支）。`, 'success');
+        } catch (err) { showStatus(sbError(err), 'error'); } });
       $('fxSubForm').addEventListener('submit', e => { e.preventDefault();
-        financeExtras.subscriptions.push({ id: makeId(), name: clampStr($('fxSubName').value, 30), amount: safeNum($('fxSubAmount').value), cycle: $('fxSubCycle').value, next: $('fxSubNext').value });
+        financeExtras.subscriptions.push({ id: makeId(), name: clampStr($('fxSubName').value, 30), amount: safeNum($('fxSubAmount').value), cycle: $('fxSubCycle').value, next: $('fxSubNext').value, accountId: $('fxSubAccount')?.value || lastAccountId });
         saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); });
       $('fxInstallForm').addEventListener('submit', e => { e.preventDefault();
-        financeExtras.installments.push({ id: makeId(), name: clampStr($('fxInstName').value, 30), total: safeNum($('fxInstTotal').value), months: Math.max(1, Number($('fxInstMonths').value) || 1), paid: Math.max(0, Number($('fxInstPaid').value) || 0) });
+        financeExtras.installments.push({ id: makeId(), name: clampStr($('fxInstName').value, 30), total: safeNum($('fxInstTotal').value), months: Math.max(1, Number($('fxInstMonths').value) || 1), paid: Math.max(0, Number($('fxInstPaid').value) || 0), accountId: $('fxInstAccount')?.value || lastAccountId });
         saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); });
-      $('nwFdInBank').addEventListener('change', e => { financeExtras.netWorthPrefs = { ...(financeExtras.netWorthPrefs || {}), fixedDepositsInBank: e.target.checked }; saveFinanceExtras(); renderFinanceExtras(); });
-      $('nwGoalInBank').addEventListener('change', e => { financeExtras.netWorthPrefs = { ...(financeExtras.netWorthPrefs || {}), goalsInBank: e.target.checked }; saveFinanceExtras(); renderFinanceExtras(); });
       $('fxAutoRecurring').addEventListener('change', e => { financeExtras.autoRecurring = e.target.checked; fxAutoRan = false; saveFinanceExtras(); renderFinanceExtras(); });
       $('fxAllocForm').addEventListener('submit', e => { e.preventDefault();
         const goal = $('fxAllocGoal').value, pct = Math.min(100, Math.max(1, Number($('fxAllocPct').value) || 0));
@@ -3113,9 +3279,11 @@ create policy "own rows only" on public.fin_extras
         }
         saveFinanceExtras(); renderAll();
         showStatus(added ? `🐷 已分配 ${added} 筆去目標。` : '今月已經分配過，唔重複扣。', added ? 'success' : 'info'); });
-      $('fxDebtForm').addEventListener('submit', e => { e.preventDefault();
-        financeExtras.debts.push({ id: makeId(), person: clampStr($('fxDebtPerson').value, 30), dir: $('fxDebtDir').value, amount: safeNum($('fxDebtAmount').value), due: $('fxDebtDue').value, settled: false });
-        saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); });
+      $('fxDebtForm').addEventListener('submit', async e => { e.preventDefault();
+        const debt = { id: makeId(), person: clampStr($('fxDebtPerson').value, 30), dir: $('fxDebtDir').value, amount: safeNum($('fxDebtAmount').value), due: $('fxDebtDue').value, settled: false, accountId: $('fxDebtAccount')?.value || lastAccountId, ledgerLinked: true };
+        financeExtras.debts.push(debt);
+        try { await createLedgerTx({ kind: debt.dir === 'in' ? 'lend' : 'borrow', accountId: debt.accountId, amount: debt.amount, category: '借貸', note: `${debt.dir === 'in' ? '借出' : '借入'}：${debt.person}`, extra: { refId: debt.id } }); } catch (err) { showStatus(sbError(err), 'error'); }
+        saveFinanceExtras(); e.target.reset(); renderAll(); });
       $('fxReminderForm').addEventListener('submit', e => { e.preventDefault();
         financeExtras.reminders.push({ id: makeId(), kind: $('fxRemKind').value, name: clampStr($('fxRemName').value, 30), date: $('fxRemDate').value, amount: safeNum($('fxRemAmount').value) });
         saveFinanceExtras(); e.target.reset(); renderFinanceExtras(); });
@@ -3132,7 +3300,7 @@ create policy "own rows only" on public.fin_extras
       $('fxYearCopy').addEventListener('click', async () => { if (!fxYearText) $('fxYearBtn').click();
         try { await navigator.clipboard.writeText(fxYearText); showStatus('年度回顧已複製。', 'success'); } catch { showStatus('複製失敗。', 'error'); } });
 
-      window.__FIN_TEST__ = { escapeHtml, monthStats, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras };
+      window.__FIN_TEST__ = { escapeHtml, monthStats, ledgerCalc, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras };
 
       loadPrefs(); refreshSelects(); renderQuickChips(); renderQuickCatChips();
       (async function init() {
