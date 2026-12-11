@@ -594,6 +594,7 @@
             <div class="rounded-2xl bg-rose-50 p-3"><p class="text-xs font-bold text-rose-700">負債</p><p id="fxLiabilities" class="truncate text-lg font-black">—</p></div>
             <div class="rounded-2xl bg-sky-50 p-3"><p class="text-xs font-bold text-sky-700">淨資產</p><p id="fxNetWorth" class="truncate text-lg font-black">—</p></div>
           </div>
+          <div class="flex items-center justify-between rounded-2xl bg-sky-50 px-3 py-2 font-bold"><span>🏦 定期本金（計入資產）</span><span id="fdInNetWorth">—</span></div>
           <div id="fxAccountList" class="space-y-2"></div>
           <form id="fxAccountForm" class="grid grid-cols-2 gap-2">
             <input id="fxAccName" required maxlength="30" placeholder="帳戶名" class="rounded-xl border border-slate-300 px-3 py-2">
@@ -610,6 +611,32 @@
             <button class="touch-btn rounded-xl bg-sky-700 font-extrabold text-white">⇄ 轉帳</button>
           </form>
           <div id="fxCardAlerts" class="space-y-2"></div>
+        </div>
+      </details>
+      <details id="foldDeposits" class="fold rounded-2xl border border-slate-200 bg-white/95 shadow-sm">
+        <summary class="flex min-h-[52px] cursor-pointer list-none items-center justify-between gap-3 px-4 py-3"><span class="text-base font-extrabold">🏦 定期存款</span><span id="fdSummary" class="min-w-0 truncate text-right text-xs font-semibold text-slate-500"></span><span class="fold-arrow shrink-0 text-slate-400">▾</span></summary>
+        <div class="space-y-3 border-t border-slate-100 p-3 sm:p-4">
+          <div class="grid grid-cols-3 gap-2 text-center">
+            <div class="rounded-2xl bg-sky-50 p-3"><p class="text-xs font-bold text-sky-700">總本金</p><p id="fdTotalPrincipal" class="truncate text-base font-black">—</p></div>
+            <div class="rounded-2xl bg-emerald-50 p-3"><p class="text-xs font-bold text-emerald-700">預計利息</p><p id="fdTotalInterest" class="truncate text-base font-black">—</p></div>
+            <div class="rounded-2xl bg-amber-50 p-3"><p class="text-xs font-bold text-amber-700">最近到期</p><p id="fdNextMaturity" class="truncate text-base font-black">—</p></div>
+          </div>
+          <div id="fdAlerts" class="space-y-2"></div>
+          <div id="fdList" class="space-y-2"></div>
+          <form id="fdForm" class="grid grid-cols-2 gap-2">
+            <input id="fdBank" required maxlength="30" placeholder="銀行／機構" class="rounded-xl border border-slate-300 px-3 py-2">
+            <input id="fdName" maxlength="30" placeholder="名稱（可選）" class="rounded-xl border border-slate-300 px-3 py-2">
+            <input id="fdPrincipal" required type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="本金" class="rounded-xl border border-slate-300 px-3 py-2">
+            <select id="fdCurrency" class="rounded-xl border border-slate-300 bg-white px-3 py-2"><option>HKD</option><option>USD</option><option>CNY</option><option>JPY</option><option>TWD</option><option>EUR</option><option>GBP</option></select>
+            <input id="fdRate" required type="number" min="0" max="100" step="0.01" inputmode="decimal" placeholder="年利率 %" class="rounded-xl border border-slate-300 px-3 py-2">
+            <input id="fdTermMonths" type="number" min="1" max="600" placeholder="存期（月）" class="rounded-xl border border-slate-300 px-3 py-2">
+            <label class="text-xs font-bold text-slate-500">存入日期<input id="fdStart" required type="date" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"></label>
+            <label class="text-xs font-bold text-slate-500">到期日（可留空）<input id="fdMaturity" type="date" class="mt-1 w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-slate-900"></label>
+            <select id="fdAction" class="col-span-2 rounded-xl border border-slate-300 bg-white px-3 py-2"><option value="payout">到期：本息入帳</option><option value="renewPrincipal">到期：只續本金，利息入帳</option><option value="renewAll">到期：本息自動續存</option></select>
+            <button id="fdSubmit" class="touch-btn col-span-2 rounded-xl bg-sky-700 font-extrabold text-white">＋定期存款</button>
+            <button id="fdCancelEdit" type="button" class="touch-btn col-span-2 hidden rounded-xl border border-slate-300 bg-white font-extrabold">取消編輯</button>
+          </form>
+          <p class="rounded-xl bg-amber-50 px-3 py-2 text-xs font-bold text-amber-900">本金計入淨資產；如銀行結餘已包本金，請喺帳戶扣返，唔好重複。利息到期入帳先算收入。</p>
         </div>
       </details>
       <details id="foldBills" class="fold rounded-2xl border border-slate-200 bg-white/95 shadow-sm">
@@ -2421,18 +2448,36 @@
       
       /* ===== Finance extras: accounts / bills / debts / health (local + JSON backup) ===== */
       const FX_KEY = 'financeExtrasV1';
-      const fxDefault = () => ({ accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [], allocRules: [], allocApplied: [], goalOrder: [], autoRecurring: false, fxUpdatedAt: {} });
+      const fxDefault = () => ({ accounts: [], transfers: [], subscriptions: [], installments: [], debts: [], reminders: [], allocRules: [], allocApplied: [], goalOrder: [], fixedDeposits: [], autoRecurring: false, fxUpdatedAt: {} });
       let financeExtras = fxDefault();
       try { const _fx = JSON.parse(localStorage.getItem(FX_KEY) || 'null'); if (_fx && typeof _fx === 'object') financeExtras = { ...fxDefault(), ..._fx }; } catch {}
       const saveFinanceExtras = () => { try { localStorage.setItem(FX_KEY, JSON.stringify(financeExtras)); } catch {} };
       function restoreFinanceExtras(raw) { const clean={}; if(raw&&typeof raw==='object'&&!Array.isArray(raw)){ for(const [k,v] of Object.entries(raw)){ if(['__proto__','constructor','prototype'].includes(k)) continue; clean[k]=Array.isArray(v)?v.slice(0,500):(v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([kk])=>!['__proto__','constructor','prototype'].includes(kk)).slice(0,200)):v); } } financeExtras = { ...fxDefault(), ...clean }; saveFinanceExtras(); }
       /*__PURE2_START__*/
       const fxToMain = (amount, curr, main, rates) => { const a = Number(amount) || 0; if (!curr || curr === main) return a; const r = rates && rates[`${curr}_${main}`]; return r > 0 ? a * r : a; };
-      function netWorthCalc(accounts, main, rates) {
+      function netWorthCalc(accounts, main, rates, deposits = []) {
         let assets = 0, liabilities = 0;
         (accounts || []).forEach(a => { const v = fxToMain(Math.abs(Number(a.balance) || 0), a.currency, main, rates);
           if (a.type === 'card' || a.type === 'loan') liabilities += v; else assets += v; });
-        return { assets, liabilities, net: assets - liabilities };
+        const depositPrincipal = (deposits || []).filter(d => !d.status || d.status === 'active')
+          .reduce((sum, d) => sum + fxToMain(Math.abs(Number(d.principal) || 0), d.currency, main, rates), 0);
+        assets += depositPrincipal;
+        return { assets, liabilities, net: assets - liabilities, depositPrincipal };
+      }
+      const addMonthsStr = (dateStr, months) => { const [y, m, d] = String(dateStr || '').split('-').map(Number);
+        if (!y || !m || !d) return ''; const dt = new Date(Date.UTC(y, m - 1 + (Number(months) || 0), 1));
+        const last = new Date(Date.UTC(dt.getUTCFullYear(), dt.getUTCMonth() + 1, 0)).getUTCDate();
+        dt.setUTCDate(Math.min(d, last)); return dt.toISOString().slice(0, 10); };
+      function fixedDepositCalc(d, todayStr) {
+        const principal = Math.max(0, Number(d && d.principal) || 0), rate = Math.max(0, Number(d && d.rate) || 0);
+        const start = String((d && d.startDate) || ''), maturity = String((d && d.maturityDate) || addMonthsStr(start, d && d.termMonths));
+        const totalDays = Math.max(0, Math.round((Date.parse(maturity + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 86400000) || 0);
+        const elapsedDays = Math.max(0, Math.min(totalDays, Math.round((Date.parse(String(todayStr) + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z')) / 86400000) || 0));
+        const remainDays = Math.round((Date.parse(maturity + 'T00:00:00Z') - Date.parse(String(todayStr) + 'T00:00:00Z')) / 86400000);
+        const interest = principal * rate / 100 * totalDays / 365;
+        return { principal, rate, start, maturity, totalDays, elapsedDays, remainDays, interest,
+          total: principal + interest, progressPct: totalDays > 0 ? elapsedDays / totalDays * 100 : 0,
+          matured: Number.isFinite(remainDays) && remainDays <= 0 };
       }
       const subMonthlyCalc = subs => (subs || []).reduce((s, x) => s + (x.cycle === 'yearly' ? (Number(x.amount) || 0) / 12 : (Number(x.amount) || 0)), 0);
       const installmentCalc = it => { const total = Number(it.total) || 0, months = Math.max(1, Number(it.months) || 1), paid = Math.min(months, Math.max(0, Number(it.paid) || 0));
@@ -2476,7 +2521,8 @@
       let fxYearText = '', fxAutoRan = false;
       function renderFinanceExtras(month) {
         month = month || ($('monthFilter').value || monthNow);
-        const rates = fxRates(), nw = netWorthCalc(financeExtras.accounts, currency, rates);
+        if (!Array.isArray(financeExtras.fixedDeposits)) financeExtras.fixedDeposits = [];
+        const rates = fxRates(), nw = netWorthCalc(financeExtras.accounts, currency, rates, financeExtras.fixedDeposits);
         $('fxAssets').textContent = formatMoney(nw.assets); $('fxLiabilities').textContent = formatMoney(nw.liabilities);
         $('fxNetWorth').textContent = formatMoney(nw.net);
         $('fxAccountList').replaceChildren(...(financeExtras.accounts.length ? financeExtras.accounts.map(a =>
@@ -2493,6 +2539,52 @@
         }).filter(x => x.d <= 7).sort((x, y) => x.d - y.d);
         $('fxCardAlerts').replaceChildren(...cardAlerts.map(({ a, d }) =>
           el('p', { className: 'rounded-2xl bg-rose-50 px-3 py-2.5 font-extrabold text-rose-800', text: `💳 ${a.name} ${d === 0 ? '今日' : `${d} 日後`}還款 ${formatMoney(fxToMain(Math.abs(Number(a.balance) || 0), a.currency, currency, rates))}` })));
+
+        // fixed deposits: independent asset bucket, never budget/goal/expense
+        const fdActive = financeExtras.fixedDeposits.filter(d => !d.status || d.status === 'active');
+        const fdPrincipalMain = fdActive.reduce((sum, d) => sum + fxToMain(fixedDepositCalc(d, today).principal, d.currency, currency, rates), 0);
+        const fdInterestMain = fdActive.reduce((sum, d) => sum + fxToMain(fixedDepositCalc(d, today).interest, d.currency, currency, rates), 0);
+        const fdNext = fdActive.map(d => fixedDepositCalc(d, today)).filter(c => c.maturity).sort((a, b) => a.maturity.localeCompare(b.maturity))[0];
+        $('fdTotalPrincipal').textContent = formatMoney(fdPrincipalMain);
+        $('fdTotalInterest').textContent = formatMoney(fdInterestMain);
+        $('fdNextMaturity').textContent = fdNext ? fdNext.maturity.slice(5) : '—';
+        $('fdSummary').textContent = fdActive.length ? `${fdActive.length} 筆・${formatMoney(fdPrincipalMain)}` : '';
+        $('fdInNetWorth').textContent = formatMoney(nw.depositPrincipal || 0);
+        $('fdAlerts').replaceChildren(...fdActive.map(d => ({ d, c: fixedDepositCalc(d, today) }))
+          .filter(x => x.c.remainDays <= 30).sort((a, b) => a.c.remainDays - b.c.remainDays)
+          .map(({ d, c }) => el('p', { className: 'rounded-2xl bg-amber-50 px-3 py-2.5 font-extrabold text-amber-900',
+            text: `🏦 ${d.bank}${d.name ? '・' + d.name : ''} ${c.remainDays < 0 ? `已到期 ${-c.remainDays} 日` : c.remainDays === 0 ? '今日到期' : `${c.remainDays} 日後到期`}` })));
+        $('fdList').replaceChildren(...(financeExtras.fixedDeposits.length ? financeExtras.fixedDeposits.slice()
+          .sort((a, b) => String(a.maturityDate).localeCompare(String(b.maturityDate))).map(d => {
+            const c = fixedDepositCalc(d, today), active = !d.status || d.status === 'active';
+            const statusText = d.status === 'settled' ? '・已入帳' : d.status === 'renewed' ? '・已續存' : d.status === 'earlyWithdrawn' ? '・已提前解約' : '';
+            const box = el('div', 'rounded-2xl bg-slate-50 px-3 py-2.5 space-y-1.5');
+            box.appendChild(el('div', 'flex items-center justify-between gap-2',
+              el('span', { className: 'min-w-0 truncate font-extrabold', text: `🏦 ${d.bank}${d.name ? '・' + d.name : ''}${statusText}` }),
+              el('span', { className: 'shrink-0 font-black', text: `${d.currency || currency} ${c.principal.toLocaleString()}` })));
+            box.appendChild(el('div', 'flex flex-wrap gap-x-3 text-xs font-bold text-slate-500',
+              el('span', { text: `${c.rate}%` }), el('span', { text: `到期 ${c.maturity}` }),
+              el('span', { text: active ? (c.remainDays < 0 ? `已到期 ${-c.remainDays} 日` : `仲有 ${c.remainDays} 日`) : '' }),
+              el('span', { text: `利息 ${d.currency || currency} ${c.interest.toFixed(2)}` }),
+              el('span', { text: `本息 ${d.currency || currency} ${c.total.toFixed(2)}` })));
+            const barWrap = el('div', 'h-2 overflow-hidden rounded-full bg-slate-200');
+            const bar = el('div', 'h-full rounded-full bg-sky-500'); bar.style.width = `${Math.min(100, c.progressPct)}%`;
+            barWrap.appendChild(bar); box.appendChild(barWrap);
+            const btns = el('div', 'flex flex-wrap gap-1.5');
+            const mkBtn = (text, cls, fn) => el('button', { type: 'button', text, className: `touch-btn rounded-lg px-3 text-xs font-extrabold ${cls}`, onClick: fn });
+            if (active) {
+              btns.appendChild(mkBtn('本息入帳', 'bg-emerald-600 text-white', () => fdSettle(d, false)));
+              btns.appendChild(mkBtn('續存', 'bg-sky-600 text-white', () => fdSettle(d, true)));
+              btns.appendChild(mkBtn('提前解約', 'bg-amber-100 text-amber-900', () => fdEarlyWithdraw(d)));
+              btns.appendChild(mkBtn('編輯', 'bg-white text-slate-700', () => fdEdit(d)));
+            }
+            btns.appendChild(mkBtn('刪除', 'bg-white text-rose-600', () => {
+              if (window.confirm(`刪除定期「${d.bank}${d.name ? '・' + d.name : ''}」？唔會改收支紀錄。`)) {
+                financeExtras.fixedDeposits = financeExtras.fixedDeposits.filter(y => y.id !== d.id);
+                saveFinanceExtras(); renderFinanceExtras(month); } }));
+            box.appendChild(btns);
+            return box;
+          }) : [fxEmpty('未有定期存款')]));
         const subM = subMonthlyCalc(financeExtras.subscriptions);
         $('fxSubMonthly').textContent = formatMoney(subM); $('fxSubYearly').textContent = formatMoney(subM * 12);
         $('fxInstallRemaining').textContent = formatMoney(financeExtras.installments.reduce((s, it) => s + installmentCalc(it).remaining, 0));
@@ -2571,6 +2663,81 @@
             if (added) { renderAll(); showStatus(`⏰ 已自動入帳 ${added} 筆固定收支。`, 'success'); } }, 600);
         }
       }
+
+      let fdEditingId = null;
+      function fdEdit(d) {
+        fdEditingId = d.id;
+        $('fdBank').value = d.bank || ''; $('fdName').value = d.name || '';
+        $('fdPrincipal').value = d.principal || ''; $('fdCurrency').value = d.currency || currency;
+        $('fdRate').value = d.rate ?? ''; $('fdTermMonths').value = d.termMonths || '';
+        $('fdStart').value = d.startDate || today; $('fdMaturity').value = d.maturityDate || '';
+        $('fdAction').value = d.maturityAction || 'payout';
+        $('fdSubmit').textContent = '儲存修改'; $('fdCancelEdit').classList.remove('hidden');
+        $('foldDeposits').open = true; $('fdBank').focus();
+      }
+      $('fdCancelEdit').addEventListener('click', () => { fdEditingId = null; $('fdForm').reset();
+        $('fdStart').value = today; $('fdSubmit').textContent = '＋定期存款'; $('fdCancelEdit').classList.add('hidden'); });
+      async function fdInterestIncome(d, c) {
+        if (!(c.interest > 0)) return;
+        const rates = fxRates();
+        const amount = Math.round(fxToMain(c.interest, d.currency, currency, rates) * 100) / 100;
+        if (!(amount > 0)) return;
+        await createTx({ type: 'income', date: today, month: today.slice(0, 7), amount, category: '投資',
+          note: clampStr(`[定期利息] ${d.bank}${d.name ? '・' + d.name : ''} ${d.currency || currency} ${c.interest.toFixed(2)}`, 120),
+          allocation: '', currency });
+      }
+      async function fdSettle(d, renew) {
+        if (d.status && d.status !== 'active') return;
+        const c = fixedDepositCalc(d, today);
+        if (!c.matured && !window.confirm(`呢筆定期 ${c.maturity} 先到期，仲有 ${c.remainDays} 日。確定而家${renew ? '續存' : '本息入帳'}？`)) return;
+        if (!window.confirm(`${renew ? '續存' : '本息入帳'}「${d.bank}」？利息 ${d.currency || currency} ${c.interest.toFixed(2)} 會入今月收入，本金唔算收入。`)) return;
+        try {
+          await fdInterestIncome(d, c);
+          if (renew) {
+            const start = c.matured ? c.maturity : today;
+            const term = Math.max(1, Number(d.termMonths) || Math.max(1, Math.round(c.totalDays / 30.44)));
+            const newPrincipal = d.maturityAction === 'renewAll' ? Math.round(c.total * 100) / 100 : c.principal;
+            financeExtras.fixedDeposits.push({ id: makeId(), bank: d.bank, name: d.name || '', principal: newPrincipal,
+              currency: d.currency || currency, rate: c.rate, startDate: start, termMonths: term,
+              maturityDate: addMonthsStr(start, term), maturityAction: d.maturityAction || 'payout', status: 'active' });
+            d.status = 'renewed';
+          } else d.status = 'settled';
+          d.settledDate = today; saveFinanceExtras(); renderAll();
+          showStatus(renew ? '🏦 已續存新一期，利息已入收入。' : '🏦 本息已入帳，利息已入收入。', 'success');
+          celebrate(['🏦', '🎉']);
+        } catch (err) { showStatus(sbError(err), 'error'); }
+      }
+      async function fdEarlyWithdraw(d) {
+        if (d.status && d.status !== 'active') return;
+        const c = fixedDepositCalc(d, today);
+        const raw = window.prompt(`提前解約「${d.bank}」通常會損失利息（預計利息 ${d.currency || currency} ${c.interest.toFixed(2)}）。\n實際收到利息幾多？冇就填 0。`, '0');
+        if (raw === null) return;
+        const actual = Math.max(0, Number(raw) || 0);
+        try {
+          if (actual > 0) await fdInterestIncome(d, { ...c, interest: actual });
+          d.status = 'earlyWithdrawn'; d.settledDate = today; d.actualInterest = actual;
+          saveFinanceExtras(); renderAll(); showStatus('🏦 已標記提前解約。', 'success');
+        } catch (err) { showStatus(sbError(err), 'error'); }
+      }
+      if (!$('fdStart').value) $('fdStart').value = today;
+      $('fdForm').addEventListener('submit', e => { e.preventDefault();
+        const bank = clampStr($('fdBank').value, 30), principal = safeNum($('fdPrincipal').value);
+        const rate = Number($('fdRate').value), startDate = $('fdStart').value;
+        const termMonths = Math.max(0, Math.min(600, Number($('fdTermMonths').value) || 0));
+        let maturityDate = $('fdMaturity').value;
+        if (!maturityDate && termMonths) maturityDate = addMonthsStr(startDate, termMonths);
+        if (!bank || !principal || !startDate || !maturityDate) return showStatus('請填銀行、本金、存入日期，同存期或者到期日。', 'error');
+        if (!(rate >= 0 && rate <= 100)) return showStatus('年利率要喺 0–100% 之間。', 'error');
+        if (maturityDate <= startDate) return showStatus('到期日要遲過存入日期。', 'error');
+        const data = { bank, name: clampStr($('fdName').value, 30), principal, currency: $('fdCurrency').value,
+          rate, startDate, termMonths: termMonths || null, maturityDate, maturityAction: $('fdAction').value };
+        if (fdEditingId) {
+          const d = financeExtras.fixedDeposits.find(x => x.id === fdEditingId);
+          if (d) Object.assign(d, data);
+          fdEditingId = null; $('fdSubmit').textContent = '＋定期存款'; $('fdCancelEdit').classList.add('hidden');
+        } else financeExtras.fixedDeposits.push({ id: makeId(), ...data, status: 'active' });
+        saveFinanceExtras(); e.target.reset(); $('fdStart').value = today; renderFinanceExtras();
+        showStatus('🏦 定期已獨立存放，唔計支出／預算／目標。', 'success'); celebrate(['🏦', '✨']); });
       $('fxAccountForm').addEventListener('submit', e => { e.preventDefault();
         const name = clampStr($('fxAccName').value, 30), balance = Math.abs(Number($('fxAccBalance').value) || 0);
         if (!name) return;
@@ -2632,7 +2799,7 @@
       $('fxYearCopy').addEventListener('click', async () => { if (!fxYearText) $('fxYearBtn').click();
         try { await navigator.clipboard.writeText(fxYearText); showStatus('年度回顧已複製。', 'success'); } catch { showStatus('複製失敗。', 'error'); } });
 
-      window.__FIN_TEST__ = { escapeHtml, monthStats, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc };
+      window.__FIN_TEST__ = { escapeHtml, monthStats, budgetUsagePct, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fixedDepositCalc, addMonthsStr };
 
       loadPrefs(); refreshSelects(); renderQuickChips(); renderQuickCatChips();
       (async function init() {
