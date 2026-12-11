@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https:; img-src 'self' data:; object-src 'none'; base-uri 'self';" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'unsafe-inline' https://cdn.tailwindcss.com; style-src 'self' 'unsafe-inline'; connect-src 'self' https://*.supabase.co; img-src 'self' data:; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none';" />
     <title>我的財務小天地｜收支與預算</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -489,7 +489,7 @@
           </form>
         </div>
       </section>
-<p class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-900">🔐 安全提示：請去 Supabase 後台（Authentication → Policies / Table Editor）確認 fin_transactions、fin_budgets 已啟用 Row Level Security（RLS），且 policy 只容許登入用戶存取自己 user_id 嘅資料。Publishable key 本身唔係密碼，真正防線係 RLS；切勿將 service_role key 放入呢頁。</p></div>
+<p class="mt-3 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm font-semibold text-amber-900">🔐 安全提示：請去 Supabase 後台（Authentication → Policies / Table Editor）確認 fin_transactions、fin_budgets 已啟用 Row Level Security（RLS），且 policy 只容許登入用戶存取自己 user_id 嘅資料。Publishable key 本身唔係密碼，真正防線係 RLS；切勿將 service_role key 放入呢頁。步驟：Supabase 後台 → Table Editor → fin_transactions / fin_budgets → Enable RLS → New policy → 俾 authenticated 用戶，USING 同 WITH CHECK 都填 auth.uid() = user_id。財務數據亦會存喺本機瀏覽器，唔好喺共用裝置登入；匯出嘅 CSV/JSON 備份請妥善保管，唔好傳俾其他人。</p></div>
       </details>
       
       <details id="foldAccounts" class="fold rounded-2xl border border-slate-200 bg-white/95 shadow-sm">
@@ -1973,7 +1973,7 @@
       function sanitizeTx(raw) {
         const rawAmt = Number(raw?.amount);
         const amount = rawAmt < 0 ? -safeNum(Math.abs(rawAmt)) : safeNum(raw?.amount);
-        const date = /^\d{4}-\d{2}-\d{2}$/.test(String(raw?.date || '')) ? raw.date : today;
+        const _d=String(raw?.date||''); const date = (/^\d{4}-\d{2}-\d{2}$/.test(_d) && !isNaN(Date.parse(_d)) && new Date(_d+'T00:00:00Z').toISOString().slice(0,10)===_d) ? _d : today;
         return amount ? { id: makeId(), type: raw.type === 'income' ? 'income' : 'expense', date, month: date.slice(0, 7), amount, category: clampStr(raw.category || '其他', 40), note: clampStr(raw.note, 120), allocation: raw.type === 'income' ? clampStr(raw.allocation, 180) : '', currency: clampStr(raw.currency || currency, 8), createdAt: new Date().toISOString() } : null;
       }
 
@@ -1989,6 +1989,7 @@
       $('importJsonInput').addEventListener('change', async e => {
         const file = e.target.files?.[0]; e.target.value = '';
         if (!file) return;
+        if (file.size > 5*1024*1024) return showStatus('備份檔太大（上限 5MB），已拒絕匯入。','error');
         try {
           const parsed = JSON.parse(await file.text());
           if (!Array.isArray(parsed?.transactions) || !Array.isArray(parsed?.budgets)) return showStatus('備份檔格式不正確。', 'error');
@@ -2116,8 +2117,8 @@
       $('sbSignupButton').addEventListener('click', () => handleAuth('/auth/v1/signup', $('sbSignupButton'), '註冊', '註冊中…'));
       $('footerLogoutBtn').addEventListener('click', async () => {
         try { if (sbAccessToken && sbUrl && sbAnonKey) await sbRequest('/auth/v1/logout', { method: 'POST' }, false); } catch {}
-        sbAccessToken = ''; sbRefreshToken = ''; sbUserId = ''; localStorage.removeItem(KEYS.sbSession); setConnectedUI(false); loadLocal();
-        showStatus('已安全登出，請重新登入以同步雲端資料。', 'info');
+        sbAccessToken = ''; sbRefreshToken = ''; sbUserId = ''; Object.values(KEYS).forEach(k=>{try{localStorage.removeItem(k)}catch{}}); try{localStorage.removeItem('financeExtrasV1')}catch{} transactions=[]; budgets=[]; setConnectedUI(false); renderAll();
+        showStatus('已登出並清除本機財務資料，請重新登入以同步雲端資料。', 'info');
       });
 
 
@@ -2267,7 +2268,7 @@
       let financeExtras = fxDefault();
       try { const _fx = JSON.parse(localStorage.getItem(FX_KEY) || 'null'); if (_fx && typeof _fx === 'object') financeExtras = { ...fxDefault(), ..._fx }; } catch {}
       const saveFinanceExtras = () => { try { localStorage.setItem(FX_KEY, JSON.stringify(financeExtras)); } catch {} };
-      function restoreFinanceExtras(raw) { financeExtras = { ...fxDefault(), ...(raw && typeof raw === 'object' ? raw : {}) }; saveFinanceExtras(); }
+      function restoreFinanceExtras(raw) { const clean={}; if(raw&&typeof raw==='object'&&!Array.isArray(raw)){ for(const [k,v] of Object.entries(raw)){ if(['__proto__','constructor','prototype'].includes(k)) continue; clean[k]=Array.isArray(v)?v.slice(0,500):(v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([kk])=>!['__proto__','constructor','prototype'].includes(kk)).slice(0,200)):v); } } financeExtras = { ...fxDefault(), ...clean }; saveFinanceExtras(); }
       /*__PURE2_START__*/
       const fxToMain = (amount, curr, main, rates) => { const a = Number(amount) || 0; if (!curr || curr === main) return a; const r = rates && rates[`${curr}_${main}`]; return r > 0 ? a * r : a; };
       function netWorthCalc(accounts, main, rates) {
