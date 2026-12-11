@@ -176,18 +176,61 @@
         details.fold>div{padding:10px!important}
         details.fold section{padding:12px!important}
       }
+    
+      /* ===== Month/currency header: custom stepper (iOS month input min-width fix) ===== */
+      .month-currency-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;width:100%;flex:0 1 380px;min-width:0}
+      .mc-field{display:block;min-width:0;position:relative}
+      .mc-label{display:block;font-size:12px;font-weight:700;color:#475569;line-height:1.2;margin:0 0 2px}
+      #monthFilter{display:none!important}
+      .month-stepper{display:flex;align-items:stretch;height:40px;min-width:0;border:1px solid #cbd5e1;border-radius:10px;background:#fff;overflow:hidden;box-sizing:border-box}
+      .month-stepper button{border:0;background:transparent;cursor:pointer;font:inherit;color:#0f172a;min-height:0;padding:0}
+      .month-stepper .ms-arrow{flex:0 0 32px;font-size:18px;line-height:1;color:#047857;font-weight:700}
+      .month-stepper .ms-arrow:active{background:#ecfdf5}
+      #monthDisplay{flex:1 1 auto;min-width:0;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center}
+      #currencySelect{display:block;width:100%;min-width:0;max-width:100%;height:40px;min-height:40px;box-sizing:border-box;font-size:14px!important;padding:0 6px;border:1px solid #cbd5e1;border-radius:10px;background:#fff}
+      #monthPicker{position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:min(272px,88vw);background:#fff;border:1px solid #cbd5e1;border-radius:14px;box-shadow:0 12px 32px rgba(15,23,42,.18);padding:10px;box-sizing:border-box}
+      #monthPicker .mp-year{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+      #monthPicker .mp-year button{width:36px;height:36px;min-height:36px;border:1px solid #e2e8f0;border-radius:9px;background:#f8fafc;font-size:17px;cursor:pointer}
+      #monthPicker .mp-year strong{font-size:15px}
+      #monthPicker .mp-months{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+      #monthPicker .mp-months button{height:38px;min-height:38px;border:1px solid #e2e8f0;border-radius:9px;background:#fff;font-size:14px;cursor:pointer;padding:0}
+      #monthPicker .mp-months button.mp-on{background:#059669;border-color:#059669;color:#fff;font-weight:700}
+      #monthPicker .mp-today{width:100%;height:38px;min-height:38px;margin-top:8px;border:0;border-radius:9px;background:#ecfdf5;color:#047857;font-weight:700;font-size:14px;cursor:pointer}
+      /* All native date/month inputs: never let iOS intrinsic min-width burst the layout */
+      input[type="date"],input[type="month"]{-webkit-appearance:none;appearance:none;min-width:0!important;max-width:100%;width:100%;box-sizing:border-box;text-align:left}
+      input[type="date"]::-webkit-date-and-time-value,input[type="month"]::-webkit-date-and-time-value{text-align:left}
+      .grid>*{min-width:0}
+      @media (max-width:640px){
+        .month-currency-grid{flex:1 1 100%}
+        header input,header select{font-size:14px!important}
+      }
     </style>
   </head>
   <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-indigo-50 text-slate-900">
     <main class="mx-auto w-full max-w-4xl space-y-3 p-3 sm:p-5">
       <header class="flex flex-wrap items-center justify-between gap-2 px-1 pt-1">
         <h1 class="text-xl font-extrabold tracking-tight"><span class="mascot-bounce" aria-hidden="true">🐷</span> 我的財務小天地</h1>
-        <div class="flex flex-wrap items-center gap-2">
-          <label class="text-xs font-bold text-slate-600">月份
-            <input id="monthFilter" type="month" class="ml-1 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-medium focus:border-emerald-600 focus:outline-none" />
-          </label>
-          <label class="text-xs font-bold text-slate-600">主幣別
-            <select id="currencySelect" class="ml-1 rounded-lg border border-slate-300 bg-white px-2 py-2 text-sm font-medium focus:border-emerald-600 focus:outline-none">
+        <div class="month-currency-grid">
+          <div class="mc-field">
+            <span class="mc-label" id="monthFieldLabel">月份</span>
+            <div class="month-stepper" role="group" aria-labelledby="monthFieldLabel">
+              <button type="button" class="ms-arrow" id="monthPrev" aria-label="上一個月">‹</button>
+              <button type="button" id="monthDisplay" aria-haspopup="true" aria-expanded="false" title="揀月份">—</button>
+              <button type="button" class="ms-arrow" id="monthNext" aria-label="下一個月">›</button>
+            </div>
+            <input id="monthFilter" type="month" hidden aria-hidden="true" tabindex="-1" />
+            <div id="monthPicker" hidden>
+              <div class="mp-year">
+                <button type="button" id="mpYearPrev" aria-label="上一年">‹</button>
+                <strong id="mpYearLabel">—</strong>
+                <button type="button" id="mpYearNext" aria-label="下一年">›</button>
+              </div>
+              <div class="mp-months" id="mpMonths"></div>
+              <button type="button" class="mp-today" id="mpToday">返今個月</button>
+            </div>
+          </div>
+          <label class="mc-field"><span class="mc-label">主幣別</span>
+            <select id="currencySelect">
               <option value="HKD" selected>HKD 港幣</option><option value="TWD">TWD 新台幣</option><option value="USD">USD 美元</option><option value="CNY">CNY 人民幣</option><option value="JPY">JPY 日圓</option>
             </select>
           </label>
@@ -701,6 +744,69 @@
       const monthNow = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
       const today = `${monthNow}-${String(now.getDate()).padStart(2, '0')}`;
       $('monthFilter').value = monthNow;
+
+      /* Custom month stepper: native iOS month input has an intrinsic min-width
+         that bursts the two-column header, so the visible control is custom and
+         the hidden #monthFilter stays the single source of truth for all logic. */
+      (function initMonthStepper() {
+        const input = $('monthFilter'), display = $('monthDisplay'), picker = $('monthPicker');
+        const parse = v => { const m = /^(\d{4})-(\d{2})$/.exec(String(v || '')); return m ? { y: +m[1], mo: +m[2] } : null; };
+        const fmt = (y, mo) => `${y}-${String(mo).padStart(2, '0')}`;
+        let pickerYear = (parse(input.value) || parse(monthNow)).y;
+        function renderDisplay() {
+          const cur = parse(input.value) || parse(monthNow);
+          display.textContent = `${cur.y}年${cur.mo}月`;
+          pickerYear = cur.y;
+          $('mpYearLabel').textContent = `${pickerYear}年`;
+          $('mpMonths').querySelectorAll('button').forEach((b, i) => {
+            b.classList.toggle('mp-on', pickerYear === cur.y && i + 1 === cur.mo);
+          });
+        }
+        function setMonth(y, mo, fire) {
+          const d = new Date(y, mo - 1, 1);
+          const v = fmt(d.getFullYear(), d.getMonth() + 1);
+          if (input.value !== v) {
+            input.value = v;
+            if (fire) input.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+          renderDisplay();
+        }
+        function shift(delta) { const cur = parse(input.value) || parse(monthNow); setMonth(cur.y, cur.mo + delta, true); }
+        // Keep the label in sync when other code sets monthFilter.value directly
+        const desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+        Object.defineProperty(input, 'value', {
+          configurable: true,
+          get() { return desc.get.call(this); },
+          set(v) { desc.set.call(this, v); renderDisplay(); }
+        });
+        const monthsBox = $('mpMonths');
+        for (let i = 1; i <= 12; i++) {
+          const b = document.createElement('button');
+          b.type = 'button'; b.textContent = `${i}月`;
+          b.addEventListener('click', () => { setMonth(pickerYear, i, true); closePicker(); });
+          monthsBox.appendChild(b);
+        }
+        function closePicker() { picker.hidden = true; display.setAttribute('aria-expanded', 'false'); }
+        $('monthPrev').addEventListener('click', () => shift(-1));
+        $('monthNext').addEventListener('click', () => shift(1));
+        display.addEventListener('click', () => {
+          picker.hidden = !picker.hidden;
+          display.setAttribute('aria-expanded', String(!picker.hidden));
+          if (!picker.hidden) renderDisplay();
+        });
+        $('mpYearPrev').addEventListener('click', () => { pickerYear--; $('mpYearLabel').textContent = `${pickerYear}年`; renderDisplayKeepYear(); });
+        $('mpYearNext').addEventListener('click', () => { pickerYear++; $('mpYearLabel').textContent = `${pickerYear}年`; renderDisplayKeepYear(); });
+        function renderDisplayKeepYear() {
+          const cur = parse(input.value) || parse(monthNow);
+          $('mpMonths').querySelectorAll('button').forEach((b, i) => {
+            b.classList.toggle('mp-on', pickerYear === cur.y && i + 1 === cur.mo);
+          });
+        }
+        $('mpToday').addEventListener('click', () => { const t = parse(monthNow); setMonth(t.y, t.mo, true); closePicker(); });
+        document.addEventListener('click', e => { if (!picker.hidden && !e.target.closest('.mc-field')) closePicker(); });
+        input.addEventListener('change', renderDisplay);
+        renderDisplay();
+      })();
       $('transactionDate').value = today;
 
       let transactions = [], budgets = [], quickChips = [], recurringTemplates = [], customFxRates = {};
