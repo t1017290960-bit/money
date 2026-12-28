@@ -1009,6 +1009,14 @@ header{gap:10px!important}
 }
 @media(prefers-reduced-motion:reduce){.sprite-anim{animation:none!important}}
 </style>
+<style>
+.tx-modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
+@media(min-width:640px){.tx-modal-overlay{align-items:center}}
+.tx-modal-card{background:linear-gradient(160deg,#fffbeb,#ecfeff);border:3px solid rgba(180,83,9,.45);border-radius:24px;box-shadow:0 24px 60px rgba(15,23,42,.35);width:min(560px,100%);max-height:92dvh;overflow-y:auto;padding:18px;box-sizing:border-box}
+.tx-modal-card input,.tx-modal-card select{width:100%;min-height:48px;box-sizing:border-box}
+.tx-modal-err{display:none;background:#fff1f2;color:#9f1239;border-radius:12px;padding:10px 12px;font-weight:700;font-size:14px}
+.tx-modal-err.show{display:block}
+</style>
 </head>
   <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-indigo-50 text-slate-900">
     <!-- Original pirate crew sprite sheet (embedded PNG, background-position frames) & treasure map SVG, no official characters, names, logos or map assets -->
@@ -4746,6 +4754,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
 
         const makePresetBtn = (label, targetMode, fn) => el('button', { type: 'button', text: label, className: 'rounded-md border border-teal-200 bg-white px-2 py-1 text-[11px] font-bold text-teal-900 hover:bg-teal-100', onClick: () => { setEditorMode(targetMode); input.value = fn().join(', '); refreshPreview(); } });
 
+        const errBox = el('p', { className: 'tx-modal-err', role: 'alert' });
         const form = el('form', {
           dataset: { editor: 'milestones' }, className: 'mt-2 space-y-2.5 rounded-2xl border border-teal-200 bg-teal-50/85 p-3.5',
           onSubmit: e => {
@@ -4764,8 +4773,8 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
             el('div', 'flex gap-2', el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }), el('button', { type: 'submit', text: '儲存小目標', className: 'rounded-lg bg-teal-700 px-3 py-1 text-xs font-semibold text-white hover:bg-teal-800' }))
           )
         );
-        setEditorMode(editorMode);
         row.after(form);
+        setEditorMode(editorMode);
       }
 
       function renderBudgetList(month, monthTxs, monthlyGroup, goalGroup) {
@@ -4900,7 +4909,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
               const isFd = kind === 'fdSettle' || kind === 'fdInterest';
               const row = el('div', 'flex items-center gap-2 py-2',
                 el('div', 'min-w-0 flex-1',
-                  el('p', { className: 'truncate text-sm font-semibold text-slate-800', text: `${t.date || ''}${t.note ? `・${t.note}` : ''}${kind === 'fdSettle' ? '（定期結束本息）' : kind === 'fdInterest' ? '（定期利息）' : ''}` }),
+                  el('p', { className: 'text-sm font-semibold text-slate-800', style: 'overflow-wrap:anywhere', text: `${t.date || ''}・${txDisplayLabel(t)}` }),
                   el('p', { className: 'truncate text-xs text-slate-500', text: expenseAccountName(t) })),
                 el('span', { className: 'shrink-0 text-base font-extrabold text-emerald-700',
                   text: `+${formatMoney(Math.abs(Number(t.amount) || 0))}` }),
@@ -5699,7 +5708,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
               const isRef = kind === 'refund';
               const row = el('div', 'flex items-center gap-2 py-2',
                 el('div', 'min-w-0 flex-1',
-                  el('p', { className: 'truncate text-sm font-semibold text-slate-800', text: `${t.date || ''}${t.note ? `・${t.note}` : ''}${isRef ? '（退款）' : kind === 'subscription' ? '（訂閱）' : kind === 'installmentPay' ? '（分期）' : ''}` }),
+                  el('p', { className: 'text-sm font-semibold text-slate-800', style: 'overflow-wrap:anywhere', text: `${t.date || ''}・${txDisplayLabel(t)}${kind === 'subscription' ? '（訂閱）' : kind === 'installmentPay' ? '（分期）' : ''}` }),
                   el('p', { className: 'truncate text-xs text-slate-500', text: expenseAccountName(t) })),
                 el('span', { className: `shrink-0 text-base font-extrabold ${isRef ? 'text-emerald-700' : 'text-rose-700'}`,
                   text: `${isRef ? '+' : '-'}${formatMoney(Math.abs(Number(t.amount) || 0))}` }),
@@ -5750,7 +5759,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           const row = el('div', 'tx-row flex items-center gap-2 py-2');
           row.append(chk,
             el('div', 'min-w-0 flex-1',
-              el('p', { className: 'truncate text-base font-semibold text-slate-800', text: `${catIcon(item.category)} ${item.category || '其他'}${isDep ? '（不會動存款・已扣結餘）' : isWd ? '（不會動存款提取・已加返結餘）' : isRef ? '（退款）' : ''}${item.note ? `・${item.note}` : ''}` }),
+              el('p', { className: 'text-base font-semibold text-slate-800', style: 'overflow-wrap:anywhere;line-height:1.45', title: txDisplayLabel(item), text: txDisplayLabel(item) }),
               el('p', { className: 'truncate text-xs text-slate-500', text: `${item.date || ''}${isInc && displayAlloc(item) ? `・用途：${displayAlloc(item)}` : ''}` })),
             el('span', { className: `shrink-0 text-base font-extrabold ${isInc || isRef || isWd ? 'text-emerald-700' : isDep ? 'text-teal-700' : 'text-rose-700'}`, text: `${isDep ? '🔒 −' : isInc || isRef || isWd ? '+' : '-'}${formatMoney(Math.abs(Number(item.amount) || 0))}` }),
             el('button', { type: 'button', text: '編輯', 'aria-label': '編輯此筆', className: 'touch-btn shrink-0 rounded-lg bg-cyan-50 px-2.5 text-sm font-bold text-cyan-800 hover:bg-cyan-100', onClick: () => toggleTxEditor(item, row) }),
@@ -5760,12 +5769,71 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         }));
       }
 
+
+      function cleanTxNote(note) {
+        return String(note || '')
+          .replace(/\[(?:定期存入|定期到期|定期利息結算|定期利息)[^\]]*\]\s*/g, '')
+          .replace(/\s+/g, ' ').trim();
+      }
+      function txDisplayLabel(item) {
+        const kind = ledgerKind(item, [...transferCatSet()]);
+        const meta = ledgerMeta(item, [...transferCatSet()]);
+        const note = cleanTxNote(item.note);
+        let fd = null;
+        try { fd = (financeExtras.fixedDeposits || []).find(d => d.id === meta.refId); } catch {}
+        const fdName = fd ? `${fd.bank || ''}${fd.name ? '・' + fd.name : ''}` : note;
+        if (kind === 'fdDeposit') return `🏦 定期存入${fdName ? '・' + fdName : ''}`;
+        if (kind === 'fdSettle') return `🏦 定期到期・本息入帳${fdName ? '・' + fdName : ''}`;
+        if (kind === 'fdInterest') return `🏦 定期到期・利息入帳${fdName ? '・' + fdName : ''}`;
+        if (kind === 'fdAdjustIn' || kind === 'fdAdjustOut') return `🏦 定期校正${fdName ? '・' + fdName : ''}`;
+        const base = `${catIcon(item.category)} ${item.category || '其他'}`;
+        const suffix = isSavingTransfer(item) ? '（不會動存款・已扣結餘）'
+          : isLockedWithdraw(item) ? '（不會動存款提取・已加返結餘）'
+          : isRefundTx(item) ? '（退款）' : '';
+        return `${base}${suffix}${note ? '・' + note : ''}`;
+      }
+      function closeTxModal() { document.querySelectorAll('.tx-modal-overlay').forEach(n => n.remove()); }
+      function openTxModal(title, bodyNodes) {
+        closeTxModal();
+        const card = el('div', { className: 'tx-modal-card', role: 'dialog', 'aria-modal': 'true', 'aria-label': title },
+          el('div', 'flex items-center justify-between gap-3 mb-3',
+            el('h3', { className: 'text-lg font-black text-slate-900', text: title }),
+            el('button', { type: 'button', text: '✕', 'aria-label': '關閉', className: 'touch-btn shrink-0 rounded-full bg-white px-3 font-black', onClick: closeTxModal })),
+          ...bodyNodes);
+        const overlay = el('div', { className: 'tx-modal-overlay' }, card);
+        overlay.addEventListener('click', e => { if (e.target === overlay) closeTxModal(); });
+        document.body.appendChild(overlay);
+        return card;
+      }
+      function goToSection(id) {
+        closeTxModal();
+        const target = document.getElementById(id);
+        if (!target) return;
+        if (window.__showMobileGroupFor) window.__showMobileGroupFor(target);
+        let node = target;
+        while (node) { if (node.tagName === 'DETAILS') node.open = true; node = node.parentElement; }
+        setTimeout(() => target.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+      }
+      function openLinkedTxModal(item, action = '編輯') {
+        const kind = ledgerKind(item, [...transferCatSet()]);
+        const isFd = ['fdDeposit','fdSettle','fdInterest','fdAdjustIn','fdAdjustOut'].includes(kind);
+        const label = txDisplayLabel(item);
+        const explain = isFd
+          ? '呢筆係定期存款嘅連結紀錄，金額同定期本金／利息／結算對帳綁埋一齊。直接改呢行會令本金重生或者結餘重複計，所以唔可以直接編輯、複製或刪除。\n\n正確改法：去「定期存款」區塊㩒嗰筆定期嘅「編輯」，改銀行、本金、利率、日期或帳戶；到期金額唔啱就喺定期區塊用續存／本息入帳／提前解約處理。'
+          : '呢筆係連結紀錄（借貸／轉帳／還卡／分期等），直接改會令帳戶同對應項目對唔上。請去帳戶相關區塊改對應項目，唔好直接改呢行。';
+        openTxModal(`🔒 ${label}`, [
+          el('p', { className: 'text-sm font-semibold text-slate-700', style: 'white-space:pre-line;line-height:1.7', text: explain }),
+          el('p', { className: 'mt-3 rounded-xl bg-amber-100 px-3 py-2 text-sm font-black text-amber-900', text: `${item.date || ''}・${formatMoney(Math.abs(Number(item.amount) || 0))}` }),
+          el('div', 'mt-4 flex gap-2',
+            el('button', { type: 'button', text: '知道啦', className: 'touch-btn flex-1 rounded-xl bg-white font-extrabold', onClick: closeTxModal }),
+            el('button', { type: 'button', text: isFd ? '🏦 去定期存款改' : '💰 去帳戶區改', className: 'touch-btn flex-1 rounded-xl bg-sky-700 font-extrabold text-white', onClick: () => goToSection(isFd ? 'foldDeposits' : 'foldAccounts') }))
+        ]);
+      }
+
       function toggleTxEditor(item, row) {
         const _kind0 = ledgerKind(item, [...transferCatSet()]);
         if (!['income','expense','refund','goalDeposit','goalWithdraw','subscription'].includes(_kind0))
-          return showStatus('呢筆係連結紀錄（定期／借貸／轉帳／還卡／分期），唔可以直接編輯；請去對應區塊改，或者刪除後重新建立。', 'error');
-        const next = row.nextElementSibling;
-        if (next?.dataset.editor === 'tx') return next.remove();
+          return openLinkedTxModal(item, '編輯');
         const typeSel = el('select', 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-semibold', el('option', { value: 'expense', text: '支出' }), el('option', { value: 'income', text: '收入' }));
         typeSel.value = item.type || 'expense';
         const dateIn = el('input', { type: 'date', required: true, value: item.date || '', className: 'rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs' });
@@ -5804,15 +5872,15 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         typeSel.addEventListener('change', () => { fillSelect(catSel, categoriesFor(typeSel.value), false); allocIn.classList.toggle('hidden', typeSel.value !== 'income'); });
 
         const form = el('form', {
-          dataset: { editor: 'tx' }, className: 'my-2 space-y-2.5 rounded-2xl border border-cyan-200 bg-cyan-50/80 p-3.5',
+          dataset: { editor: 'tx' }, className: 'space-y-3',
           onSubmit: async e => {
             e.preventDefault();
             const rawAmt = safeNum(amtIn.value), newDate = dateIn.value;
-            if (!newDate || !rawAmt) return showStatus('請輸入有效的日期與金額。', 'error');
+            if (!newDate || !rawAmt) { errBox.textContent = '請輸入有效的日期與金額。'; errBox.classList.add('show'); return; }
             let newAmt = rawAmt, editNote = clampStr(noteIn.value, 120);
             if (currSel.value !== currency) {
               const rate = safeNum(rateIn.value, 1000000);
-              if (!rate) return showStatus('請輸入大於 0 的有效匯率。', 'error');
+              if (!rate) { errBox.textContent = '請輸入大於 0 的有效匯率。'; errBox.classList.add('show'); return; }
               newAmt = Math.round(rawAmt * rate * 100) / 100;
               const info = fxRateForDate(currSel.value, currency, newDate);
               const marker = fxNoteMarker(currSel.value, rawAmt, rate, rateIn.dataset.manual ? '' : (info.dateUsed || ''));
@@ -5827,16 +5895,19 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
             try {
               await patchRecord('transactions', item.id, patch, upd => { transactions = transactions.map(t => t.id === item.id ? { ...t, ...upd, month: upd.month || patch.month } : t); });
               if (!showAllTransactions) $('monthFilter').value = patch.month;
-              renderAll(); showStatus(`已更新收支紀錄：${patch.category} ${formatMoney(newAmt)}`, 'success');
-            } catch (err) { showStatus(sbError(err), 'error'); }
+              closeTxModal(); renderAll(); showStatus(`已更新收支紀錄：${patch.category} ${formatMoney(newAmt)}`, 'success');
+            } catch (err) { errBox.textContent = sbError(err); errBox.classList.add('show'); showStatus(sbError(err), 'error'); }
           }
         },
+          errBox,
+          el('p', { className: 'text-sm font-black text-slate-800', text: txDisplayLabel(item) }),
           el('div', 'grid gap-2 sm:grid-cols-4', typeSel, dateIn, amtIn, catSel),
           el('div', 'grid gap-2 sm:grid-cols-3', noteIn, allocIn, accSel),
           el('div', 'grid items-center gap-2 sm:grid-cols-3', currSel, rateIn, fxInfo),
-          el('div', 'flex justify-end gap-2', el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: () => form.remove() }), el('button', { type: 'submit', text: '儲存修改', className: 'rounded-lg bg-cyan-700 px-3 py-1 text-xs font-semibold text-white hover:bg-cyan-800' }))
+          el('div', 'flex justify-end gap-2', el('button', { type: 'button', text: '取消', className: 'rounded-lg border border-slate-300 bg-white px-3 py-1 text-xs font-semibold', onClick: closeTxModal }), el('button', { type: 'submit', text: '💾 儲存修改', className: 'rounded-lg bg-cyan-700 px-3 py-1 text-xs font-semibold text-white hover:bg-cyan-800' }))
         );
-        row.after(form);
+        openTxModal('✏️ 編輯紀錄', [form]);
+        setTimeout(() => amtIn.focus({ preventScroll: true }), 60);
       }
 
       async function createTx(payload) {
@@ -5875,7 +5946,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       async function deleteTxsWithUndo(items) {
         if (!items.length) return;
         const blocked = items.filter(t => ['fdSettle','fdInterest'].includes(ledgerKind(t, [...transferCatSet()])));
-        if (blocked.length) return showStatus('定期結算紀錄唔可以直接刪除，唔係筆錢會消失；請去「定期存款」區塊處理。', 'error');
+        if (blocked.length) return openLinkedTxModal(blocked[0], '刪除');
         const orphan = items.some(t => { const m = ledgerMeta(t, [...transferCatSet()]);
           if (!m.refId || !['lend','borrow','fdDeposit'].includes(m.kind)) return false;
           return transactions.some(x => x.id !== t.id && ledgerMeta(x, [...transferCatSet()]).refId === m.refId
@@ -5918,7 +5989,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         try {
           const _k = ledgerKind(item, [...transferCatSet()]);
           if (!['income','expense','refund','goalDeposit'].includes(_k))
-            return showStatus('呢筆係連結紀錄（定期／借貸／分期／轉帳等），唔可以直接複製，唔係條數會錯；請去對應區塊新增。', 'error');
+            return openLinkedTxModal(item, '複製');
           await createTx({ type: item.type, date: today, month: monthNow, amount: Number(item.amount), category: item.category, note: item.note || '', allocation: item.allocation || '', currency: item.currency || currency, accountId: lastAccountId });
           if (!$('allMonthsToggle').checked) $('monthFilter').value = monthNow;
           renderAll(); showStatus(`已複製一筆到今日：${item.category} ${formatMoney(item.amount)}`, 'success');
@@ -6216,7 +6287,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
 
         if (txCurr !== currency) {
           const rate = safeNum($('fxRateInput').value, 1000000);
-          if (!rate) return showStatus('請輸入大於 0 的有效匯率。', 'error');
+          if (!rate) { errBox.textContent = '請輸入大於 0 的有效匯率。'; errBox.classList.add('show'); return; }
           const info = fxRateForDate(txCurr, currency, date);
           const rateDate = $('fxRateInput').dataset.manual ? '' : (info.dateUsed || '');
           finalAmt = Math.round(rawAmt * rate * 100) / 100;
