@@ -721,6 +721,160 @@ button.chest-btn:active{box-shadow:none!important}
 @media(max-width:640px){button{min-height:46px;padding:10px 13px}details.fold>summary,details.story-fold>summary{padding:13px 14px!important}#quickTypeExpense,#quickTypeIncome{min-height:52px!important}#quickSubmit{padding:0 18px!important}}
 @media(prefers-reduced-motion:reduce){button,details.fold>summary{transition:none!important}html{scroll-behavior:auto}}
 
+/* ===== Proportion pass: desktop dashboard + toggle (2026-12-28) ===== */
+/* Voyage toggle: global input min-height/padding made the blue track a huge circle */
+.voyage-toggle{display:inline-flex!important;align-items:center!important;gap:8px!important;min-height:40px!important;padding:6px 12px 6px 8px!important;font-size:13px!important;line-height:1!important;white-space:nowrap!important}
+.voyage-toggle input#voyageLiveToggle{width:44px!important;height:24px!important;min-height:24px!important;max-height:24px!important;padding:0!important;margin:0!important;flex:0 0 44px!important;border:2px solid rgba(7,89,133,.35)!important;border-radius:999px!important;background:#cbd5e1!important;box-shadow:inset 0 2px 4px rgba(15,23,42,.18)!important;appearance:none!important;-webkit-appearance:none!important;position:relative!important;cursor:pointer!important}
+.voyage-toggle input#voyageLiveToggle::after{content:""!important;position:absolute!important;top:1px!important;left:2px!important;width:18px!important;height:18px!important;border-radius:50%!important;background:#fff!important;box-shadow:0 1px 3px rgba(0,0,0,.35)!important;transition:left .22s ease!important}
+.voyage-toggle input#voyageLiveToggle:checked{background:linear-gradient(180deg,#38bdf8,#0284c7)!important}
+.voyage-toggle input#voyageLiveToggle:checked::after{left:20px!important}
+/* Crew strip: all 10 in one row, no scrollbar, any width */
+.crew-strip{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:2px!important;overflow:visible!important;padding:2px 0 4px!important}
+.crew-strip figure{min-width:0!important}
+.crew-strip .crew-sprite{display:block!important;width:100%!important;max-width:46px!important;height:auto!important;aspect-ratio:1/1!important;margin:0 auto!important}
+.crew-strip figcaption{font-size:9px!important;white-space:nowrap!important}
+/* Summary numbers never truncate */
+#incomeTotal,#expenseTotal,#lockedTotal,#balanceTotal,#budgetRemainingTotal,#goalProgressTotal,#freeAmount{overflow:visible!important;text-overflow:clip!important;white-space:normal!important;overflow-wrap:anywhere!important;line-height:1.18!important}
+@media (min-width:641px) and (max-width:820px){
+  main{max-width:820px!important;width:100%!important}
+  #homeSummary{grid-template-columns:1fr 1fr!important}
+  #homeSummary article:nth-child(4){grid-column:1/-1;order:-1;text-align:center}
+  #homeSummary article:nth-child(3){grid-column:1/-1}
+  #incomeTotal,#expenseTotal,#lockedTotal{font-size:clamp(20px,3.4vw,27px)!important}
+  #balanceTotal{font-size:clamp(30px,5vw,40px)!important}
+}
+@media (min-width:821px){
+  html:not([data-layout="mobile"]) #bottomNav{display:none!important}
+  html:not([data-layout="mobile"]) #mobileGroupTitle{display:none!important}
+  html:not([data-layout="mobile"]) main{max-width:1920px!important;width:100%!important;margin:0 auto!important;display:grid!important;grid-template-columns:minmax(300px,.95fr) minmax(360px,1.25fr) minmax(320px,1.05fr)!important;gap:16px!important;align-items:start!important;grid-auto-flow:row dense!important;padding:18px 18px 28px!important}
+  html:not([data-layout="mobile"]) main>*{margin-top:0!important;min-width:0!important}
+  html:not([data-layout="mobile"]) main>header,html:not([data-layout="mobile"]) main>footer,html:not([data-layout="mobile"]) #dailyTip,html:not([data-layout="mobile"]) #levelUpBanner,html:not([data-layout="mobile"]) #alertsBox,html:not([data-layout="mobile"]) #statusMessage,html:not([data-layout="mobile"]) #undoBar,html:not([data-layout="mobile"]) #retryLoadButton{grid-column:1/-1!important}
+  /* Left: summary, adventure, budget, goal */
+  html:not([data-layout="mobile"]) #homeSummary,html:not([data-layout="mobile"]) #moreNumbers,html:not([data-layout="mobile"]) #foldAdventure,html:not([data-layout="mobile"]) #foldBudget,html:not([data-layout="mobile"]) #foldGoal{grid-column:1!important}
+  /* Centre: quick record + records */
+  html:not([data-layout="mobile"]) #quickBar,html:not([data-layout="mobile"]) #recentRecords,html:not([data-layout="mobile"]) #foldIncome,html:not([data-layout="mobile"]) #foldExpense,html:not([data-layout="mobile"]) #foldRecurring,html:not([data-layout="mobile"]) #foldDetail,html:not([data-layout="mobile"]) #drillPanel{grid-column:2!important}
+  /* Right: stats + accounts */
+  html:not([data-layout="mobile"]) #wealthTreasureCard,html:not([data-layout="mobile"]) #foldCashflow,html:not([data-layout="mobile"]) #foldDaily,html:not([data-layout="mobile"]) #foldSmart,html:not([data-layout="mobile"]) #foldDeep,html:not([data-layout="mobile"]) #foldInsight5,html:not([data-layout="mobile"]) #foldInsight6,html:not([data-layout="mobile"]) #foldInsight7,html:not([data-layout="mobile"]) #foldInsight8,html:not([data-layout="mobile"]) #foldInsight9,html:not([data-layout="mobile"]) #foldInsight10,html:not([data-layout="mobile"]) #foldChart,html:not([data-layout="mobile"]) #foldReport,html:not([data-layout="mobile"]) #foldSync,html:not([data-layout="mobile"]) #foldReset,html:not([data-layout="mobile"]) #foldAccounts,html:not([data-layout="mobile"]) #foldDeposits,html:not([data-layout="mobile"]) #foldBills,html:not([data-layout="mobile"]) #foldDebts,html:not([data-layout="mobile"]) #foldHealth,html:not([data-layout="mobile"]) #foldStreak{grid-column:3!important}
+  html:not([data-layout="mobile"]) #homeSummary{display:grid!important;grid-template-columns:1fr 1fr!important;gap:10px!important}
+  html:not([data-layout="mobile"]) #homeSummary article{padding:14px!important;min-width:0!important}
+  html:not([data-layout="mobile"]) #homeSummary article:nth-child(4){grid-column:1/-1!important;order:-1!important;text-align:center!important}
+  html:not([data-layout="mobile"]) #homeSummary article:nth-child(3){grid-column:1/-1!important}
+  html:not([data-layout="mobile"]) #balanceTotal{font-size:clamp(30px,2.1vw,42px)!important}
+  html:not([data-layout="mobile"]) #incomeTotal,html:not([data-layout="mobile"]) #expenseTotal,html:not([data-layout="mobile"]) #lockedTotal{font-size:clamp(15px,1.15vw,25px)!important;letter-spacing:-.03em!important}
+  html:not([data-layout="mobile"]) .adventure-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  html:not([data-layout="mobile"]) .adv-tile{min-width:0!important}
+  html:not([data-layout="mobile"]) .snail-art{width:min(112px,100%)!important}
+  html:not([data-layout="mobile"]) .chest-art{width:min(92px,100%)!important}
+  html:not([data-layout="mobile"]) .log-pose{width:84px!important;height:84px!important}
+  html:not([data-layout="mobile"]) #quickBar{padding:18px!important}
+  html:not([data-layout="mobile"]) #quickAmount{min-height:60px!important;font-size:clamp(24px,1.8vw,32px)!important}
+  html:not([data-layout="mobile"]) .wealth-scene{flex-wrap:wrap!important}
+  html:not([data-layout="mobile"]) .wealth-scene .wealth-navigator{width:clamp(104px,8vw,150px)!important;height:auto!important;aspect-ratio:1/1!important;flex:0 1 auto!important}
+  html:not([data-layout="mobile"]) .ship-overlay{width:clamp(76px,6vw,116px)!important}
+  html:not([data-layout="mobile"]) .ship-overlay img.ship-img{width:100%!important}
+  html:not([data-layout="mobile"]) .island-overlay{width:clamp(52px,4.5vw,84px)!important;height:auto!important;aspect-ratio:84/60!important}
+  html:not([data-layout="mobile"]) img,html:not([data-layout="mobile"]) svg{max-width:100%!important}
+}
+@media (min-width:1600px){
+  html:not([data-layout="mobile"]) main{gap:20px!important;padding:22px 24px 32px!important}
+}
+
+
+/* ===== Full-interface proportion + flush mobile bottom nav (2026-12-28) ===== */
+:root{--ui-gap:clamp(10px,1vw,18px);--ui-pad:clamp(12px,1.1vw,20px);--ui-radius:clamp(16px,1.4vw,24px);--nav-btn-h:clamp(54px,14.5vw,64px);--nav-total-h:calc(var(--nav-btn-h) + 12px + env(safe-area-inset-bottom))}
+html{-webkit-text-size-adjust:100%}
+body{font-size:clamp(14px,13.5px + .3vw,17px)!important;line-height:1.5;padding-bottom:0!important}
+main{gap:var(--ui-gap)!important}
+main>section,main>details.fold{border-radius:var(--ui-radius)!important}
+details.fold>summary,details.story-fold>summary{min-height:clamp(50px,4vw,58px)!important;padding:clamp(11px,1vw,15px) clamp(13px,1.2vw,18px)!important;font-size:clamp(15px,14px + .35vw,19px)!important}
+header h1{font-size:clamp(19px,16px + .8vw,28px)!important}
+.header-mascot{width:clamp(32px,2.2vw,44px)!important;height:auto!important;aspect-ratio:1/1!important}
+button{font-size:clamp(13px,12.5px + .25vw,16px);min-height:clamp(44px,38px + 1.2vw,52px);padding:clamp(8px,.7vw,11px) clamp(11px,1vw,16px);border-radius:clamp(12px,1vw,16px)}
+input,select,textarea{min-height:clamp(44px,38px + 1.2vw,52px);font-size:clamp(16px,15px + .2vw,17px);padding:clamp(9px,.8vw,12px) clamp(10px,.9vw,14px);border-radius:clamp(12px,1vw,16px)}
+img,svg{max-width:100%}
+img{height:auto}
+.crew-sprite{aspect-ratio:1/1!important}
+.crew-heading .crew-sprite,.mini-crew{width:clamp(30px,2.4vw,40px)!important;height:auto!important}
+#homeSummary{gap:clamp(8px,.8vw,12px)!important}
+#homeSummary article{padding:clamp(11px,1vw,16px)!important;min-width:0}
+#balanceTotal{font-size:clamp(30px,24px + 1.6vw,42px)!important}
+#incomeTotal,#expenseTotal,#lockedTotal{font-size:clamp(15px,11px + 1.1vw,25px)!important}
+#quickBar{padding:var(--ui-pad)!important}
+#quickTypeExpense,#quickTypeIncome{min-height:clamp(50px,13vw,58px)!important;font-size:clamp(16px,14px + .5vw,19px)!important}
+#quickAmount,#quickSubmit{min-height:clamp(52px,14vw,60px)!important}
+#quickAmount{font-size:clamp(23px,18px + 1vw,32px)!important}
+#quickSubmit{font-size:clamp(16px,14px + .5vw,19px)!important;padding-inline:clamp(14px,2vw,22px)!important}
+.snail-art{width:clamp(92px,9vw,128px)!important}
+.chest-art{width:clamp(76px,7vw,104px)!important}
+.log-pose{width:clamp(76px,6.5vw,96px)!important;height:auto!important;aspect-ratio:1/1!important}
+.wealth-scene .wealth-navigator{width:clamp(104px,28vw,150px)!important;height:auto!important;aspect-ratio:1/1!important;flex:0 1 auto!important}
+.ship-overlay{width:clamp(92px,24vw,124px)!important}
+.ship-overlay img.ship-img{width:100%!important}
+.island-overlay{width:clamp(56px,15vw,86px)!important;height:auto!important;aspect-ratio:84/60!important}
+.grand-line-detail img.grand-line-detail-art{width:clamp(108px,30vw,152px)!important;height:auto!important;aspect-ratio:150/96!important;flex:0 1 auto!important}
+/* Mobile app nav: fixed flush to bottom edge, no floating gap */
+#bottomNav{position:fixed!important;left:0!important;right:0!important;bottom:0!important;transform:none!important;width:100%!important;max-width:none!important;margin:0!important;z-index:80!important;display:grid!important;grid-template-columns:repeat(5,minmax(0,1fr))!important;gap:clamp(4px,1.2vw,8px)!important;padding:6px max(8px,env(safe-area-inset-right)) calc(6px + env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left))!important;border-radius:18px 18px 0 0!important;border-left:0!important;border-right:0!important;border-bottom:0!important;box-sizing:border-box!important}
+#bottomNav button{min-height:var(--nav-btn-h)!important;height:var(--nav-btn-h)!important;padding:4px 2px!important;border-radius:14px!important;font-size:clamp(12px,3.4vw,14px)!important;line-height:1.15!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:2px!important;min-width:0!important}
+#bottomNav .nav-icon{display:grid!important;place-items:center!important;height:auto!important;line-height:1!important}
+#bottomNav .nav-icon .crew-sprite,#bottomNav .nav-icon svg{width:clamp(26px,7.5vw,34px)!important;height:auto!important;aspect-ratio:1/1!important}
+@media (max-width:820px){
+  main{padding:clamp(10px,2.8vw,14px) clamp(10px,2.8vw,14px) calc(var(--nav-total-h) + 18px)!important}
+  html[data-layout="desktop"] main{padding-bottom:calc(var(--nav-total-h) + 18px)!important}
+  #homeSummary article{padding:clamp(10px,3vw,14px)!important}
+  .wealth-scene .wealth-navigator{width:clamp(104px,31vw,128px)!important}
+  .wealth-pile{height:clamp(104px,31vw,128px)!important}
+}
+@media (min-width:821px){
+  html:not([data-layout="mobile"]) #bottomNav{display:none!important}
+  html:not([data-layout="mobile"]) main{padding:clamp(14px,1.2vw,22px) clamp(14px,1.3vw,24px) clamp(24px,2vw,36px)!important;gap:clamp(12px,1vw,20px)!important}
+  html[data-layout="mobile"] main{padding-bottom:calc(var(--nav-total-h) + 18px)!important}
+  html:not([data-layout="mobile"]) #balanceTotal{font-size:clamp(30px,2.1vw,42px)!important}
+  html:not([data-layout="mobile"]) #incomeTotal,html:not([data-layout="mobile"]) #expenseTotal,html:not([data-layout="mobile"]) #lockedTotal{font-size:clamp(15px,1.15vw,22px)!important}
+  html:not([data-layout="mobile"]) .wealth-scene .wealth-navigator{width:clamp(104px,8vw,150px)!important}
+  html:not([data-layout="mobile"]) .ship-overlay{width:clamp(76px,6vw,116px)!important}
+  html:not([data-layout="mobile"]) .island-overlay{width:clamp(52px,4.5vw,84px)!important}
+}
+
+
+/* ===== No-white full-bleed pirate theme fill (2026-12-28) ===== */
+html{min-height:100%;background:#075985!important}
+body{min-height:100dvh!important;margin:0!important;color:#172554!important;background:
+ radial-gradient(circle at 12% 8%,rgba(253,224,71,.55),transparent 28rem),
+ radial-gradient(circle at 88% 18%,rgba(45,212,191,.45),transparent 30rem),
+ radial-gradient(circle at 50% 105%,rgba(251,191,36,.5),transparent 34rem),
+ repeating-radial-gradient(ellipse at 50% 120%,transparent 0 34px,rgba(255,255,255,.13) 35px 37px,transparent 38px 68px),
+ linear-gradient(165deg,#fde68a 0%,#99f6e4 30%,#7dd3fc 58%,#38bdf8 78%,#fcd34d 125%) fixed!important}
+main{width:100%!important;min-height:100dvh!important;box-sizing:border-box!important}
+main>*,main section,main article,main details{box-sizing:border-box!important;min-width:0!important}
+main>section,main>details.fold,main>header,main>footer,#dailyTip,#alertsBox,#statusMessage{
+ background:linear-gradient(155deg,rgba(254,243,199,.97),rgba(186,230,253,.94) 58%,rgba(153,246,228,.95))!important;
+ border:2px solid rgba(146,64,14,.38)!important;box-shadow:0 12px 28px rgba(7,89,133,.22),inset 0 1px 0 rgba(255,255,255,.65)!important}
+[class~="bg-white"],[class~="bg-white/95"],[class~="bg-white/90"],[class~="bg-white/85"],[class~="bg-white/80"],[class~="bg-white/70"],
+[class~="bg-slate-50"],[class~="bg-slate-50/80"],[class~="bg-slate-50/70"],[class~="bg-slate-50/60"]{
+ background:linear-gradient(155deg,#fef3c7,#e0f2fe 62%,#ccfbf1)!important}
+[class~="bg-amber-50"],[class~="bg-amber-50/70"],[class~="bg-amber-50/45"]{background:linear-gradient(155deg,#fde68a,#fef3c7 65%,#fed7aa)!important}
+[class~="bg-emerald-50"],[class~="bg-emerald-50/70"],[class~="bg-emerald-50/60"],[class~="bg-emerald-50/35"]{background:linear-gradient(155deg,#a7f3d0,#ccfbf1 65%,#bae6fd)!important}
+[class~="bg-cyan-50"],[class~="bg-cyan-50/80"],[class~="bg-indigo-50"],[class~="bg-indigo-50/80"],[class~="bg-indigo-50/60"]{background:linear-gradient(155deg,#bae6fd,#cffafe 60%,#ddd6fe)!important}
+[class~="bg-rose-50"]{background:linear-gradient(155deg,#fecdd3,#ffe4e6 58%,#fed7aa)!important}
+.adv-tile,.story-tile,.wealth-figures div,.voyage-legs,.grand-line-detail,.grand-line-card,.wealth-card,.adventure-card,.section-banner{
+ background:linear-gradient(155deg,#fef3c7,#bae6fd 62%,#99f6e4)!important;color:#172554!important}
+input,select,textarea{background:linear-gradient(180deg,#fffbeb,#fef3c7)!important;color:#451a03!important;border-color:rgba(146,64,14,.5)!important}
+#monthPicker{background:linear-gradient(160deg,#fef3c7,#bae6fd)!important;color:#172554!important}
+#trendSvg{background:linear-gradient(180deg,#bae6fd,#fef3c7)!important}
+#bottomNav{background:linear-gradient(180deg,#fde68a,#7dd3fc)!important}
+#bottomNav button{background:linear-gradient(180deg,#fef3c7,#bae6fd)!important;color:#164e63!important}
+#bottomNav button.active{background:linear-gradient(180deg,#fde047,#f59e0b)!important;color:#451a03!important}
+main p,main span,main label,main summary{color:inherit}
+.text-slate-400,.text-slate-500{color:#475569!important}
+@media(max-width:820px){
+ main{max-width:none!important;width:100%!important;margin:0!important}
+ main>section,main>details.fold{width:100%!important}
+}
+@media(min-width:821px){
+ html:not([data-layout="mobile"]) main{max-width:none!important;width:100%!important;align-content:start!important}
+ html[data-layout="mobile"] main{max-width:560px!important;margin:0 auto!important}
+}
+
 </style>
   <script>try{document.documentElement.dataset.layout=localStorage.getItem("fin_layout_mode")||"auto"}catch(e){}</script>
   </head>
