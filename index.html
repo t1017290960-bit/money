@@ -1101,6 +1101,428 @@ section[aria-label="本月摘要"] article:nth-child(3){background:#e8f0f2!impor
 @media(min-width:821px){main{padding:24px!important}details.fold>summary{padding:16px 24px!important}}
 @media(max-width:820px){main{padding:16px 16px calc(var(--nav-total-h,76px) + 16px)!important}}
 </style>
+<style id="mobile-ui-fix-20261230">
+/* Mobile UI fix: one 14px card radius, no square header/alert, readable selected pills */
+main>header,main>section,main>details.fold,main>details.adventure-card,main>footer,
+#mobileGroupTitle,#dailyTip,#levelUpBanner,#statusMessage,#undoBar,#quickBar,
+section[aria-label="本月摘要"] article,.summary-card-clickable,.section-banner,
+.adv-tile,.story-tile,.wealth-card,.grand-line-card,.tx-modal-card{
+  border-radius:14px!important;overflow:hidden}
+main>header{background:var(--surface)!important;background-image:none!important;
+  border:1px solid var(--line)!important;box-shadow:0 1px 2px rgba(84,64,28,.06)!important;
+  padding:14px 16px!important}
+header h1{white-space:nowrap!important}
+#mobileGroupTitle{background:#f7ecd2!important;border:1px solid var(--line)!important;
+  color:var(--ink)!important;padding:10px 14px!important}
+details.fold>summary,details.adventure-card>summary{border-radius:14px!important}
+details.fold[open]>summary,details.adventure-card[open]>summary{border-radius:14px 14px 0 0!important}
+/* Alerts: container itself is not a square card; each warning is a rounded card */
+#alertsBox{background:transparent!important;background-image:none!important;border:0!important;
+  box-shadow:none!important;padding:0!important;border-radius:14px!important;overflow:visible}
+#alertsBox>*{border-radius:14px!important;padding:12px 14px!important;line-height:1.5!important;
+  overflow-wrap:anywhere}
+#alertsBox>p{margin:0!important}
+#alertsBox .bg-rose-50,#alertsBox p[class*="rose"]{background:#fbeae8!important;border:1px solid #e5b4ae!important;color:#8f1d16!important}
+#alertsBox p[class*="amber"]{background:#fbf0d9!important;border:1px solid #e3c88f!important;color:#7a4a00!important}
+/* Headings never wrap mid-word; crew role is secondary */
+.crew-heading{display:inline-flex!important;align-items:center!important;gap:7px!important;
+  flex-wrap:nowrap!important;white-space:nowrap!important;min-width:0}
+.crew-heading>span{white-space:nowrap!important}
+#quickBar>div:first-child{display:flex!important;flex-direction:column!important;
+  align-items:stretch!important;gap:10px!important}
+#quickBar h2{white-space:nowrap!important;margin:0!important}
+#quickBar [role="group"]{flex:none!important;width:100%!important;max-width:none!important;margin:0!important}
+/* Selected account/category pill: dark sea ground + white text, always readable.
+   Beats the old text-white-on-light-surface override. */
+#quickAccountChips button,#quickCatChips button{
+  background:var(--surface)!important;color:var(--ink)!important;
+  border:1px solid var(--line)!important;text-shadow:none!important}
+#quickAccountChips button[aria-pressed="true"],#quickCatChips button[aria-pressed="true"],
+#quickAccountChips button[class*="text-white"],#quickCatChips button[class*="text-white"]{
+  background:var(--accent)!important;border-color:var(--accent)!important;
+  color:#fff!important;text-shadow:none!important}
+@media(max-width:820px){
+  main{padding:12px 12px calc(var(--nav-total-h,76px) + 16px)!important}
+  main>*{margin-bottom:12px!important}
+  header h1{font-size:20px!important}
+  .crew-role{display:none!important}
+  #quickBar{padding:16px!important}
+}
+</style>
+
+<style id="pirate-bg-2026-12-30">
+/* Pirate background restored 2026-12-30: parchment sea chart + sea-blue waves
+   + dashed voyage route. Cards stay flat/opaque (de-AI) so numbers read first. */
+html{background:#0d5c6e!important}
+body{
+  background-color:#e9d8ab!important;
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27480%27%20height%3D%27320%27%20viewBox%3D%270%200%20480%20320%27%3E%0A%3Cg%20fill%3D%27none%27%20stroke%3D%27%230d5c6e%27%20stroke-opacity%3D%27.20%27%20stroke-width%3D%272%27%3E%0A%3Cpath%20d%3D%27M-20%20250%20Q40%20225%20100%20250%20T220%20250%20T340%20250%20T460%20250%20T580%20250%27%2F%3E%0A%3Cpath%20d%3D%27M-20%20282%20Q40%20257%20100%20282%20T220%20282%20T340%20282%20T460%20282%20T580%20282%27%2F%3E%0A%3Cpath%20d%3D%27M-20%2060%20Q40%2038%20100%2060%20T220%2060%20T340%2060%20T460%2060%20T580%2060%27%20stroke-opacity%3D%27.12%27%2F%3E%0A%3C%2Fg%3E%0A%3Cpath%20d%3D%27M30%20285%20C120%20210%20150%20250%20225%20175%20S360%2070%20445%2045%27%20fill%3D%27none%27%20stroke%3D%27%238a5a17%27%20stroke-opacity%3D%27.38%27%20stroke-width%3D%273%27%20stroke-dasharray%3D%272%2012%27%20stroke-linecap%3D%27round%27%2F%3E%0A%3Cg%20stroke%3D%27%238a5a17%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M438%2034%20l18%2018%20M456%2034%20l-18%2018%27%2F%3E%3C%2Fg%3E%0A%3Cg%20transform%3D%27translate%2872%2082%29%27%20fill%3D%27none%27%20stroke%3D%27%238a5a17%27%20stroke-opacity%3D%27.30%27%3E%0A%3Ccircle%20r%3D%2730%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20r%3D%2721%27%20stroke-width%3D%271.5%27%2F%3E%0A%3Cpath%20d%3D%27M0-38%20L6%200%20L0%2038%20L-6%200%20Z%20M-38%200%20L0-6%20L38%200%20L0%206%20Z%27%20fill%3D%27%238a5a17%27%20fill-opacity%3D%27.18%27%20stroke%3D%27none%27%2F%3E%0A%3C%2Fg%3E%0A%3Cg%20fill%3D%27%230d5c6e%27%20fill-opacity%3D%27.16%27%3E%3Ccircle%20cx%3D%27225%27%20cy%3D%27175%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%27330%27%20cy%3D%27105%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%27120%27%20cy%3D%27235%27%20r%3D%275%27%2F%3E%3C%2Fg%3E%0A%3C%2Fsvg%3E"),
+    linear-gradient(168deg,#f6e7bd 0%,#efdcab 34%,#cfe4d8 58%,#8fc7cd 82%,#4d97a5 100%)!important;
+  background-size:480px 320px,100% 100%!important;
+  background-repeat:repeat,no-repeat!important;
+  background-attachment:fixed,fixed!important;
+  background-position:center top,center top!important;
+}
+/* Cards: flat warm surface, near-opaque over the chart */
+main>section,main>details.fold,main>details.adventure-card,#quickBar,.tx-modal-card{
+  background:rgba(255,250,240,.97)!important;background-image:none!important}
+#bottomNav{background:rgba(255,248,232,.98)!important}
+/* Header: sea chart fills the whole title card */
+main>header{
+  position:relative;overflow:hidden;
+  background-color:#e8d29c!important;
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20width%3D%27480%27%20height%3D%27320%27%20viewBox%3D%270%200%20480%20320%27%3E%0A%3Cg%20fill%3D%27none%27%20stroke%3D%27%230d5c6e%27%20stroke-opacity%3D%27.20%27%20stroke-width%3D%272%27%3E%0A%3Cpath%20d%3D%27M-20%20250%20Q40%20225%20100%20250%20T220%20250%20T340%20250%20T460%20250%20T580%20250%27%2F%3E%0A%3Cpath%20d%3D%27M-20%20282%20Q40%20257%20100%20282%20T220%20282%20T340%20282%20T460%20282%20T580%20282%27%2F%3E%0A%3Cpath%20d%3D%27M-20%2060%20Q40%2038%20100%2060%20T220%2060%20T340%2060%20T460%2060%20T580%2060%27%20stroke-opacity%3D%27.12%27%2F%3E%0A%3C%2Fg%3E%0A%3Cpath%20d%3D%27M30%20285%20C120%20210%20150%20250%20225%20175%20S360%2070%20445%2045%27%20fill%3D%27none%27%20stroke%3D%27%238a5a17%27%20stroke-opacity%3D%27.38%27%20stroke-width%3D%273%27%20stroke-dasharray%3D%272%2012%27%20stroke-linecap%3D%27round%27%2F%3E%0A%3Cg%20stroke%3D%27%238a5a17%27%20stroke-opacity%3D%27.45%27%20stroke-width%3D%274%27%20stroke-linecap%3D%27round%27%3E%3Cpath%20d%3D%27M438%2034%20l18%2018%20M456%2034%20l-18%2018%27%2F%3E%3C%2Fg%3E%0A%3Cg%20transform%3D%27translate%2872%2082%29%27%20fill%3D%27none%27%20stroke%3D%27%238a5a17%27%20stroke-opacity%3D%27.30%27%3E%0A%3Ccircle%20r%3D%2730%27%20stroke-width%3D%272%27%2F%3E%3Ccircle%20r%3D%2721%27%20stroke-width%3D%271.5%27%2F%3E%0A%3Cpath%20d%3D%27M0-38%20L6%200%20L0%2038%20L-6%200%20Z%20M-38%200%20L0-6%20L38%200%20L0%206%20Z%27%20fill%3D%27%238a5a17%27%20fill-opacity%3D%27.18%27%20stroke%3D%27none%27%2F%3E%0A%3C%2Fg%3E%0A%3Cg%20fill%3D%27%230d5c6e%27%20fill-opacity%3D%27.16%27%3E%3Ccircle%20cx%3D%27225%27%20cy%3D%27175%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%27330%27%20cy%3D%27105%27%20r%3D%275%27%2F%3E%3Ccircle%20cx%3D%27120%27%20cy%3D%27235%27%20r%3D%275%27%2F%3E%3C%2Fg%3E%0A%3C%2Fsvg%3E"),
+    linear-gradient(102deg,#f7e8bd 0%,#eed9a4 42%,#b9dde0 74%,#79bcc7 100%)!important;
+  background-size:640px 427px,100% 100%!important;
+  background-repeat:no-repeat,no-repeat!important;
+  background-position:right -70px top -46px,center!important;
+  border:1px solid #c9ab6d!important;
+  box-shadow:0 2px 8px rgba(84,64,28,.14)!important;
+}
+main>header h1,main>header .mc-label{color:#20302e!important;text-shadow:0 1px 0 rgba(255,250,235,.75)}
+main>header .ms-arrow,main>header #monthDisplay,main>header #currencySelect{
+  background:rgba(255,253,247,.96)!important}
+/* Balance card: chart shows through a little more, hero number still first */
+.balance-card .map-bg{opacity:.62!important}
+.balance-card::after{background:linear-gradient(100deg,rgba(250,241,214,.84) 0%,rgba(250,241,214,.62) 55%,rgba(250,241,214,.22) 100%)!important}
+@media(max-width:820px){
+  body{background-size:360px 240px,100% 100%!important;
+    background-attachment:scroll,scroll!important}
+  main>header{background-size:430px 287px,100% 100%!important;
+    background-position:right -90px top -40px,center!important}
+}
+@media(min-width:1600px){
+  body{background-size:560px 373px,100% 100%!important}
+}
+</style>
+
+<style id="pirate-options-style">
+/* Pirate options: original parchment / wood-sign / gold / straw / sea theme */
+:root{--pirate-paper:#fff6d8;--pirate-paper2:#f7e3ae;--pirate-wood:#8a5a2b;--pirate-wood-dark:#5b3a1a;--pirate-gold:#d97706;--pirate-straw:#fbbf24;--pirate-sea:#0e5a73;--pirate-ink:#3f2a12}
+button,select,input[type="month"],input[type="date"]{border:2px solid rgba(138,90,43,.55)!important;background:linear-gradient(180deg,var(--pirate-paper),var(--pirate-paper2))!important;color:var(--pirate-ink)!important;border-radius:12px!important;box-shadow:0 3px 0 rgba(91,58,26,.45),inset 0 1px 0 #fffbe8!important;font-weight:800}
+button:hover,select:hover{filter:brightness(1.03)}
+button:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(91,58,26,.45),inset 0 2px 5px rgba(91,58,26,.25)!important}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid var(--pirate-sea)!important;outline-offset:2px}
+select{padding-right:2rem!important;cursor:pointer}
+select option{background:#fff6d8;color:#3f2a12}
+/* Wood-sign fold headings */
+details>summary,summary{background:repeating-linear-gradient(0deg,rgba(138,90,43,.10) 0 2px,transparent 2px 14px),linear-gradient(180deg,#f9e7b8,#ecd096)!important;color:#4a2f14!important;border:2px solid rgba(138,90,43,.55)!important;border-left:8px solid var(--pirate-gold)!important;border-radius:12px!important;box-shadow:0 3px 0 rgba(91,58,26,.35),inset 0 1px 0 #fffbe8!important;font-weight:900}
+details[open]>summary{background:repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0 2px,transparent 2px 14px),linear-gradient(180deg,#a06a33,#7c4f22)!important;color:#fff6d8!important;border-color:#5b3a1a!important;border-left-color:var(--pirate-straw)!important}
+/* Month / currency controls */
+#monthPrev,#monthNext,#monthDisplay,#currencySelect,#monthFilter{background:linear-gradient(180deg,#fff8dc,#f3d98b)!important;border-color:#92400e!important;color:#451a03!important;box-shadow:0 3px 0 #92400e,inset 0 1px 0 #fff!important}
+#monthDisplay{letter-spacing:.04em}
+/* Account / category / shortcut pills */
+#quickCatChips button,#quickAccountChips button,#quickChipsContainer button,.crew-duty{border-radius:999px!important;background:linear-gradient(180deg,#fff8dc,#f7e3ae)!important;color:#5b3a1a!important;border:2px solid rgba(138,90,43,.6)!important;box-shadow:0 3px 0 rgba(91,58,26,.4),inset 0 1px 0 #fff!important}
+#quickCatChips button[aria-pressed="true"],#quickAccountChips button[aria-pressed="true"],#quickChipsContainer button[aria-pressed="true"],button[aria-pressed="true"],button[aria-selected="true"]{background:linear-gradient(180deg,#14748f,var(--pirate-sea))!important;color:#fff!important;border-color:var(--pirate-straw)!important;box-shadow:0 3px 0 #083344,0 0 0 2px rgba(251,191,36,.55),inset 0 1px 0 rgba(255,255,255,.35)!important;text-shadow:0 1px 2px rgba(0,0,0,.35)}
+#quickCatChips button[aria-pressed="true"]::after,#quickAccountChips button[aria-pressed="true"]::after{content:" ⚓";color:var(--pirate-straw)}
+/* Expense / income */
+#quickTypeExpense{background:linear-gradient(180deg,#fff1f2,#fecdd3)!important;color:#881337!important;border-color:#be123c!important}
+#quickTypeExpense.bg-rose-600,#quickTypeExpense[aria-pressed="true"]{background:linear-gradient(180deg,#e11d48,#9f1239)!important;color:#fff!important;border-color:var(--pirate-straw)!important;box-shadow:0 3px 0 #4c0519,0 0 0 2px rgba(251,191,36,.5)!important}
+#quickTypeIncome{background:linear-gradient(180deg,#ecfdf5,#a7f3d0)!important;color:#065f46!important;border-color:#059669!important}
+#quickTypeIncome.bg-emerald-600,#quickTypeIncome[aria-pressed="true"]{background:linear-gradient(180deg,#059669,#0e5a73)!important;color:#fff!important;border-color:var(--pirate-straw)!important;box-shadow:0 3px 0 #022c22,0 0 0 2px rgba(251,191,36,.5)!important}
+#quickSubmit{background:linear-gradient(180deg,#fde68a,var(--pirate-straw) 55%,var(--pirate-gold))!important;color:#451a03!important;border:3px solid #92400e!important;box-shadow:0 5px 0 #92400e,inset 0 2px 0 #fff7cc!important}
+/* Generic active tabs / toggles */
+button.active:not(#bottomNav button){background:linear-gradient(180deg,#14748f,var(--pirate-sea))!important;color:#fff!important;border-color:var(--pirate-straw)!important}
+/* Bottom navigation: ship deck */
+#bottomNav{background:repeating-linear-gradient(90deg,rgba(255,246,216,.07) 0 2px,transparent 2px 72px),linear-gradient(180deg,#7c4f22,#5b3a1a)!important;border-top:4px solid var(--pirate-straw)!important;box-shadow:0 -8px 24px rgba(63,42,18,.35)!important}
+#bottomNav button{background:linear-gradient(180deg,#fff8dc,#f1dc9f)!important;color:#5b3a1a!important;border:2px solid rgba(251,191,36,.65)!important;box-shadow:0 3px 0 rgba(0,0,0,.35),inset 0 1px 0 #fff!important}
+#bottomNav button.active{background:linear-gradient(180deg,#fde68a,var(--pirate-straw) 60%,var(--pirate-gold))!important;color:#451a03!important;border-color:#fff6d8!important;box-shadow:0 3px 0 #92400e,0 0 0 2px rgba(255,246,216,.6)!important}
+@media(max-width:820px){button,select{min-height:44px}details>summary,summary{min-height:48px}}
+@media(prefers-reduced-motion:reduce){button:active{transform:none}}
+</style>
+
+<style id="captain-attack-sprite-ratio">
+/* === Sprite ratio fix (2026-12-30): characters are tall (cell content ~67x118).
+   Element aspect 17/20 crops transparent side padding only; background scale is
+   uniform (370.30% x 1049.18% keeps sheet 384:1280 undistorted at this aspect),
+   so nobody is stretched or squashed. === */
+@property --col{syntax:"<percentage>";inherits:false;initial-value:4.335%}
+.crew-sprite{box-sizing:border-box!important;padding:0!important;border:0!important;overflow:hidden!important;
+  width:40px!important;height:auto!important;aspect-ratio:17/20!important;flex:0 0 auto!important;flex-shrink:0!important;
+  object-fit:contain!important;background-repeat:no-repeat!important;background-origin:border-box!important;background-clip:border-box!important;
+  background-size:370.30% 1049.18%!important;background-position:var(--col,4.335%) var(--row,0%)!important}
+.sprite-idle{--col:4.335%!important}.sprite-wave{--col:50%!important}.sprite-happy{--col:95.665%!important}
+.sprite-anim{--col:4.335%;animation:crewColCycle 2.7s steps(1,end) infinite,mascotBounce 3s ease-in-out infinite!important}
+@keyframes crewColCycle{0%,32%{--col:4.335%}33%,65%{--col:50%}66%,100%{--col:95.665%}}
+/* Header + balance captain */
+.header-mascot{width:clamp(32px,2.2vw,40px)!important;height:auto!important;aspect-ratio:17/20!important;display:inline-block!important;vertical-align:middle!important}
+.balance-card .crew-heading .crew-sprite{width:28px!important;height:auto!important;flex-basis:28px!important}
+/* Crew strip: 10 in one row, taller figures, no overlap */
+.balance-card .crew-strip{display:grid!important;grid-template-columns:repeat(10,minmax(0,1fr))!important;gap:1px!important;overflow:visible!important;align-items:end!important}
+.balance-card .crew-strip figure{min-width:0!important;margin:0!important;text-align:center!important}
+.balance-card .crew-strip .crew-sprite{display:block!important;width:min(100%,38px)!important;max-width:38px!important;height:auto!important;aspect-ratio:17/20!important;margin:0 auto!important}
+.balance-card .crew-strip figcaption{font-size:9px!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:clip!important}
+/* Headings / banners / duties / misc */
+.crew-heading .crew-sprite{width:32px!important;height:auto!important;flex:0 0 32px!important;aspect-ratio:17/20!important}
+.section-banner .crew-sprite{width:44px!important;height:auto!important;flex:0 0 44px!important;aspect-ratio:17/20!important}
+.crew-duty .crew-sprite{width:28px!important;height:auto!important;flex:0 0 28px!important;aspect-ratio:17/20!important}
+.mini-crew.crew-sprite{width:32px!important;height:auto!important;aspect-ratio:17/20!important}
+.wanted-poster .crew-sprite{width:58px!important;height:auto!important;aspect-ratio:17/20!important}
+.empty-crew .crew-sprite{width:54px!important;height:auto!important;aspect-ratio:17/20!important}
+.wealth-scene .crew-sprite.wealth-navigator{width:min(128px,32vw)!important;height:auto!important;aspect-ratio:17/20!important;flex:0 1 auto!important;justify-self:center!important}
+img.snail-art,img.chest-art,img.log-pose-art,img.fruit-art,img.badge-art,img.flame-art,img.coin-fly{object-fit:contain!important}
+/* Bottom nav figures */
+#bottomNav .nav-icon{display:grid!important;place-items:center!important;height:auto!important;line-height:1!important}
+#bottomNav .nav-icon .crew-sprite{width:clamp(26px,7.5vw,32px)!important;height:auto!important;aspect-ratio:17/20!important;flex:0 0 auto!important}
+@media(max-width:640px){
+  .crew-heading .crew-sprite{width:30px!important;flex-basis:30px!important}
+  .section-banner .crew-sprite{width:40px!important;flex-basis:40px!important}
+  .wealth-scene .crew-sprite.wealth-navigator{width:min(112px,30vw)!important}
+}
+@media(prefers-reduced-motion:reduce){.sprite-anim{animation:none!important}}
+
+/* === Captain rubber-punch celebration (original art/CSS, no official assets) === */
+.captain-attack{position:fixed!important;inset:0!important;z-index:95!important;pointer-events:none!important;overflow:hidden!important}
+.captain-attack .ca-captain{position:absolute!important;left:5vw!important;bottom:20vh!important;width:92px!important;height:auto!important;aspect-ratio:17/20!important;filter:drop-shadow(0 8px 10px rgba(69,26,3,.35))!important;animation:caCaptain 1.2s cubic-bezier(.22,1,.36,1) forwards!important}
+@keyframes caCaptain{0%{transform:translateX(-46px) rotate(-5deg);opacity:0}18%{transform:translateX(0) rotate(2deg);opacity:1}34%{transform:translateX(-7px) rotate(-3deg)}48%{transform:translateX(9px) rotate(3deg)}78%{transform:translateX(0);opacity:1}100%{transform:translateY(8px);opacity:0}}
+.captain-attack .ca-arm{position:absolute!important;left:calc(5vw + 62px)!important;bottom:calc(20vh + 66px)!important;height:24px!important;width:18px!important;border-radius:999px!important;
+  background:linear-gradient(180deg,#ffd9b3,#f2b183 55%,#dd8f5f)!important;border:2px solid rgba(146,64,14,.55)!important;box-shadow:0 5px 10px rgba(69,26,3,.25)!important;transform-origin:left center!important;animation:caArm 1.2s cubic-bezier(.22,1,.36,1) forwards!important}
+@keyframes caArm{0%,30%{width:18px;opacity:0}38%{opacity:1}52%{width:min(50vw,430px);opacity:1}66%{width:min(50vw,430px)}84%,100%{width:18px;opacity:0}}
+.captain-attack .ca-fist{position:absolute!important;right:-20px!important;top:50%!important;width:42px!important;height:42px!important;transform:translateY(-50%)!important;border-radius:46% 54% 52% 48%!important;
+  background:radial-gradient(circle at 35% 30%,#ffe3c4,#f2b183 58%,#d9824f)!important;border:3px solid rgba(146,64,14,.6)!important;box-shadow:inset -5px -6px 0 rgba(146,64,14,.18),0 6px 12px rgba(69,26,3,.3)!important}
+.captain-attack .ca-fist::before{content:""!important;position:absolute!important;left:6px!important;right:6px!important;top:9px!important;height:3px!important;border-radius:99px!important;background:rgba(146,64,14,.45)!important;box-shadow:0 8px 0 rgba(146,64,14,.35)!important}
+.captain-attack .ca-impact{position:absolute!important;left:calc(5vw + 62px + min(50vw,430px))!important;bottom:calc(20vh + 48px)!important;width:84px!important;height:84px!important;margin-left:-24px!important;opacity:0!important;animation:caImpact 1.2s ease-out forwards!important}
+.captain-attack .ca-impact::before,.captain-attack .ca-impact::after{content:""!important;position:absolute!important;inset:0!important;background:radial-gradient(circle,#fff7cc 0 16%,#fbbf24 34%,rgba(245,158,11,0) 68%)!important;clip-path:polygon(50% 0,60% 34%,96% 18%,68% 46%,100% 62%,64% 62%,78% 100%,50% 70%,22% 100%,36% 62%,0 62%,32% 46%,4% 18%,40% 34%)!important}
+.captain-attack .ca-impact::after{transform:rotate(24deg) scale(.72)!important;opacity:.85!important}
+@keyframes caImpact{0%,46%{transform:scale(.3) rotate(-14deg);opacity:0}54%{transform:scale(1.15) rotate(6deg);opacity:1}72%{transform:scale(.92) rotate(12deg);opacity:.95}100%{transform:scale(1.35) rotate(20deg);opacity:0}}
+.captain-attack .ca-speed{position:absolute!important;left:calc(5vw + 70px)!important;height:4px!important;border-radius:99px!important;background:linear-gradient(90deg,transparent,rgba(14,116,144,.75),transparent)!important;opacity:0!important;animation:caSpeed 1.2s ease-out forwards!important}
+@keyframes caSpeed{0%,36%{width:0;opacity:0}52%{width:min(44vw,380px);opacity:1}70%,100%{width:min(44vw,380px);opacity:0}}
+.captain-attack .ca-bubble{position:absolute!important;left:calc(5vw + 74px)!important;bottom:calc(20vh + 104px)!important;padding:7px 12px!important;border-radius:999px!important;background:#fff8dc!important;color:#713f12!important;border:2px solid rgba(146,64,14,.55)!important;font-size:15px!important;font-weight:900!important;box-shadow:0 6px 16px rgba(69,26,3,.22)!important;opacity:0!important;animation:caBubble 1.2s ease-out forwards!important;white-space:nowrap!important}
+@keyframes caBubble{0%,40%{transform:translateY(8px) scale(.8);opacity:0}54%{transform:translateY(0) scale(1.06);opacity:1}68%{transform:scale(1)}86%,100%{transform:translateY(-8px);opacity:0}}
+.captain-attack .ca-coin{position:absolute!important;width:34px!important;height:34px!important;object-fit:contain!important;filter:drop-shadow(0 4px 5px rgba(146,64,14,.4))!important;animation:caCoin .95s cubic-bezier(.22,1,.36,1) forwards!important}
+@keyframes caCoin{0%{transform:translate(0,0) rotate(0) scale(.6);opacity:0}18%{opacity:1}100%{transform:translate(var(--dx,0px),var(--dy,-90px)) rotate(var(--rot,220deg)) scale(1.05);opacity:0}}
+@media(max-width:640px){
+  .captain-attack .ca-captain{left:3vw!important;bottom:24vh!important;width:76px!important}
+  .captain-attack .ca-arm{left:calc(3vw + 50px)!important;bottom:calc(24vh + 54px)!important;height:20px!important}
+  .captain-attack .ca-fist{width:36px!important;height:36px!important;right:-17px!important}
+  .captain-attack .ca-impact{left:calc(3vw + 50px + min(50vw,430px))!important;bottom:calc(24vh + 38px)!important;width:70px!important;height:70px!important}
+  .captain-attack .ca-speed{left:calc(3vw + 56px)!important}
+  .captain-attack .ca-bubble{left:calc(3vw + 58px)!important;bottom:calc(24vh + 86px)!important;font-size:14px!important}
+  .captain-attack .ca-coin{width:28px!important;height:28px!important}
+}
+.captain-sound-row{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;margin-top:12px!important;padding:10px 12px!important;border-radius:14px!important;background:rgba(255,248,220,.9)!important;border:2px solid rgba(146,64,14,.4)!important;font-weight:900!important;color:#713f12!important}
+.captain-sound-row input{width:26px!important;height:26px!important;min-height:26px!important;accent-color:#b45309!important;flex:0 0 auto!important}
+</style>
+
+<style id="unified-pirate-header-folds-20261230">
+/* Unified pirate style 2026-12-30: month stepper one wood sign, fold headers 56px,
+   one card radius/spacing family. Fixes double-bordered month buttons overlapping
+   and tall fold cards (outer card padding + summary padding stacked). */
+:root{--card-r:14px;--card-gap:12px}
+/* --- Cards: one spacing / radius / border family --- */
+main>header,main>section,main>details.fold,main>details.adventure-card,#quickBar,#mobileGroupTitle{
+  border-radius:var(--card-r)!important;border:2px solid rgba(138,90,43,.45)!important;
+  box-shadow:0 3px 0 rgba(91,58,26,.28),inset 0 1px 0 #fffbe8!important;overflow:hidden!important}
+main>details.fold,main>details.adventure-card{padding:0!important}
+@media(max-width:820px){main>*{margin-bottom:var(--card-gap)!important}}
+@media(min-width:821px){html:not([data-layout="mobile"]) main>*{margin-bottom:16px!important}}
+/* --- Fold headers: exactly ~56px, arrow on same line at right --- */
+details.fold>summary,details.adventure-card>summary{
+  display:flex!important;flex-wrap:nowrap!important;align-items:center!important;gap:8px!important;
+  height:56px!important;min-height:56px!important;max-height:56px!important;box-sizing:border-box!important;
+  padding:0 16px 0 18px!important;margin:0!important;border:0!important;border-radius:0!important;
+  box-shadow:inset 7px 0 0 var(--pirate-gold,#d97706),inset 0 1px 0 #fffbe8!important;
+  background:repeating-linear-gradient(0deg,rgba(138,90,43,.10) 0 2px,transparent 2px 14px),linear-gradient(180deg,#f9e7b8,#ecd096)!important;
+  color:#4a2f14!important;font-size:16px!important;font-weight:900!important;list-style:none!important;cursor:pointer}
+details.fold[open]>summary,details.adventure-card[open]>summary{
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.08) 0 2px,transparent 2px 14px),linear-gradient(180deg,#a06a33,#7c4f22)!important;
+  color:#fff6d8!important;box-shadow:inset 7px 0 0 var(--pirate-straw,#fbbf24)!important}
+details.fold>summary>span:first-child,details.adventure-card>summary>span:first-child{
+  flex:1 1 auto!important;min-width:0!important;white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important}
+details.fold>summary>span:nth-child(2):not(.fold-arrow){
+  order:2!important;flex:0 1 auto!important;max-width:30%!important;min-width:0!important;
+  white-space:nowrap!important;overflow:hidden!important;text-overflow:ellipsis!important;text-align:right!important}
+details.fold>summary .fold-arrow,details.adventure-card>summary .fold-arrow{
+  order:3!important;flex:0 0 auto!important;margin-left:auto!important;font-size:15px!important;line-height:1!important}
+details.fold>summary .crew-heading{max-width:100%}
+details.fold>summary .crew-sprite{width:28px!important;flex-basis:28px!important}
+/* --- Header month + currency: one aligned wood-sign row, no overlap --- */
+main>header{padding:14px 16px!important;gap:10px!important}
+.month-currency-grid{display:grid!important;grid-template-columns:minmax(0,1.12fr) minmax(0,.88fr)!important;
+  gap:10px!important;width:100%!important;flex:0 1 460px!important;align-items:end!important}
+.mc-field{display:grid!important;grid-template-rows:auto 48px!important;min-width:0!important;position:relative}
+.mc-label{display:block!important;margin:0 0 4px!important;font-size:12px!important;font-weight:900!important;
+  line-height:1.2!important;color:#5b3a1a!important}
+.month-stepper{display:grid!important;grid-template-columns:40px minmax(0,1fr) 40px!important;align-items:stretch!important;
+  height:48px!important;min-width:0!important;padding:0!important;overflow:hidden!important;box-sizing:border-box!important;
+  background:linear-gradient(180deg,#fff8dc,#f3d98b)!important;border:2px solid #92400e!important;border-radius:12px!important;
+  box-shadow:0 3px 0 #92400e,inset 0 1px 0 #fff!important}
+.month-stepper button{height:100%!important;min-height:0!important;margin:0!important;padding:0!important;
+  border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;
+  color:#451a03!important;font:inherit!important;cursor:pointer}
+.month-stepper .ms-arrow{display:grid!important;place-items:center!important;width:auto!important;flex:none!important;
+  font-size:21px!important;font-weight:900!important;line-height:1!important;background:rgba(146,64,14,.12)!important}
+.month-stepper .ms-arrow:active{background:rgba(146,64,14,.28)!important;transform:none!important}
+#monthDisplay{display:grid!important;place-items:center!important;min-width:0!important;
+  font-size:15px!important;font-weight:900!important;letter-spacing:.02em!important;white-space:nowrap!important;
+  overflow:hidden!important;text-overflow:ellipsis!important;text-align:center!important;
+  border-left:1px dashed rgba(146,64,14,.45)!important;border-right:1px dashed rgba(146,64,14,.45)!important}
+#currencySelect{display:block!important;width:100%!important;min-width:0!important;max-width:100%!important;
+  height:48px!important;min-height:48px!important;box-sizing:border-box!important;margin:0!important;
+  padding:0 30px 0 12px!important;font-size:15px!important;font-weight:800!important;
+  background:linear-gradient(180deg,#fff8dc,#f3d98b)!important;border:2px solid #92400e!important;border-radius:12px!important;
+  color:#451a03!important;box-shadow:0 3px 0 #92400e,inset 0 1px 0 #fff!important}
+@media(max-width:820px){
+  main>header{padding:12px!important}
+  .month-currency-grid{flex:1 1 100%!important;gap:8px!important}
+  .month-stepper{grid-template-columns:38px minmax(0,1fr) 38px!important}
+  #monthDisplay{font-size:14px!important}
+  #currencySelect{font-size:14px!important;padding-left:10px!important}
+  details.fold>summary,details.adventure-card>summary{padding:0 12px 0 16px!important;font-size:15px!important}
+}
+
+/* Summaries without an arrow span get one at right, same line */
+details.fold>summary:not(:has(.fold-arrow))::after,details.adventure-card>summary:not(:has(.fold-arrow))::after{
+  content:"▾";order:3;flex:0 0 auto;margin-left:auto;font-size:15px;line-height:1}
+details.fold[open]>summary:not(:has(.fold-arrow))::after,details.adventure-card[open]>summary:not(:has(.fold-arrow))::after{transform:rotate(180deg)}
+/* More-numbers fold joins the same family */
+#moreNumbers{padding:0!important;border-radius:var(--card-r)!important;border:2px solid rgba(138,90,43,.45)!important;overflow:hidden!important;background:rgba(255,250,240,.97)!important}
+#moreNumbers>summary{display:flex!important;align-items:center!important;height:56px!important;min-height:56px!important;box-sizing:border-box!important;
+  padding:0 16px 0 18px!important;border:0!important;border-radius:0!important;list-style:none!important;cursor:pointer;
+  box-shadow:inset 7px 0 0 var(--pirate-gold,#d97706)!important;font-size:15px!important;font-weight:900!important;color:#4a2f14!important;
+  background:repeating-linear-gradient(0deg,rgba(138,90,43,.10) 0 2px,transparent 2px 14px),linear-gradient(180deg,#f9e7b8,#ecd096)!important;white-space:nowrap!important;overflow:hidden!important}
+#moreNumbers>summary::-webkit-details-marker{display:none}
+#moreNumbers>summary::after{content:"▾";margin-left:auto;padding-left:8px;font-size:15px}
+#moreNumbers[open]>summary{background:linear-gradient(180deg,#a06a33,#7c4f22)!important;color:#fff6d8!important}
+#moreNumbers[open]>summary::after{transform:rotate(180deg)}
+</style>
+<style id="all-devices-responsive-20261230">
+/* ===== All-device responsive layer 2026-12-30 =====
+   Fluid sizing + container queries cover every width continuously
+   (320px legacy phones -> foldables unfolded -> iPad -> desktop),
+   instead of tuning individual device widths. Breakpoints only switch
+   layout mode: grouped+bottom-nav <=820, 2-col tablet 821-1180,
+   3-col desktop >1180. Short landscape screens stay in grouped mode. */
+:root{
+  --page-pad:clamp(8px,2.4vw,24px);
+  --gap:clamp(8px,1.8vw,16px);
+  --fs:clamp(14px,13px + .35vw,17px);
+  --nav-btn-h:clamp(54px,14vw,66px);
+  --nav-total-h:calc(var(--nav-btn-h) + 12px + env(safe-area-inset-bottom,0px));
+}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{font-size:var(--fs)!important;min-height:100svh;min-height:100dvh;overflow-x:hidden;overflow-x:clip}
+main{
+  container-type:inline-size;container-name:page;
+  width:100%!important;box-sizing:border-box!important;
+  padding-left:max(var(--page-pad),env(safe-area-inset-left,0px))!important;
+  padding-right:max(var(--page-pad),env(safe-area-inset-right,0px))!important;
+  padding-top:max(10px,env(safe-area-inset-top,0px))!important;
+}
+main>*{container-type:inline-size;container-name:card;min-width:0!important;box-sizing:border-box!important}
+main .grid>*,main .flex>*{min-width:0}
+main img,main svg,main video,main canvas{max-width:100%}
+#balanceTotal,#incomeTotal,#expenseTotal,#lockedTotal{overflow-wrap:anywhere}
+details.fold>summary,details.adventure-card>summary{font-size:clamp(14px,13px + .4vw,17px)!important}
+header h1{font-size:clamp(17px,15px + 1vw,28px)!important;white-space:nowrap}
+.crew-sprite{aspect-ratio:17/20!important;height:auto!important;flex-shrink:0!important}
+.balance-card .crew-strip figcaption{font-size:clamp(7px,2.1vw,10px)!important;font-size:clamp(6.5px,2.4cqw,10px)!important;letter-spacing:-.04em!important}
+#balanceTotal{font-size:clamp(26px,9cqw,42px)!important}
+#incomeTotal,#expenseTotal,#lockedTotal{font-size:clamp(12px,4.6cqw,22px)!important}
+/* Browser chrome show/hide: dvh keeps modal + attack overlay stable */
+.tx-modal-overlay{height:100dvh;padding:max(12px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) max(12px,env(safe-area-inset-bottom,0px)) max(12px,env(safe-area-inset-left,0px))!important;box-sizing:border-box!important}
+.tx-modal-card{width:min(560px,100%)!important;max-height:calc(100dvh - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px))!important;overflow-y:auto!important;-webkit-overflow-scrolling:touch}
+@media(pointer:coarse){
+  input,select,textarea{font-size:16px!important} /* stop iOS focus zoom */
+  button,select,summary{min-height:44px}
+  #bottomNav button{min-height:var(--nav-btn-h)!important}
+}
+/* Inner grids follow CARD width, not viewport (masonry column != screen) */
+@container card (max-width:340px){
+  .adventure-grid,.story-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+  .wealth-scene{flex-wrap:wrap!important}
+}
+@container card (min-width:341px) and (max-width:519px){
+  .adventure-grid,.story-grid{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+}
+@container card (min-width:520px){
+  .adventure-grid,.story-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}
+}
+@supports not (container-type:inline-size){
+  @media(max-width:560px){.adventure-grid,.story-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+  @media(min-width:900px){.adventure-grid,.story-grid{grid-template-columns:repeat(4,minmax(0,1fr))!important}}
+}
+/* ---- Phones: 320 -> 599, grouped single column + flush bottom nav ---- */
+@media(max-width:599px){
+  html[data-layout="auto"] main,html[data-layout="mobile"] main{
+    display:flex!important;flex-direction:column!important;columns:auto!important;
+    max-width:600px!important;margin-inline:auto!important;
+    padding-bottom:calc(var(--nav-total-h) + 16px)!important}
+  html[data-layout="auto"] main>*,html[data-layout="mobile"] main>*{margin-bottom:var(--gap)!important;width:100%!important}
+}
+@media(max-width:389px){ /* 320-389: legacy small, Galaxy/Xiaomi compact, Fold closed */
+  :root{--page-pad:8px;--gap:8px}
+  main>header{padding:10px!important}
+  .month-currency-grid{gap:6px!important}
+  .month-stepper{grid-template-columns:32px minmax(0,1fr) 32px!important}
+  #monthDisplay{font-size:13px!important}
+  #currencySelect{font-size:13px!important;padding-left:8px!important}
+  #homeSummary{gap:6px!important}
+  #homeSummary article{padding:9px 5px!important}
+  #balanceTotal{font-size:clamp(24px,8vw,30px)!important}
+  #incomeTotal,#expenseTotal,#lockedTotal{font-size:clamp(12px,4vw,15px)!important}
+  #quickSubmit{min-width:84px!important;padding-inline:10px!important}
+  #bottomNav{gap:3px!important;padding-inline:max(4px,env(safe-area-inset-left,0px)) max(4px,env(safe-area-inset-right,0px))!important}
+  #bottomNav button{font-size:11px!important;border-radius:11px!important}
+  #bottomNav .nav-icon .crew-sprite{width:24px!important}
+  details.fold>summary,details.adventure-card>summary{padding:0 10px 0 14px!important}
+}
+/* ---- Large phone landscape / foldable open / iPad portrait: 600-820 ---- */
+@media(min-width:600px) and (max-width:820px){
+  html[data-layout="auto"] main{
+    display:block!important;columns:2!important;column-gap:14px!important;
+    max-width:none!important;margin-inline:0!important;
+    padding-bottom:calc(var(--nav-total-h) + 18px)!important}
+  html[data-layout="auto"] main>*{break-inside:avoid!important;-webkit-column-break-inside:avoid!important;width:100%!important;margin-bottom:14px!important}
+  html[data-layout="auto"] main>header,html[data-layout="auto"] main>footer,
+  html[data-layout="auto"] #mobileGroupTitle,html[data-layout="auto"] #alertsBox,
+  html[data-layout="auto"] #dailyTip,html[data-layout="auto"] #levelUpBanner,
+  html[data-layout="auto"] #statusMessage{column-span:all!important}
+  #bottomNav{grid-template-columns:repeat(5,minmax(0,128px))!important;justify-content:center!important}
+}
+/* ---- Tablet / small laptop: 821-1180 two columns, no bottom nav ---- */
+@media(min-width:821px) and (max-width:1180px){
+  html:not([data-layout="mobile"]) main{columns:2!important;column-gap:clamp(14px,1.6vw,20px)!important;max-width:1280px!important;margin-inline:auto!important}
+  html[data-layout="mobile"] main{max-width:600px!important;margin-inline:auto!important}
+}
+/* ---- Desktop: >1180 three columns, capped and centred at 1920 ---- */
+@media(min-width:1181px){
+  html:not([data-layout="mobile"]) main{columns:3!important;column-gap:clamp(16px,1.4vw,24px)!important;max-width:1920px!important;margin-inline:auto!important}
+}
+@media(min-width:1600px){
+  :root{--page-pad:28px}
+  html:not([data-layout="mobile"]) main{padding-inline:max(28px,env(safe-area-inset-left,0px)) max(28px,env(safe-area-inset-right,0px))!important}
+}
+/* ---- Short landscape (phones/foldables sideways): stay grouped+nav ---- */
+@media(orientation:landscape) and (max-height:540px) and (max-width:1100px){
+  :root{--nav-btn-h:48px;--page-pad:clamp(8px,1.6vw,16px)}
+  html[data-layout="auto"] #bottomNav{display:grid!important}
+  html[data-layout="auto"] #mobileGroupTitle{display:block!important}
+  html[data-layout="auto"] main>[data-mobile-group]:not([data-mobile-group="home"]){display:none!important}
+  html[data-layout="auto"][data-mobile-group="record"] main>[data-mobile-group]:not([data-mobile-group="record"]),
+  html[data-layout="auto"][data-mobile-group="budget"] main>[data-mobile-group]:not([data-mobile-group="budget"]),
+  html[data-layout="auto"][data-mobile-group="stats"] main>[data-mobile-group]:not([data-mobile-group="stats"]),
+  html[data-layout="auto"][data-mobile-group="accounts"] main>[data-mobile-group]:not([data-mobile-group="accounts"]){display:none!important}
+  html[data-layout="auto"][data-mobile-group="record"] main>[data-mobile-group="record"],
+  html[data-layout="auto"][data-mobile-group="budget"] main>[data-mobile-group="budget"],
+  html[data-layout="auto"][data-mobile-group="stats"] main>[data-mobile-group="stats"],
+  html[data-layout="auto"][data-mobile-group="accounts"] main>[data-mobile-group="accounts"]{display:block!important}
+  html[data-layout="auto"] main{columns:2!important;column-gap:12px!important;display:block!important;
+    padding-bottom:calc(var(--nav-total-h) + 12px)!important}
+  html[data-layout="auto"] main>*{break-inside:avoid!important;width:100%!important;margin-bottom:12px!important}
+  html[data-layout="auto"] main>header,html[data-layout="auto"] main>footer,
+  html[data-layout="auto"] #mobileGroupTitle,html[data-layout="auto"] #alertsBox{column-span:all!important}
+  #bottomNav{grid-template-columns:repeat(5,minmax(0,128px))!important;justify-content:center!important}
+  #bottomNav button{flex-direction:row!important;gap:6px!important;font-size:13px!important}
+  #bottomNav .nav-icon .crew-sprite{width:22px!important}
+  main>header{padding:8px 12px!important}
+  .mc-field{grid-template-rows:auto 42px!important}
+  .month-stepper,#currencySelect{height:42px!important;min-height:42px!important}
+  details.fold>summary,details.adventure-card>summary,#moreNumbers>summary{height:48px!important;min-height:48px!important;max-height:48px!important}
+  #balanceTotal{font-size:clamp(24px,4.5vh,34px)!important}
+  .tx-modal-overlay{align-items:center!important}
+}
+</style>
 </head>
   <body class="min-h-screen bg-gradient-to-br from-emerald-50 via-cyan-50 to-indigo-50 text-slate-900">
     <!-- Original pirate crew sprite sheet (embedded PNG, background-position frames) & treasure map SVG, no official characters, names, logos or map assets -->
@@ -1924,6 +2346,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
               <button type="button" class="layout-btn rounded-xl border border-teal-300 bg-white px-2 py-2.5 font-extrabold" data-layout-mode="mobile">📱 手機版</button>
               <button type="button" class="layout-btn rounded-xl border border-teal-300 bg-white px-2 py-2.5 font-extrabold" data-layout-mode="desktop">🖥️ 電腦版</button>
             </div>
+            <label class="captain-sound-row" for="captainSoundToggle"><span>👊 記帳成功船長攻擊音效（拳風＋金幣叮聲）</span><input type="checkbox" id="captainSoundToggle" checked aria-label="記帳成功船長攻擊音效開關"></label>
           </div>
           <div class="rounded-3xl bg-sky-50 p-4 text-center"><p class="text-xs font-bold text-sky-700">淨資產（全部身家）</p><p id="fxNetWorth" class="truncate text-3xl font-black">—</p>
             <div class="mt-2 grid grid-cols-2 gap-2 text-center">
@@ -3726,6 +4149,81 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         }
       }
 
+
+      // Captain rubber-punch celebration: original CSS art + WebAudio synth (no official assets/voices).
+      let captainAudioCtx = null;
+      const captainSoundOn = () => { try { return localStorage.getItem('fin_captain_sound') !== '0'; } catch { return true; } };
+      function primeCaptainAudio() {
+        if (!captainSoundOn()) return;
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+          if (!captainAudioCtx) captainAudioCtx = new AC();
+          if (captainAudioCtx.state === 'suspended') captainAudioCtx.resume();
+        } catch {}
+      }
+      document.addEventListener('pointerdown', e => { if (e.target.closest?.('#quickSubmit,#transactionSubmit,#quickChipsContainer button')) primeCaptainAudio(); }, { passive: true });
+      function playCaptainSound() {
+        if (!captainSoundOn()) return;
+        try {
+          primeCaptainAudio(); const ctx = captainAudioCtx; if (!ctx) return;
+          const t = ctx.currentTime + 0.02, master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+          // Whoosh: filtered noise sweeping up as the arm stretches.
+          const dur = 0.34, buf = ctx.createBuffer(1, Math.ceil(ctx.sampleRate * dur), ctx.sampleRate), data = buf.getChannelData(0);
+          for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+          const noise = ctx.createBufferSource(); noise.buffer = buf;
+          const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 1.1;
+          bp.frequency.setValueAtTime(420, t); bp.frequency.exponentialRampToValueAtTime(2100, t + 0.24);
+          const ng = ctx.createGain(); ng.gain.setValueAtTime(0.0001, t); ng.gain.exponentialRampToValueAtTime(0.32, t + 0.16); ng.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          noise.connect(bp); bp.connect(ng); ng.connect(master); noise.start(t); noise.stop(t + dur);
+          // Impact thump.
+          const thump = ctx.createOscillator(), tg = ctx.createGain(); thump.type = 'sine';
+          thump.frequency.setValueAtTime(150, t + 0.30); thump.frequency.exponentialRampToValueAtTime(52, t + 0.52);
+          tg.gain.setValueAtTime(0.0001, t + 0.30); tg.gain.exponentialRampToValueAtTime(0.5, t + 0.33); tg.gain.exponentialRampToValueAtTime(0.0001, t + 0.56);
+          thump.connect(tg); tg.connect(master); thump.start(t + 0.30); thump.stop(t + 0.58);
+          // Coin dings.
+          [1568, 2093, 2637].forEach((freq, i) => {
+            const o = ctx.createOscillator(), g = ctx.createGain(), at = t + 0.38 + i * 0.09;
+            o.type = 'triangle'; o.frequency.value = freq;
+            g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.16, at + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.34);
+            o.connect(g); g.connect(master); o.start(at); o.stop(at + 0.36);
+          });
+        } catch {}
+      }
+      function captainAttack() {
+        try { playCaptainSound(); } catch {}
+        if (reducedMotion()) return;
+        try {
+          document.querySelector('.captain-attack')?.remove();
+          const wrap = el('div', { className: 'captain-attack', 'aria-hidden': 'true' });
+          const captain = el('span', { className: 'crew-sprite sprite-captain sprite-happy ca-captain' });
+          const arm = el('span', { className: 'ca-arm' }, el('span', { className: 'ca-fist' }));
+          const impact = el('span', { className: 'ca-impact' });
+          const bubble = el('span', { className: 'ca-bubble', text: '👊 記好啦！' });
+          wrap.append(captain, arm, impact, bubble);
+          for (let i = 0; i < 3; i++) {
+            const line = el('span', { className: 'ca-speed' });
+            line.style.bottom = `calc(${window.innerWidth <= 640 ? '24vh + 44px' : '20vh + 54px'} + ${i * 18}px)`;
+            line.style.animationDelay = `${i * 0.05}s`; wrap.appendChild(line);
+          }
+          const coinX = window.innerWidth <= 640 ? 58 : 66;
+          for (let i = 0; i < 14; i++) {
+            const coin = document.createElement('img'); coin.className = 'ca-coin'; coin.alt = '';
+            try { coin.src = ANIME_COIN_ART; } catch { coin.remove(); continue; }
+            coin.style.left = `${coinX + (Math.random() * 10 - 5)}vw`;
+            coin.style.bottom = `${30 + Math.random() * 10}vh`;
+            coin.style.setProperty('--dx', `${(Math.random() - 0.5) * 260}px`);
+            coin.style.setProperty('--dy', `${-(60 + Math.random() * 150)}px`);
+            coin.style.setProperty('--rot', `${(Math.random() * 420 - 210).toFixed(0)}deg`);
+            coin.style.animationDelay = `${0.42 + Math.random() * 0.18}s`;
+            wrap.appendChild(coin);
+          }
+          document.body.appendChild(wrap);
+          setTimeout(() => wrap.remove(), 1300);
+        } catch {}
+      }
+      (() => { const tg = $('captainSoundToggle'); if (!tg) return; tg.checked = captainSoundOn();
+        tg.addEventListener('change', () => { try { localStorage.setItem('fin_captain_sound', tg.checked ? '1' : '0'); } catch {} if (tg.checked) primeCaptainAudio(); }); })();
+
       function renderBadges(streak, count, monthBudgets) {
         const wall = $('badgeWall'); if (!wall) return;
         const goals = monthBudgets.filter(b => b.isSavings);
@@ -3899,7 +4397,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
               try {
                 await createTx({ type: chip.type, date, month: date.slice(0, 7), amount: safeNum(chip.amount), category: chip.category, note: chip.label || '', allocation: '', currency, accountId: chip.accountId || lastAccountId });
                 if (!$('allMonthsToggle').checked) $('monthFilter').value = date.slice(0, 7);
-                renderAll(); celebrate(['⚡', '✨', '💰']);
+                renderAll(); captainAttack();
                 floatAmount(`${chip.type === 'income' ? '+' : '-'}${formatMoney(chip.amount)}`, chip.type === 'income'); showStatus(`快捷入帳成功：${chip.category}（${chip.label}）${formatMoney(chip.amount)}`, 'success');
               } catch (e) { showStatus(sbError(e), 'error'); } finally { btn.disabled = false; }
             }
@@ -6223,8 +6721,8 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const defaults = quickType === 'income' ? INCOME_CATS : ['餐飲', '交通', '購物', '娛樂', '居住', '帳單', '醫療', '其他'];
         const cats = [...new Set([...Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]), ...defaults])].slice(0, 8);
         if (!cats.includes(quickCat)) quickCat = cats[0];
-        wrap.replaceChildren(...cats.map(c => el('button', { type: 'button', text: `${catIcon(c)} ${c}`,
-          className: `touch-btn rounded-full border px-4 text-base font-bold ${c === quickCat ? 'text-white shadow' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-emerald-50'}`, style: c === quickCat ? `background:${catColor(c)};border-color:${catColor(c)}` : '',
+        wrap.replaceChildren(...cats.map(c => el('button', { type: 'button', text: `${catIcon(c)} ${c}`, 'aria-pressed': String(c === quickCat),
+          className: `touch-btn rounded-full border px-4 text-base font-bold ${c === quickCat ? 'text-white shadow' : 'border-slate-200 bg-slate-50 text-slate-700 hover:bg-emerald-50'}`,
           onClick: () => { quickCat = c; renderQuickCatChips(); $('quickAmount').focus(); } })));
         $('quickTypeExpense').className = `touch-btn rounded-lg px-5 text-base font-extrabold ${quickType === 'expense' ? 'bg-rose-600 text-white shadow-sm' : 'text-slate-600'}`;
         $('quickTypeIncome').className = `touch-btn rounded-lg px-5 text-base font-extrabold ${quickType === 'income' ? 'bg-emerald-600 text-white shadow-sm' : 'text-slate-600'}`;
@@ -6243,7 +6741,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           await createTx({ type: quickType, date: today, month: monthNow, amount, category: quickCat, note: clampStr($('quickNote').value, 120), allocation: '', currency, accountId: lastAccountId });
           $('quickAmount').value = ''; $('quickNote').value = '';
           if (!$('allMonthsToggle').checked) $('monthFilter').value = monthNow;
-          renderAll(); celebrate(quickType === 'income' ? ['💰', '🌟'] : ['✨', '👏']); floatAmount(`${quickType === 'income' ? '+' : '-'}${formatMoney(amount)}`, quickType === 'income');
+          renderAll(); captainAttack(); floatAmount(`${quickType === 'income' ? '+' : '-'}${formatMoney(amount)}`, quickType === 'income');
           showStatus(`已記${quickType === 'income' ? '收入' : '支出'}：${quickCat} ${formatMoney(amount)}`, 'success');
           $('quickAmount').focus();
         } catch (e) { showStatus(sbError(e), 'error'); } finally { btn.disabled = false; btn.textContent = '記一筆'; }
@@ -6386,7 +6884,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           $('transactionAmount').value = ''; $('transactionNote').value = ''; $('incomeAllocation').value = ''; $('txCurrency').value = currency; delete $('fxRateInput').dataset.manual; updateFxUI(true);
           $('repeatApply').checked = false; $('repeatSuggestion').classList.add('hidden');
           if (!$('allMonthsToggle').checked) $('monthFilter').value = date.slice(0, 7);
-          renderAll(); celebrate(type === 'income' ? ['💰', '🌟', '🎉'] : ['✨', '👏', '🎯']);
+          renderAll(); captainAttack();
           showStatus(`已新增${rawType === 'refund' ? '退款（扣減已用）' : type === 'income' ? '收入' : '支出'}：${category} ${formatMoney(finalAmt)}`, 'success');
         } catch (err) { showStatus(sbError(err), 'error'); } finally { btn.disabled = false; btn.textContent = '✨ 新增紀錄'; }
       });
@@ -7239,7 +7737,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           const prev = elx.value || lastAccountId; elx.innerHTML = accountOptionsHtml(prev);
           if ([...elx.options].some(o => o.value === prev)) elx.value = prev; });
         const wrap = document.getElementById('quickAccountChips');
-        if (wrap) wrap.replaceChildren(...allAccounts().map(a => el('button', { type: 'button',
+        if (wrap) wrap.replaceChildren(...allAccounts().map(a => el('button', { type: 'button', 'aria-pressed': String(a.id === lastAccountId),
           text: `${accIcon(a.type)} ${a.name}`,
           className: `touch-btn rounded-full border px-3 text-sm font-bold ${a.id === lastAccountId ? 'bg-slate-900 text-white' : 'border-slate-200 bg-slate-50 text-slate-700'}`,
           onClick: () => { lastAccountId = a.id; try { localStorage.setItem('fin_last_account', a.id); } catch {} fillAccountSelects(); } })));
@@ -8238,7 +8736,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const btns = [...document.querySelectorAll('#bottomNav button')];
         const root = document.documentElement;
         let currentGroup = 'home';
-        const isMobile = () => root.dataset.layout === 'mobile' || (root.dataset.layout !== 'desktop' && window.matchMedia('(max-width: 820px)').matches);
+        const isMobile = () => root.dataset.layout === 'mobile' || (root.dataset.layout !== 'desktop' && window.matchMedia('(max-width: 820px), (orientation: landscape) and (max-height: 540px) and (max-width: 1100px)').matches);
         const setActive = key => btns.forEach(b => b.classList.toggle('active', b.dataset.nav === key));
         const applyGroup = key => {
           currentGroup = key;
