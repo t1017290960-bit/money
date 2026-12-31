@@ -2538,6 +2538,23 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       const CAT_ICONS = { 餐飲: '🍜', 交通: '🚇', 居住: '🏠', 購物: '🛍️', 娛樂: '🎮', 醫療: '💊', 教育: '📚', 帳單: '🧾', 存錢: '🐷', 投資: '📈', 定期到期: '🏦', 薪資: '💼', 兼職: '⚡', 獎金: '🎁', 津貼: '🧧', 其他: '✨' };
       const CUSTOM_OPT = '__custom__', GOAL_PREFIX = '🎯::', MONTHLY_FLAT_PREFIX = '📆::', MONTHLY_CARRY_PREFIX = '🔁::';
       const ALL_BUDGET_PREFIXES = /^(🎯::|📆::|🔁::|📅::)/;
+      /* Canonical category key (2027-01-01): record category 帳單 vs a
+         hand-typed budget 賬單 never matched under exact string compare, so
+         the budget stayed at 0. Every calculation/write path now goes
+         through canonicalCat: NFKC (full/half width), spaces and leading
+         emoji stripped, variant/simplified glyphs unified (賬/帐->帳 etc.),
+         and parent-child names (帳單・稅金) roll up to the parent (帳單).
+         Stored data is untouched; old rows normalise at read/calc time, so
+         no Supabase schema change and no user data edit needed. */
+      const CAT_ALIASES = { 餐饮:'餐飲', 购物:'購物', 娱乐:'娛樂', 医疗:'醫療', 帐单:'帳單', 帳單稅金:'帳單', 存钱:'存錢', 储蓄:'儲蓄', 投资:'投資', 薪资:'薪資', 兼职:'兼職', 奖金:'獎金', 津贴:'津貼', 定期到期:'定期到期' };
+      const canonicalCat = raw => {
+        let v = String(raw ?? '').normalize('NFKC').replace(ALL_BUDGET_PREFIXES, '').trim();
+        v = v.replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\s]+/u, '').replace(/[\s\u00A0]+/g, '');
+        v = v.replace(/賬/g, '帳').replace(/帐/g, '帳').replace(/单/g, '單').replace(/饮/g, '飲').replace(/购/g, '購').replace(/娱/g, '娛').replace(/疗/g, '療').replace(/钱/g, '錢').replace(/储/g, '儲').replace(/资/g, '資').replace(/奖/g, '獎').replace(/贴/g, '貼').replace(/职/g, '職');
+        v = v.split(/[・·•\/／|｜:：]+/).filter(Boolean)[0] || v;
+        return CAT_ALIASES[v] || v || '其他';
+      };
+      const sameCat = (a, b) => canonicalCat(a) === canonicalCat(b);
       const PAGE_LIMIT = 200, MAX_PAGES = 100, MAX_LEVEL = 99;
       const KEYS = {
         sbConfig: 'financeSupabaseConfig', sbSession: 'financeSupabaseSession', tx: 'financeLocalTransactions',
@@ -2548,7 +2565,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       const BASE_RATES_HKD = { HKD: 1, TWD: 4.15, USD: 0.128, CNY: 0.92, JPY: 19.5, EUR: 0.118, GBP: 0.101, KRW: 176, SGD: 0.172 };
       const PALETTE = ['#10b981', '#06b6d4', '#6366f1', '#f59e0b', '#ec4899', '#8b5cf6', '#14b8a6', '#f43f5e', '#3b82f6', '#84cc16', '#64748b'];
       const CAT_COLORS = { 餐飲:'#f97316', 交通:'#0ea5e9', 居住:'#8b5cf6', 購物:'#ec4899', 娛樂:'#a855f7', 醫療:'#ef4444', 教育:'#3b82f6', 帳單:'#f59e0b', 存錢:'#10b981', 投資:'#14b8a6', 定期到期:'#0284c7', 薪資:'#059669', 兼職:'#84cc16', 獎金:'#eab308', 津貼:'#f43f5e', 其他:'#64748b' };
-      const catColor = c => CAT_COLORS[c] || PALETTE[[...String(c||'')].reduce((a,ch)=>a+ch.charCodeAt(0),0) % PALETTE.length];
+      const catColor = c => CAT_COLORS[canonicalCat(c)] || PALETTE[[...String(c||'')].reduce((a,ch)=>a+ch.charCodeAt(0),0) % PALETTE.length];
       const DAILY_TIPS = ['先儲蓄，後消費：出糧先轉一筆去目標 🐷','記帳唔使完美，記咗就贏一半 ✍️','買之前等 24 小時，衝動消費會自己消失 🧊','預算用咗 80% 就係黃燈，唔係失敗係提醒 🟠','細額訂閱加埋好襟計，定期檢查固定支出 📅','儲蓄率升 1%，都係真金白銀嘅進步 📈','外幣消費記低匯率，月底對數唔頭痕 💱','目標拆細站，達成一站慶祝一次 🚩','退款記返入原分類，預算先準確 ↩️','可自由運用先係真正可以使嘅錢 🆓'];
       const reducedMotion = () => Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
       const DEFAULT_CHIPS = [
@@ -2676,7 +2693,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const name = String(id).replace(/^crew-/, '');
         return el('span', { className: `crew-sprite sprite-${name} sprite-anim ${className === 'crew-sprite' ? '' : className}`, 'aria-hidden': 'true' });
       }
-      const catIcon = c => CAT_ICONS[c] || (/存|儲|定期/.test(c) ? '🐷' : /旅|飛/.test(c) ? '✈️' : /寵/.test(c) ? '🐾' : /備用|基金/.test(c) ? '🛡️' : '✨');
+      const catIcon = c => CAT_ICONS[canonicalCat(c)] || (/存|儲|定期/.test(canonicalCat(c)) ? '🐷' : /旅|飛/.test(c) ? '✈️' : /寵/.test(c) ? '🐾' : /備用|基金/.test(c) ? '🛡️' : '✨');
       const makeId = () => crypto.randomUUID ? crypto.randomUUID() : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
       const safeNum = (v, max = 999999999) => { const n = Number(v); return Number.isFinite(n) && n > 0 && n <= max ? n : 0; };
       const clampStr = (v, max = 120) => String(v ?? '').trim().slice(0, max);
@@ -2693,12 +2710,12 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       function ledgerMeta(t, transferCats = []) {
         const raw = String((t && t.allocation) || '');
         if (raw.startsWith('L1:')) { try { const m = JSON.parse(raw.slice(3)); if (m && LEDGER_KINDS.includes(m.kind)) return m; } catch {} }
-        const cat = String((t && t.category) || '其他');
+        const cat = canonicalCat(t && t.category);
         let kind = 'expense';
         if (isFdLegacyTx(t)) kind = 'fdLegacy';
         else if (t && t.type === 'income') kind = cat === '定期到期' ? 'fdSettle' : 'income';
         else if (t && Number(t.amount) < 0) kind = 'refund';
-        else if ((transferCats || []).includes(cat) || cat === '存錢' || cat === '定期') kind = 'goalDeposit';
+        else if ((transferCats || []).some(c => canonicalCat(c) === cat) || cat === '存錢' || cat === '定期') kind = 'goalDeposit';
         return { kind, accountId: (t && t.accountId) || 'cash', alloc: raw };
       }
       const ledgerKind = (t, transferCats = []) => ledgerMeta(t, transferCats).kind;
@@ -2718,7 +2735,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const goalWithdrawals = list.filter(t => ledgerKind(t, transferCats) === 'goalWithdraw').reduce((a, t) => a + Math.abs(Number(t.amount) || 0), 0);
         const lockedNet = goalDeposits - goalWithdrawals;
         const byCat = {};
-        list.filter(t => isLedgerExpense(t, transferCats)).forEach(t => { const c = String(t.category || '其他'); byCat[c] = (byCat[c] || 0) + expenseAmount(t, transferCats); });
+        list.filter(t => isLedgerExpense(t, transferCats)).forEach(t => { const c = canonicalCat(t.category); byCat[c] = (byCat[c] || 0) + expenseAmount(t, transferCats); });
         const top = Object.entries(byCat).map(([category, amount]) => ({ category, amount })).filter(x => x.amount > 0).sort((a, b) => b.amount - a.amount)[0] || null;
         const balance = income - expense - lockedNet;
         return { income, expense, goalDeposits, goalWithdrawals, lockedNet, balance, free: balance, count: list.length, byCat, topCategory: top };
@@ -2750,7 +2767,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const collect = m => {
           const map = new Map(); let total = 0, count = 0;
           (txs || []).filter(t => txMonthOf(t) === m && !isFdLegacyTx(t) && isLedgerExpense(t, transferCats)).forEach(t => {
-            const cat = String(t.category || '其他'), amt = expenseAmount(t, transferCats);
+            const cat = canonicalCat(t.category), amt = expenseAmount(t, transferCats);
             if (!map.has(cat)) map.set(cat, { category: cat, amount: 0, refund: 0, count: 0, txIds: [] });
             const row = map.get(cat);
             row.amount += amt; row.count++; row.txIds.push(t.id);
@@ -2782,7 +2799,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const collect = m => {
           const map = new Map(); let total = 0, count = 0;
           (txs || []).filter(t => txMonthOf(t) === m && !isFdLegacyTx(t) && isLedgerIncome(t, transferCats)).forEach(t => {
-            const cat = String(t.category || '其他'), amt = Number(t.amount) || 0;
+            const cat = canonicalCat(t.category), amt = Number(t.amount) || 0;
             if (!map.has(cat)) map.set(cat, { category: cat, amount: 0, count: 0, txIds: [] });
             const row = map.get(cat);
             row.amount += amt; row.count++; row.txIds.push(t.id);
@@ -2844,7 +2861,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         (recurringTemplates || []).forEach(tpl => {
           const amt = Math.abs(Number(tpl && tpl.amount) || 0); if (!amt) return;
           if (isRecurringImportedPure(txs, tpl, month)) return;
-          if (tpl.type !== 'income' && (transferCats || []).includes(tpl.category)) {
+          if (tpl.type !== 'income' && (transferCats || []).some(c => canonicalCat(c) === canonicalCat(tpl.category))) {
             const day = Math.min(Number(monthEnd.slice(8, 10)), Math.max(1, Number(tpl.day) || 1));
             push(effDate(`${month}-${String(day).padStart(2, '0')}`), `${tpl.note || tpl.category}（不會動存款）`, -amt, 'other', !autoRecurring); return;
           }
@@ -2961,7 +2978,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         let curTotal = 0, curCount = 0;
         (txs || []).filter(t => !isFdLegacyTx(t) && isLedgerExpense(t, transferCats)).forEach(t => {
           const m = txMonthOf(t); if (!months.includes(m)) return;
-          const cat = String(t.category || '其他'), amt = expenseAmount(t, transferCats);
+          const cat = canonicalCat(t.category), amt = expenseAmount(t, transferCats);
           byCatMonth[cat] = byCatMonth[cat] || {};
           byCatMonth[cat][m] = (byCatMonth[cat][m] || 0) + amt;
           if (m === month) { curTotal += amt; curCount++;
@@ -3161,7 +3178,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         return (txs || []).some(tx => {
           const m = ledgerMeta(tx);
           if (m.refId && tpl.id) return m.refId === tpl.id && (m.period || txMonthOf(tx)) === month;
-          return txMonthOf(tx) === month && tx.type === tpl.type && tx.category === tpl.category
+          return txMonthOf(tx) === month && tx.type === tpl.type && sameCat(tx.category, tpl.category)
             && Math.round(Math.abs(Number(tx.amount)) * 100) === Math.round(Math.abs(Number(tpl.amount)) * 100)
             && tpl.note && String(tx.note || '').includes(tpl.note);
         });
@@ -3172,7 +3189,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         Object.entries(raw).slice(0, 200).forEach(([cat, v]) => {
           if (!v || typeof v !== 'object' || Array.isArray(v)) return;
           if (v.mode !== 'all' && v.mode !== 'selected') return;
-          const name = String(cat || '').trim().slice(0, 40); if (!name) return;
+          const name = canonicalCat(cat); if (!name) return;
           out[name] = { mode: v.mode,
             fdIds: Array.isArray(v.fdIds) ? [...new Set(v.fdIds.map(x => String(x)).filter(Boolean))].slice(0, 500) : [],
             keepSettled: v.keepSettled !== false };
@@ -3240,7 +3257,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const round2 = v => Math.round(v * 100) / 100;
         const rows = (txs || []).filter(t => txMonthOf(t) === month && !isFdLegacyTx(t)
           && isLedgerExpense(t, transferCats) && ledgerKind(t, transferCats) !== 'refund')
-          .map(t => ({ id: t.id, date: String(t.date || ''), category: String(t.category || '其他'),
+          .map(t => ({ id: t.id, date: String(t.date || ''), category: canonicalCat(t.category),
             note: String(t.note || ''), amount: round2(Math.abs(Number(t.amount) || 0)) }))
           .filter(r => r.amount > 0).sort((a, b) => b.amount - a.amount);
         if (!rows.length) return { threshold: 0, median: 0, count: 0, items: [] };
@@ -3354,7 +3371,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         return Object.entries(sums).map(([category, total]) => {
           const avg = total / 3;
           const suggested = Math.max(50, Math.ceil(avg / 50) * 50);
-          const current = Number(currentBudgets[category]) || 0;
+          const current = Number(currentBudgets[category] ?? currentBudgets[canonicalCat(category)]) || 0;
           return { category, avg: Math.round(avg * 100) / 100, suggested, current,
             monthsSeen: seen[category] || 0,
             diffPct: current > 0 ? Math.round((suggested - current) / current * 100) : null };
@@ -3448,7 +3465,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         avgIncome = 0, transferCats = [] } = {}) {
         const r2 = v => Math.round(v * 100) / 100;
         const recurring = (recurringTemplates || []).filter(t => t && t.type !== 'income'
-          && !(transferCats || []).includes(t.category))
+          && !(transferCats || []).some(c => canonicalCat(c) === canonicalCat(t.category)))
           .reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
         const subs = (subscriptions || []).reduce((s, x) =>
           s + Math.max(0, Number(x && x.amount) || 0) / (x && x.cycle === 'yearly' ? 12 : 1), 0);
@@ -3501,7 +3518,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           const spent = r2(Number(b.spentAmount) || 0);
           const usedPct = cap > 0 ? r2(spent / cap * 100) : null;
           const projected = elapsedPct > 0 && elapsedPct < 100 ? r2(spent / (elapsedPct / 100)) : spent;
-          return { category: String(b.category || '其他'), cap: r2(cap), spent, usedPct,
+          return { category: canonicalCat(b.category), cap: r2(cap), spent, usedPct,
             projected, projectedPct: cap > 0 ? r2(projected / cap * 100) : null,
             pace: usedPct != null && elapsedPct > 0 ? r2(usedPct / elapsedPct) : null,
             status: usedPct == null ? 'unknown' : usedPct >= 100 ? 'over'
@@ -3586,12 +3603,12 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         }
         const expenses = list.filter(t => isLedgerExpense(t, transferCats));
         const totalExpense = r2(expenses.reduce((a, t) => a + expenseAmount(t, transferCats), 0));
-        const budgetSet = new Set((budgetCats || []).map(c => String(c || '').trim()).filter(Boolean));
+        const budgetSet = new Set((budgetCats || []).map(c => canonicalCat(c)).filter(Boolean));
         const byCat = new Map(), byNote = new Map();
         let uncatCount = 0, uncatAmount = 0;
         const wd = Array.from({ length: 7 }, () => ({ total: 0, count: 0, days: new Set() }));
         expenses.forEach(t => {
-          const cat = String(t.category || '其他').trim() || '其他';
+          const cat = canonicalCat(t.category);
           const amt = expenseAmount(t, transferCats);
           if (!byCat.has(cat)) byCat.set(cat, { category: cat, amount: 0, count: 0 });
           const row = byCat.get(cat); row.amount += amt; row.count++;
@@ -3681,7 +3698,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         (txs || []).filter(t => usable(t) && windowMonths.includes(txMonthOf(t))
           && ledgerKind(t, transferCats) === 'expense').forEach(t => {
           const amt = Math.abs(Number(t.amount) || 0); if (!amt) return;
-          const note = cleanNote(t), cat = String(t.category || '其他').trim() || '其他';
+          const note = cleanNote(t), cat = canonicalCat(t.category);
           const key = note ? `n:${note.toLowerCase()}` : `c:${cat}:${Math.round(amt / 10) * 10}`;
           if (note && subNames.has(note.toLowerCase())) return;
           if (!groups.has(key)) groups.set(key, { label: note || cat, category: cat,
@@ -3722,7 +3739,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const rows = (budgetRows || []).filter(b => b && Number(b.cap) > 0);
         const hits = rows.filter(b => Number(b.spent) <= Number(b.cap) + 0.005).length;
         const byBudgetCat = new Map();
-        rows.forEach(b => { const cat = String(b.category || '其他');
+        rows.forEach(b => { const cat = canonicalCat(b.category);
           if (!byBudgetCat.has(cat)) byBudgetCat.set(cat, { category: cat, months: 0, hits: 0, overTotal: 0 });
           const row = byBudgetCat.get(cat); row.months++;
           if (Number(b.spent) <= Number(b.cap) + 0.005) row.hits++;
@@ -3752,7 +3769,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           && ['income','expense','refund'].includes(ledgerKind(t, transferCats))).forEach(t => {
           const amt = r2(Math.abs(Number(t.amount) || 0)); if (!amt) return;
           const kind = ledgerKind(t, transferCats);
-          const cat = String(t.category || '其他').trim() || '其他';
+          const cat = canonicalCat(t.category);
           const note = cleanNote(t);
           const key = [String(t.date || ''), kind, cat, amt.toFixed(2), note.toLowerCase()].join('|');
           if (!groups.has(key)) groups.set(key, { date: String(t.date || ''), kind,
@@ -3850,7 +3867,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const catMap = new Map();
         (txs || []).filter(t => t && !isFdLegacyTx(t) && months6.includes(txMonthOf(t))
           && isLedgerExpense(t, transferCats)).forEach(t => {
-          const cat = String(t.category || '其他').trim().slice(0, 40) || '其他';
+          const cat = canonicalCat(t.category);
           if (!catMap.has(cat)) catMap.set(cat, Array(6).fill(0));
           catMap.get(cat)[months6.indexOf(txMonthOf(t))] += expenseAmount(t, transferCats);
         });
@@ -3887,7 +3904,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           && Number.isFinite(parseD(t.date)) && Math.abs(Number(t.amount) || 0) > 0)
           .map(t => ({ date: String(t.date).slice(0, 10), ms: parseD(t.date),
             amount: r2(Math.abs(Number(t.amount) || 0)),
-            category: String(t.category || '收入').slice(0, 40) }))
+            category: canonicalCat(t.category) }))
           .sort((a, b) => a.ms - b.ms).slice(-12);
         const gaps = [];
         for (let i = 1; i < incomes.length; i++)
@@ -3918,7 +3935,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const list = (txs || []).filter(t => t && !isFdLegacyTx(t) && txMonthOf(t) === month);
         const expRows = list.filter(t => isLedgerExpense(t, transferCats))
           .map(t => ({ date: String(t.date || '').slice(0, 10),
-            category: String(t.category || '其他').trim().slice(0, 40) || '其他',
+            category: canonicalCat(t.category),
             note: String(t.note || '').trim().slice(0, 60),
             amount: r2(expenseAmount(t, transferCats)) }));
         const totalExpense = r2(expRows.reduce((a, x) => a + x.amount, 0));
@@ -3933,7 +3950,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         // 2) Income source concentration by category.
         const incMap = new Map(); let totalIncome = 0;
         list.filter(t => isLedgerIncome(t, transferCats)).forEach(t => {
-          const cat = String(t.category || '收入').trim().slice(0, 40) || '收入';
+          const cat = canonicalCat(t.category);
           const amt = r2(Number(t.amount) || 0);
           incMap.set(cat, r2((incMap.get(cat) || 0) + amt)); totalIncome = r2(totalIncome + amt);
         });
@@ -3947,7 +3964,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const spentByCat = new Map();
         expRows.forEach(x => spentByCat.set(x.category, r2((spentByCat.get(x.category) || 0) + x.amount)));
         const budgetRows = (budgets || []).filter(b => b && !b.isSavings).map(b => {
-          const category = String(b.category || '其他').trim().slice(0, 40) || '其他';
+          const category = canonicalCat(b.category);
           const budget = r2(Math.max(0, Number(b.availableAmount ?? b.amount) || 0));
           const spent = r2(Number.isFinite(Number(b.spentAmount)) && b.spentAmount != null
             ? Number(b.spentAmount) : (spentByCat.get(category) || 0));
@@ -3986,12 +4003,12 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       }
 
       const tblName = base => `${/^[a-zA-Z0-9_]{0,24}$/.test(sbPrefix) ? sbPrefix : 'fin_'}${base}`;
-      const isMonthlySavingName = name => /存錢|儲蓄|定期/.test(String(name || ''));
-      const stripBudgetPrefix = rawCat => clampStr(String(rawCat || '').replace(ALL_BUDGET_PREFIXES, ''), 40);
+      const isMonthlySavingName = name => /存錢|儲蓄|定期/.test(canonicalCat(name));
+      const stripBudgetPrefix = rawCat => clampStr(canonicalCat(rawCat), 40);
       const encodeBudgetCategory = (cat, isSav, noCarry = false) => `${isSav ? GOAL_PREFIX : noCarry ? MONTHLY_FLAT_PREFIX : MONTHLY_CARRY_PREFIX}${stripBudgetPrefix(cat)}`;
       const normalizeSupabaseUrl = raw => String(raw || '').trim().replace(/\/(rest|auth|storage|functions|realtime)\/v1\/?.*$/i, '').replace(/\/+$/, '');
 
-      const goalCatSet = () => new Set(budgets.filter(b => b.isSavings).map(b => String(b.category || '其他')));
+      const goalCatSet = () => new Set(budgets.filter(b => b.isSavings).map(b => canonicalCat(b.category)));
       const transferCatSet = () => new Set([...goalCatSet(), '存錢', '定期']);
       const isGoalDeposit = t => ledgerKind(t, [...goalCatSet()]) === 'goalDeposit';
       const isSavingTransfer = t => ledgerKind(t, [...transferCatSet()]) === 'goalDeposit';
@@ -4297,7 +4314,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       function getAllExpenseCats() {
         const set = new Set(EXPENSE_CATS);
         budgets.forEach(b => { const c = stripBudgetPrefix(b.category); if (c) set.add(c); });
-        transactions.forEach(t => { if (t.type === 'expense') { const c = clampStr(t.category, 40); if (c) set.add(c); } });
+        transactions.forEach(t => { if (t.type === 'expense') { const c = canonicalCat(t.category); if (c) set.add(c); } });
         return [...set];
       }
       const categoriesFor = type => type === 'income' ? INCOME_CATS : getAllExpenseCats(); // refund 用支出分類
@@ -4369,6 +4386,14 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         if (!budgetPausedMap || typeof budgetPausedMap!=='object' || Array.isArray(budgetPausedMap)) budgetPausedMap={};
         if (!goalDates || typeof goalDates!=='object' || Array.isArray(goalDates)) goalDates={};
         goalLinks = normalizeGoalLinks(goalLinks);
+        // Canonicalise category-keyed prefs (賬單 -> 帳單 etc.) so old
+        // milestone/pause/date/link entries still attach after unification.
+        const canonMapKeys = obj => Object.fromEntries(Object.entries(obj || {}).map(([k, v]) => [canonicalCat(k), v]));
+        budgetMilestonesMap = canonMapKeys(budgetMilestonesMap);
+        budgetPausedMap = canonMapKeys(budgetPausedMap);
+        goalDates = canonMapKeys(goalDates);
+        quickChips = quickChips.map(c => ({ ...c, category: canonicalCat(c && c.category) }));
+        recurringTemplates = recurringTemplates.map(t => ({ ...t, category: canonicalCat(t && t.category) }));
         prefsLoaded = true;
         try { if (typeof seedPrefsToExtras === 'function') seedPrefsToExtras(); } catch {}
       }
@@ -4525,7 +4550,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         if (isRecurringImported(tpl, targetMonth)) return false;
         const [y, m] = targetMonth.split('-').map(Number);
         const day = Math.min(Math.max(1, Number(tpl.day) || 1), new Date(y, m, 0).getDate());
-        await createTx({ type: tpl.type, date: `${targetMonth}-${String(day).padStart(2, '0')}`, month: targetMonth, amount: safeNum(tpl.amount), category: tpl.category, note: `${tpl.note}（固定項目）`, allocation: ledgerAlloc(tpl.type === 'income' ? 'income' : (transferCatSet().has(tpl.category) ? 'goalDeposit' : 'expense'), tpl.accountId || lastAccountId, { refId: tpl.id, period: targetMonth }), currency, accountId: tpl.accountId || lastAccountId }); return true;
+        await createTx({ type: tpl.type, date: `${targetMonth}-${String(day).padStart(2, '0')}`, month: targetMonth, amount: safeNum(tpl.amount), category: tpl.category, note: `${tpl.note}（固定項目）`, allocation: ledgerAlloc(tpl.type === 'income' ? 'income' : (transferCatSet().has(canonicalCat(tpl.category)) ? 'goalDeposit' : 'expense'), tpl.accountId || lastAccountId, { refId: tpl.id, period: targetMonth }), currency, accountId: tpl.accountId || lastAccountId }); return true;
       }
 
       const nextMonthKey = m => {
@@ -4536,7 +4561,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       function latestBudgetsForMonth(month) {
         const map = new Map();
         budgets.filter(b => b.month && b.month <= month).forEach(b => {
-          const k = `${b.isSavings ? 'goal' : 'monthly'}::${String(b.category || '其他')}`, old = map.get(k);
+          const k = `${b.isSavings ? 'goal' : 'monthly'}::${canonicalCat(b.category)}`, old = map.get(k);
           if (!old || b.month > old.month || (b.month === old.month && String(b.createdAt || '') > String(old.createdAt || ''))) map.set(k, b);
         });
         return [...map.values()];
@@ -4548,9 +4573,9 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         let m = months.sort()[0], carried = new Map(), res = [], guard = 0;
         while (m <= targetMonth && guard++ < 1200) {
           const active = latestBudgetsForMonth(m), spentMap = new Map();
-          const goalCatsHere = new Set(active.filter(b => b.isSavings).map(b => String(b.category || '其他')));
+          const goalCatsHere = new Set(active.filter(b => b.isSavings).map(b => canonicalCat(b.category)));
           transactions.filter(t => txMonthOf(t) === m && (isLedgerExpense(t, [...goalCatsHere]) || ['goalDeposit','goalWithdraw'].includes(ledgerKind(t, [...goalCatsHere])))).forEach(t => {
-            const c = String(t.category || '其他');
+            const c = canonicalCat(t.category);
             // 按交易類型分流，唔按分類名：存入目標入目標；真支出就算同目標同名都入每月預算
             if (['goalDeposit','goalWithdraw'].includes(ledgerKind(t, [...goalCatsHere]))) { const sign = ledgerKind(t, [...goalCatsHere]) === 'goalDeposit' ? 1 : -1; spentMap.set('__goal__' + c, (spentMap.get('__goal__' + c) || 0) + sign * Math.abs(Number(t.amount) || 0)); return; }
             spentMap.set(c, (spentMap.get(c) || 0) + expenseAmount(t, [...goalCatsHere]));
@@ -4558,10 +4583,10 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
 
           const nextCarried = new Map();
           const cur = active.map(item => {
-            const cat = String(item.category || '其他'), sav = Boolean(item.isSavings), noCarry = !sav && Boolean(item.noCarryover);
+            const cat = canonicalCat(item.category), sav = Boolean(item.isSavings), noCarry = !sav && Boolean(item.noCarryover);
             const base = Number(item.amount) || 0, carry = carried.get((sav?'goal::':'monthly::')+cat) || 0, ownSpent = sav ? (spentMap.get('__goal__' + cat) || 0) : (spentMap.get(cat) || 0);
             if (sav) {
-              const cumSaved = transactions.filter(t => ledgerKind(t, [cat]) === 'goalDeposit' && String(t.category || '其他') === cat && txMonthOf(t) <= targetMonth).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0) - transactions.filter(t => ledgerKind(t, [cat]) === 'goalWithdraw' && String(t.category || '其他') === cat && txMonthOf(t) <= targetMonth).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
+              const cumSaved = transactions.filter(t => ledgerKind(t, [cat]) === 'goalDeposit' && canonicalCat(t.category) === cat && txMonthOf(t) <= targetMonth).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0) - transactions.filter(t => ledgerKind(t, [cat]) === 'goalWithdraw' && canonicalCat(t.category) === cat && txMonthOf(t) <= targetMonth).reduce((s, t) => s + Math.abs(Number(t.amount) || 0), 0);
               const pauseInfo = getGoalPauseState(cat);
               nextCarried.set('goal::'+cat, Math.max(0, cumSaved - ownSpent));
               const linkAsOf = targetMonth >= monthNow ? today : (() => { const [yy, mm] = targetMonth.split('-').map(Number); return `${targetMonth}-${String(new Date(yy, mm, 0).getDate()).padStart(2, '0')}`; })();
@@ -4570,7 +4595,15 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
               return { ...item, isSavings: true, noCarryover: false, isMonthlySaving: false, baseAmount: base, carryOver: Math.max(0, cumSaved - ownSpent), availableAmount: base, spentAmount: ownSpent, linkedGoalSpent: 0, cumulativeSaved: Math.round((cumSaved + linkInfo.linked) * 100) / 100, manualSaved: cumSaved, linkedSaved: linkInfo.linked, linkActive: linkInfo.active, linkSettledKept: linkInfo.settledKept, linkCount: linkInfo.count, linkSettledCount: linkInfo.settledCount, linkMode: linkInfo.mode, milestoneMode: getGoalMilestoneConfig(cat, base).mode, milestones: resolveGoalMilestones(cat, base), isPaused: Boolean(pauseInfo?.paused), pauseInfo };
             }
             const linkedSpent = 0;
-            const spent = isMonthlySavingName(cat) ? (spentMap.get('__goal__' + cat) || 0) : ownSpent;
+            let spent = isMonthlySavingName(cat) ? (spentMap.get('__goal__' + cat) || 0) : ownSpent;
+            if (isMonthlySavingName(cat)) {
+              const savingBudgets = active.filter(x => !x.isSavings && isMonthlySavingName(x.category));
+              if (savingBudgets.length === 1) {
+                const generic = ['存錢', '儲蓄', '定期'].filter(g => g !== cat)
+                  .reduce((sum, g) => sum + (spentMap.get('__goal__' + g) || 0), 0);
+                spent += generic;
+              }
+            }
             if (noCarry) { nextCarried.set('monthly::'+cat, 0); return { ...item, isSavings: false, noCarryover: true, isMonthlySaving: isMonthlySavingName(cat), baseAmount: base, carryOver: 0, availableAmount: base, spentAmount: spent, linkedGoalSpent: linkedSpent }; }
             const avail = base + carry;
             nextCarried.set('monthly::'+cat, avail - spent);
@@ -4684,7 +4717,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         $('chartPeriodText').textContent = chartScope === 'month' ? `${month} 總開支` : `${year} 全年總開支`;
 
         const map = new Map(); let total = 0, netTotal = 0;
-        list.forEach(t => { const c = String(t.category || '其他'), a = expenseAmount(t, [...transferCatSet()]); map.set(c, (map.get(c) || 0) + a); netTotal += a; });
+        list.forEach(t => { const c = canonicalCat(t.category), a = expenseAmount(t, [...transferCatSet()]); map.set(c, (map.get(c) || 0) + a); netTotal += a; });
         [...map.entries()].forEach(([c,a]) => { if (a <= 0) map.delete(c); else total += a; });
         $('chartTotalExpense').textContent = formatMoney(netTotal);
         $('chartPeriodText').textContent = `${chartScope === 'month' ? month : year} 總開支（扣退款）${Math.abs(netTotal - total) > 0.004 ? `・正支出分類 ${formatMoney(total)}` : ''}`;
@@ -4903,7 +4936,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
             svgEl('circle', { class: 'island-halo', r: '34', cy: '-4' }));
           const label = svgEl('text', { y: '28', 'text-anchor': 'middle' }); label.textContent = x.name; g.append(label);
           const pct = svgEl('text', { y: '43', 'text-anchor': 'middle' }); pct.textContent = `${x.threshold}%`; g.append(pct);
-          const choose = () => { selectedGrandLineIsland = x.id; selectedShipView = false; renderGrandLineMap(monthlySpentSum, monthlyCapSum, goalSavedSum, goalCapSum); renderAdventure(goalSavedSum, goalCapSum, monthlySpentSum, monthlyCapSum, balance, lockedCumulative); };
+          const choose = () => { selectedGrandLineIsland = x.id; selectedShipView = false; renderGrandLineMap(monthlySpentSum, monthlyCapSum, goalSavedSum, goalCapSum); renderAdventure(goalSavedSum, goalCapSum, monthlySpentSum, monthlyCapSum, lastCalc ? lastCalc.balance : 0, lastCalc ? lastCalc.lockedCumulative : 0); };
           g.addEventListener('click', choose);
           g.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choose(); } });
           return g;
@@ -4915,7 +4948,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           btn.classList.toggle('locked', !achieved);
           btn.classList.toggle('selected', selectedGrandLineIsland === x.id);
           btn.setAttribute('aria-label', `${x.name}，目標 ${x.threshold}%${achieved ? '，已達成' : '，未達成'}`);
-          btn.onclick = () => { selectedGrandLineIsland = x.id; selectedShipView = false; renderGrandLineMap(monthlySpentSum, monthlyCapSum, goalSavedSum, goalCapSum); renderAdventure(goalSavedSum, goalCapSum, monthlySpentSum, monthlyCapSum, balance, lockedCumulative); };
+          btn.onclick = () => { selectedGrandLineIsland = x.id; selectedShipView = false; renderGrandLineMap(monthlySpentSum, monthlyCapSum, goalSavedSum, goalCapSum); renderAdventure(goalSavedSum, goalCapSum, monthlySpentSum, monthlyCapSum, lastCalc ? lastCalc.balance : 0, lastCalc ? lastCalc.lockedCumulative : 0); };
         });
         const shipEl = $('grandLineShipOverlay');
         const shipX = Math.max(72, Math.min(648, route.ship.x)), shipY = Math.max(92, Math.min(205, route.ship.y - 18));
@@ -5165,7 +5198,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           keepSettled: $('goalLinkKeepSettled') ? $('goalLinkKeepSettled').checked : true };
       }
       function buildBudgetCard(item, monthTxs, remDays) {
-        const ownSpent = monthTxs.filter(t => t.category === item.category && (item.isSavings ? ledgerKind(t, [item.category]) === 'goalDeposit' : isLedgerExpense(t, [...transferCatSet()])))
+        const ownSpent = monthTxs.filter(t => sameCat(t.category, item.category) && (item.isSavings ? ledgerKind(t, [item.category]) === 'goalDeposit' : isLedgerExpense(t, [...transferCatSet()])))
           .reduce((s, t) => s + (item.isSavings ? Math.abs(Number(t.amount) || 0) : expenseAmount(t, [...transferCatSet()])), 0);
         const linkedSpent = !item.isSavings ? (Number(item.linkedGoalSpent) || 0) : 0;
         const spent = typeof item.spentAmount === 'number' ? item.spentAmount : (ownSpent + linkedSpent);
@@ -5250,8 +5283,8 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         });
         const drillBtn = el('button', { type: 'button', text: '明細', className: 'ml-1.5 rounded-md bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-700 shadow-sm hover:bg-slate-200',
           onClick: () => { const m = $('monthFilter').value || monthNow;
-            const txs = item.isSavings ? transactions.filter(t => (isGoalDeposit(t) || isLockedWithdraw(t)) && t.category === item.category)
-              : transactions.filter(t => t.type === 'expense' && t.category === item.category && txMonthOf(t) === m);
+            const txs = item.isSavings ? transactions.filter(t => (isGoalDeposit(t) || isLockedWithdraw(t)) && sameCat(t.category, item.category))
+              : transactions.filter(t => isLedgerExpense(t, [...transferCatSet()]) && sameCat(t.category, item.category) && txMonthOf(t) === m);
             showDrilldown(item.isSavings ? `🎯 ${item.category} 已儲明細（全部月份）` : `📅 ${item.category} 本月已用明細`,
               [item.isSavings ? `已儲 ${formatMoney(item.cumulativeSaved)} / 目標 ${formatMoney(item.availableAmount)}・尚欠 ${formatMoney(Math.max(0, (Number(item.availableAmount)||0) - (Number(item.cumulativeSaved)||0)))}${item.linkMode && item.linkMode !== 'none' ? `・手動 ${formatMoney(item.manualSaved || 0)} ＋ 鏈接定期 ${formatMoney(item.linkedSaved || 0)}（未結束 ${formatMoney(item.linkActive || 0)}${item.linkSettledKept > 0 ? `＋已結束保留 ${formatMoney(item.linkSettledKept)}` : ''}，只作進度顯示，唔入淨資產、唔扣結餘）` : ''}`
                               : `預算 ${formatMoney(item.availableAmount)}・已用 ${formatMoney(item.spentAmount)}・剩餘 ${formatMoney((Number(item.availableAmount)||0) - (Number(item.spentAmount)||0))}`], txs); } });
@@ -5280,7 +5313,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           } });
         const editBtn = el('button', { type: 'button', text: '編輯', className: `${item.isSavings ? 'ml-1.5' : ''} rounded-md bg-white px-2.5 py-1 text-xs font-semibold text-indigo-800 shadow-sm hover:bg-indigo-50`, onClick: () => toggleBudgetEditor(item, row) });
         const delBtn = el('button', { type: 'button', text: '刪除', className: 'ml-1.5 rounded-md bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100', onClick: async () => {
-          const versions = budgets.filter(b => b.category === item.category && Boolean(b.isSavings) === Boolean(item.isSavings));
+          const versions = budgets.filter(b => sameCat(b.category, item.category) && Boolean(b.isSavings) === Boolean(item.isSavings));
           if (!window.confirm(`確定刪除「${item.category}」？會刪晒所有月份版本，唔會俾舊版本復活。`)) return;
           try { for (const v of versions) { if (!browserStorageMode && v.id && sbAccessToken)
               await sbRequest(`/rest/v1/${encodeURIComponent(tblName('budgets'))}?id=eq.${encodeURIComponent(v.id)}&user_id=eq.${encodeURIComponent(sbUserId)}`, { method: 'DELETE' }); }
@@ -5632,7 +5665,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const prefs = financeExtras.smartPrefs;
         const close = monthCloseSummaryCalc(transactions, m, tc);
         const curBudgets = {};
-        (lastCalc ? lastCalc.monthlyGroup : []).forEach(b => { curBudgets[b.category] = Number(b.availableAmount) || 0; });
+        (lastCalc ? lastCalc.monthlyGroup : []).forEach(b => { curBudgets[canonicalCat(b.category)] = Number(b.availableAmount) || 0; });
         const suggests = budgetSuggestCalc(transactions, m, tc, curBudgets);
         const low = lowBalanceCalc(led && led.accounts ? led.accounts : [], prefs.lowThreshold);
         const selYear = Number(m.slice(0, 4)) || new Date().getFullYear();
@@ -5659,8 +5692,8 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
                     className: 'touch-btn shrink-0 rounded-lg bg-indigo-50 px-2.5 text-sm font-bold text-indigo-800 hover:bg-indigo-100',
                     onClick: () => {
                       const sel = $('budgetCategory'), amt = $('budgetAmount');
-                      const has = [...sel.options].some(o => o.value === x.category);
-                      if (has) { sel.value = x.category; $('budgetCustomNameWrap').classList.add('hidden'); }
+                      const has = [...sel.options].some(o => sameCat(o.value, x.category));
+                      if (has) { sel.value = [...sel.options].find(o => sameCat(o.value, x.category)).value; $('budgetCustomNameWrap').classList.add('hidden'); }
                       else { $('budgetCustomNameWrap').classList.remove('hidden'); $('budgetCustomName').value = x.category; }
                       amt.value = x.suggested;
                       const f = $('foldBudget'); if (f) { window.__showMobileGroupFor?.(f); f.open = true; f.scrollIntoView({ behavior: reducedMotion() ? 'auto' : 'smooth', block: 'start' }); }
@@ -6306,12 +6339,12 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const q = $('recordSearch').value.trim().toLocaleLowerCase('zh-TW'), tf = $('recordTypeFilter').value;
         const catF = $('recordCatFilter').value, minA = safeNum($('recordMinAmt').value), maxA = safeNum($('recordMaxAmt').value);
         // populate category filter preserving selection
-        const cats = [...new Set(transactions.map(t => String(t.category || '其他')))].sort((a, b) => a.localeCompare(b, 'zh-TW'));
+        const cats = [...new Set(transactions.map(t => canonicalCat(t.category)))].sort((a, b) => a.localeCompare(b, 'zh-TW'));
         const catSel = $('recordCatFilter'), prevCat = catSel.value;
         catSel.replaceChildren(el('option', { value: 'all', text: '全部分類' }), ...cats.map(c => el('option', { value: c, text: `${catIcon(c)} ${c}` })));
         catSel.value = cats.includes(prevCat) ? prevCat : 'all';
         const sorted = (allMonths ? transactions : monthTxs)
-          .filter(t => (tf === 'all' || t.type === tf) && (catSel.value === 'all' || String(t.category || '其他') === catSel.value)
+          .filter(t => (tf === 'all' || t.type === tf) && (catSel.value === 'all' || canonicalCat(t.category) === canonicalCat(catSel.value))
             && (!minA || Math.abs(Number(t.amount)||0) >= minA) && (!maxA || Math.abs(Number(t.amount)||0) <= maxA)
             && (!q || [t.note, t.category, t.date, displayAlloc(t)].some(f => String(f || '').toLocaleLowerCase('zh-TW').includes(q))))
           .slice().sort((a, b) => `${b.date || ''}${b.createdAt || ''}`.localeCompare(`${a.date || ''}${a.createdAt || ''}`));
@@ -6468,9 +6501,9 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
             const kind = ['goalWithdraw','refund','subscription'].includes(meta0.kind) ? meta0.kind
               : ['income','expense','goalDeposit'].includes(meta0.kind)
               ? (typeSel.value === 'income' ? 'income'
-                : transferCatSet().has(catSel.value) ? 'goalDeposit' : 'expense')
+                : transferCatSet().has(canonicalCat(catSel.value)) ? 'goalDeposit' : 'expense')
               : meta0.kind;
-            const patch = { type: typeSel.value, date: newDate, month: newDate.slice(0, 7), amount: meta0.kind === 'refund' ? -newAmt : newAmt, category: catSel.value, note: editNote, currency, allocation: ledgerAlloc(kind, accSel.value, { fromId: meta0.fromId, toId: meta0.toId, principal: meta0.principal, refId: meta0.refId }, clampStr(allocIn.value, 180)) };
+            const patch = { type: typeSel.value, date: newDate, month: newDate.slice(0, 7), amount: meta0.kind === 'refund' ? -newAmt : newAmt, category: canonicalCat(catSel.value), note: editNote, currency, allocation: ledgerAlloc(kind, accSel.value, { fromId: meta0.fromId, toId: meta0.toId, principal: meta0.principal, refId: meta0.refId }, clampStr(allocIn.value, 180)) };
             try {
               await patchRecord('transactions', item.id, patch, upd => { transactions = transactions.map(t => t.id === item.id ? { ...t, ...upd, month: upd.month || patch.month } : t); });
               if (!showAllTransactions) $('monthFilter').value = patch.month;
@@ -6490,6 +6523,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       }
 
       async function createTx(payload) {
+        payload = { ...payload, category: canonicalCat(payload.category) };
         if (!String(payload.allocation || '').startsWith('L1:')) {
           const kind = payload.type === 'income' ? (payload.category === '定期到期' ? 'fdSettle' : 'income')
             : Number(payload.amount) < 0 ? 'refund'
@@ -6576,7 +6610,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       }
       function goalPace(category) {
         const months = [0, 1, 2].map(i => { const d = new Date(now.getFullYear(), now.getMonth() - i, 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`; });
-        const total = transactions.filter(t => (isGoalDeposit(t) || isLockedWithdraw(t)) && String(t.category || '') === category && months.includes(txMonthOf(t)))
+        const total = transactions.filter(t => (isGoalDeposit(t) || isLockedWithdraw(t)) && sameCat(t.category, category) && months.includes(txMonthOf(t)))
           .reduce((a, t) => a + (isLockedWithdraw(t) ? -1 : 1) * Math.abs(Number(t.amount) || 0), 0);
         return total / 3;
       }
@@ -6693,11 +6727,11 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         else if (kind === 'expense') showDrilldown(`🛍️ ${m} 本月支出明細`, [`支出總和 ＝ ${formatMoney(c.exp)}（${expTxs.length} 筆，唔含不會動存款淨存入 ${formatMoney(c.lockedNet)}；退款以負數扣減）`], expTxs);
         else if (kind === 'balance') showDrilldown(`🌈 ${m} 累計結餘明細`, [`上月結轉 ＝ ${formatMoney(c.accBefore)}`, `本月淨額 ＝ 收入 ${formatMoney(c.newInc)} − 支出 ${formatMoney(c.exp)} − 不會動存款 ${formatMoney(c.lockedNet)} ＝ ${formatMoney(c.balance)}`, `累計結餘 ＝ 上月結轉 ${formatMoney(c.accBefore)} ＋ 本月淨額 ${formatMoney(c.balance)} ＝ ${formatMoney(c.cumulative)}（不會動存款每個月只扣一次，結轉已含舊月份扣除，唔重複扣）`], [...incTxs, ...expTxs, ...depTxs]);
         else if (kind === 'budget') {
-          const cats = new Set(c.monthlyGroup.map(b => b.category));
+          const cats = new Set(c.monthlyGroup.map(b => canonicalCat(b.category)));
           showDrilldown(`📅 ${m} 每月預算剩餘明細`,
             [...c.monthlyGroup.map(b => `${catIcon(b.category)} ${b.category}：預算 ${formatMoney(b.availableAmount)} − 已用 ${formatMoney(b.spentAmount)} ＝ 剩餘 ${formatMoney((Number(b.availableAmount)||0)-(Number(b.spentAmount)||0))}（${Math.round(budgetUsagePct(b.spentAmount, b.availableAmount))}%${b.noCarryover ? '・唔結轉' : '・結轉'}）`),
              `預算剩餘總額 ＝ 總預算 ${formatMoney(c.monthlyCapSum)} − 已用 ${formatMoney(c.monthlySpentSum)} ＝ ${formatMoney(c.budgetRemainingSum)}`],
-            c.monthTxs.filter(t => isLedgerExpense(t, [...transferCatSet()]) && cats.has(t.category)));
+            c.monthTxs.filter(t => isLedgerExpense(t, [...transferCatSet()]) && cats.has(canonicalCat(t.category))));
         }
         else if (kind === 'goal') showDrilldown('🎯 目前目標總進度明細',
           [...c.goalGroup.map(g => `${catIcon(g.category)} ${g.category}：已儲 ${formatMoney(g.cumulativeSaved)} / 目標 ${formatMoney(g.availableAmount)}（${Math.round(budgetUsagePct(g.cumulativeSaved, g.availableAmount))}%）・尚欠 ${formatMoney(Math.max(0,(Number(g.availableAmount)||0)-(Number(g.cumulativeSaved)||0)))}`),
@@ -6716,7 +6750,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       function renderQuickCatChips() {
         const wrap = $('quickCatChips'); if (!wrap) return;
         const freq = {};
-        transactions.filter(t => t.type === quickType).forEach(t => { const c = String(t.category || '其他'); freq[c] = (freq[c] || 0) + 1; });
+        transactions.filter(t => t.type === quickType).forEach(t => { const c = canonicalCat(t.category); freq[c] = (freq[c] || 0) + 1; });
         const defaults = quickType === 'income' ? INCOME_CATS : ['餐飲', '交通', '購物', '娛樂', '居住', '帳單', '醫療', '其他'];
         const cats = [...new Set([...Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]), ...defaults])].slice(0, 8);
         if (!cats.includes(quickCat)) quickCat = cats[0];
@@ -6786,7 +6820,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         if (!allocClean.startsWith('L1:'))
           allocClean = allocClean.trim().startsWith('L1:') ? '' : clampStr(allocClean, 120);
         const curClean = /^[A-Z]{3}$/.test(String(raw.currency || '')) ? String(raw.currency) : currency;
-        return { id: makeId(), type: raw.type === 'income' ? 'income' : 'expense', date, month: date.slice(0, 7), amount: amt, category: clampStr(raw.category || '其他', 40), note: clampStr(raw.note, 120), allocation: allocClean, currency: curClean, createdAt: new Date().toISOString() };
+        return { id: makeId(), type: raw.type === 'income' ? 'income' : 'expense', date, month: date.slice(0, 7), amount: amt, category: canonicalCat(raw.category), note: clampStr(raw.note, 120), allocation: allocClean, currency: curClean, createdAt: new Date().toISOString() };
       }
 
       function sanitizeBudget(raw) {
@@ -6816,11 +6850,11 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
 
           if (Array.isArray(parsed.quickChips)) quickChips = parsed.quickChips.filter(c => c && typeof c === 'object' && safeNum(c.amount))
             .slice(0,100).map(c => ({ id: clampStr(c.id,60) || makeId(), type: c.type === 'income' ? 'income' : 'expense',
-              category: clampStr(c.category || '其他',40), amount: safeNum(c.amount), label: clampStr(c.label || c.category,20),
+              category: canonicalCat(c.category), amount: safeNum(c.amount), label: clampStr(c.label || c.category,20),
               accountId: clampStr(c.accountId,60) || undefined }));
           if (Array.isArray(parsed.recurringTemplates)) recurringTemplates = parsed.recurringTemplates.filter(c => c && typeof c === 'object' && safeNum(c.amount) && clampStr(c.note,80))
             .slice(0,100).map(c => ({ id: clampStr(c.id,60) || makeId(), type: c.type === 'income' ? 'income' : 'expense',
-              category: clampStr(c.category || '其他',40), amount: safeNum(c.amount),
+              category: canonicalCat(c.category), amount: safeNum(c.amount),
               day: Math.min(31, Math.max(1, Math.round(Number(c.day)||1))), note: clampStr(c.note,80),
               accountId: clampStr(c.accountId,60) || undefined }));
           if (parsed.customFxRates && typeof parsed.customFxRates === 'object' && !Array.isArray(parsed.customFxRates))
@@ -6900,7 +6934,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         if (!confirmLargeAmount(amount, '預算／目標金額')) return;
         const btn = $('budgetSubmit'); btn.disabled = true; btn.textContent = '儲存中…';
         try {
-          const existing = budgets.find(b => b.month === month && b.category === category && !b.isSavings);
+          const existing = budgets.find(b => b.month === month && sameCat(b.category, category) && !b.isSavings);
           if (browserStorageMode) {
             const id = existing?.id || makeId(); setBudgetOverrides(id, category, isSavings, noCarryover);
             budgets = existing ? budgets.map(b => b.id === existing.id ? decodeBudgetRecord({ ...b, category: encodedCategory, amount, currency, isSavings, noCarryover }) : b) : [...budgets, decodeBudgetRecord({ id, category: encodedCategory, amount, month, currency, isSavings, noCarryover, createdAt: new Date().toISOString() })];
@@ -6987,7 +7021,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       $('budgetCategory').addEventListener('change', () => {
         const val = $('budgetCategory').value; syncCustomBudgetUI();
         if (val === CUSTOM_OPT) return $('budgetCustomName').focus();
-        const existing = budgets.find(b => b.category === val && !b.isSavings);
+        const existing = budgets.find(b => sameCat(b.category, val) && !b.isSavings);
         $('budgetFormNoCarry').checked = existing ? Boolean(existing.noCarryover) : true;
       });
       $('toggleCustomBudgetBtn').addEventListener('click', () => {
@@ -7002,7 +7036,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       $('toggleQuickChipManager').addEventListener('click', () => $('quickChipManager').classList.toggle('hidden'));
       $('qcType').addEventListener('change', () => fillSelect($('qcCategory'), categoriesFor($('qcType').value), false));
       $('addQuickChipBtn').addEventListener('click', () => {
-        const amount = safeNum($('qcAmount').value), category = $('qcCategory').value, label = clampStr($('qcLabel').value || category, 20);
+        const amount = safeNum($('qcAmount').value), category = canonicalCat($('qcCategory').value), label = clampStr($('qcLabel').value || category, 20);
         if (!amount) return showStatus('請輸入有效的快捷金額。', 'error');
         quickChips.push({ id: makeId(), type: $('qcType').value, category, amount, label }); savePrefs(); renderQuickChips();
         $('qcAmount').value = ''; $('qcLabel').value = ''; $('quickChipManager').classList.add('hidden');
@@ -7014,7 +7048,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         e.preventDefault();
         const amount = safeNum($('recAmount').value), note = clampStr($('recNote').value, 80);
         if (!amount || !note) return;
-        recurringTemplates.push({ id: makeId(), type: $('recType').value, category: $('recCategory').value, amount, day: Math.min(31, Math.max(1, Number($('recDay').value) || 1)), note, accountId: document.getElementById('recAccount')?.value || lastAccountId });
+        recurringTemplates.push({ id: makeId(), type: $('recType').value, category: canonicalCat($('recCategory').value), amount, day: Math.min(31, Math.max(1, Number($('recDay').value) || 1)), note, accountId: document.getElementById('recAccount')?.value || lastAccountId });
         savePrefs(); $('recAmount').value = ''; $('recNote').value = ''; $('recurringForm').classList.add('hidden'); renderRecurring();
       });
 
@@ -7028,7 +7062,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       $('repeatApply').addEventListener('change', e => {
         if (e.target.checked && repeatCandidate) {
           repeatSnapshot = { cat: $('transactionCategory').value, note: $('transactionNote').value, alloc: $('incomeAllocation').value };
-          if (categoriesFor($('transactionType').value).includes(repeatCandidate.category)) $('transactionCategory').value = repeatCandidate.category;
+          if (categoriesFor($('transactionType').value).includes(canonicalCat(repeatCandidate.category))) $('transactionCategory').value = canonicalCat(repeatCandidate.category);
           $('transactionNote').value = repeatCandidate.note || ''; $('incomeAllocation').value = displayAlloc(repeatCandidate);
         } else if (repeatSnapshot) { $('transactionCategory').value = repeatSnapshot.cat; $('transactionNote').value = repeatSnapshot.note; $('incomeAllocation').value = repeatSnapshot.alloc; }
       });
@@ -7096,7 +7130,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
       $('copyReportBtn').addEventListener('click', async () => {
         if (!lastReportText) $('genReportBtn').click();
         try { await navigator.clipboard.writeText(lastReportText); showStatus('月結報告已複製，可貼上分享。', 'success'); }
-        catch { const ta = el('textarea', { value: lastReportText }); document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); showStatus('月結報告已複製，可貼上分享。', 'success'); }
+        catch { const ta = el('textarea', { value: lastReportText }); document.body.appendChild(ta); ta.select(); document.execCommand && document.execCommand('copy'); ta.remove(); showStatus('月結報告已複製，可貼上分享。', 'success'); }
       });
       $('goalForm').addEventListener('submit', async e => {
         e.preventDefault();
@@ -7106,7 +7140,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         if (!confirmLargeAmount(amount, '目標金額')) return;
         const btn = $('goalSubmit'); btn.disabled = true; btn.textContent = '儲存中…';
         try {
-          const existing = budgets.find(b => b.category === category && b.isSavings);
+          const existing = budgets.find(b => sameCat(b.category, category) && b.isSavings);
           const encodedCategory = encodeBudgetCategory(category, true, false);
           if (browserStorageMode) {
             const id = existing?.id || makeId(); setBudgetOverrides(id, category, true, false);
@@ -7415,7 +7449,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           else if (ledgerKind(t, transferCats) === 'goalDeposit') { deposits += Math.abs(Number(t.amount) || 0); byMonth[m].deposits += Math.abs(Number(t.amount) || 0); }
           else if (ledgerKind(t, transferCats) === 'goalWithdraw') { deposits -= Math.abs(Number(t.amount) || 0); byMonth[m].deposits -= Math.abs(Number(t.amount) || 0); }
           else if (isLedgerExpense(t, transferCats)) { expense += expenseAmount(t, transferCats); byMonth[m].expense += expenseAmount(t, transferCats);
-            const c = String(t.category || '其他'); byCat[c] = (byCat[c] || 0) + expenseAmount(t, transferCats); }
+            const c = canonicalCat(t.category); byCat[c] = (byCat[c] || 0) + expenseAmount(t, transferCats); }
         });
         const top = Object.entries(byCat).sort((a, b) => b[1] - a[1])[0] || null;
         const months = Object.entries(byMonth).map(([month, v]) => ({ month, balance: v.income - v.expense - v.deposits })).sort((a, b) => b.balance - a.balance);
@@ -8674,7 +8708,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
               const encoded = encodeBudgetCategory(cat, false, true);
               if (browserStorageMode || !sbAccessToken) {
                 const id = makeId(); setBudgetOverrides(id, cat, false, true);
-                budgets = [...budgets.filter(b => !(b.month === monthNow && b.category === cat && !b.isSavings)),
+                budgets = [...budgets.filter(b => !(b.month === monthNow && sameCat(b.category, cat) && !b.isSavings)),
                   decodeBudgetRecord({ id, category: encoded, amount, month: monthNow, currency, isSavings: false, noCarryover: true, createdAt: new Date().toISOString() })];
                 saveLocal();
               } else {
@@ -8714,7 +8748,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         } finally { btn.disabled = false; }
       });
 
-      window.__FIN_TEST__ = { fxRateForDate, sanitizeDailyFxRates, parseFxNote, fxNoteMarker, insight10Calc, insight9Calc, insight8Calc, escapeHtml, monthStats, carryoverCalc, lockedCumulativeCalc, monthCloseSummaryCalc, annualSavingsCalc, expenseBreakdownCalc, incomeBreakdownCalc, cashflowCalc, fdMaturityPlanCalc, spendingInsightCalc, ledgerCalc, accountCorrectionCalc, expenseAmount, ledgerAccountEffects, isLedgerIncome, isLedgerExpense, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, grandLineRouteCalc, GRAND_LINE_ISLANDS, adventureCalc, storyCalc, wealthTreasureCalc, WEALTH_LEVELS, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, goalLinkCalc, normalizeGoalLinks, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras, buildResetPlan, buildBackupObject, openingNetCalc, dedupeAccounts, accountKey, RESET_SCOPES, RESET_SCOPE_EXTRAS };
+      window.__FIN_TEST__ = { canonicalCat, sameCat, fxRateForDate, sanitizeDailyFxRates, parseFxNote, fxNoteMarker, insight10Calc, insight9Calc, insight8Calc, escapeHtml, monthStats, carryoverCalc, lockedCumulativeCalc, monthCloseSummaryCalc, annualSavingsCalc, expenseBreakdownCalc, incomeBreakdownCalc, cashflowCalc, fdMaturityPlanCalc, spendingInsightCalc, ledgerCalc, accountCorrectionCalc, expenseAmount, ledgerAccountEffects, isLedgerIncome, isLedgerExpense, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, grandLineRouteCalc, GRAND_LINE_ISLANDS, adventureCalc, storyCalc, wealthTreasureCalc, WEALTH_LEVELS, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, goalLinkCalc, normalizeGoalLinks, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras, buildResetPlan, buildBackupObject, openingNetCalc, dedupeAccounts, accountKey, RESET_SCOPES, RESET_SCOPE_EXTRAS };
 
       loadPrefs(); refreshSelects(); renderQuickChips(); renderQuickCatChips();
       (async function init() {
