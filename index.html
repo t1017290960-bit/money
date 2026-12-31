@@ -1010,7 +1010,7 @@ header{gap:10px!important}
 @media(prefers-reduced-motion:reduce){.sprite-anim{animation:none!important}}
 </style>
 <style>
-.tx-modal-overlay{position:fixed;inset:0;z-index:200;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
+.tx-modal-overlay{position:fixed;inset:0;z-index:9999;pointer-events:auto;background:rgba(15,23,42,.55);display:flex;align-items:flex-end;justify-content:center;padding:12px;box-sizing:border-box}
 @media(min-width:640px){.tx-modal-overlay{align-items:center}}
 .tx-modal-card{background:linear-gradient(160deg,#fffbeb,#ecfeff);border:3px solid rgba(180,83,9,.45);border-radius:24px;box-shadow:0 24px 60px rgba(15,23,42,.35);width:min(560px,100%);max-height:92dvh;overflow-y:auto;padding:18px;box-sizing:border-box}
 .tx-modal-card input,.tx-modal-card select{width:100%;min-height:48px;box-sizing:border-box}
@@ -1569,9 +1569,9 @@ header h1{font-size:clamp(17px,15px + 1vw,28px)!important;white-space:nowrap}
         <article class="summary-card-clickable min-w-0 rounded-2xl border border-teal-100 bg-white/95 p-3 shadow-sm" data-summary-drill="deposit" role="button" tabindex="0" aria-label="本月不會動存款，㩒入睇不會動存款明細" title="㩒入睇不會動存款明細">
           <p class="text-xs font-semibold text-teal-800">🔒 本月不會動存款</p><p id="lockedTotal" class="mt-1 truncate text-lg font-extrabold text-teal-700 sm:text-2xl">—</p><button id="drillLocked" type="button" class="text-[11px] font-bold text-teal-700 underline">睇明細 ›</button><p id="lockedCumulativeHint" class="mt-0.5 text-[11px] leading-tight text-teal-700/80"></p>
         </article>
-        <article class="balance-card summary-card-clickable min-w-0 rounded-2xl border border-sky-100 bg-white/95 p-3 shadow-sm" data-summary-drill="balance" role="button" tabindex="0" aria-label="本月結餘，㩒入睇結餘點計" title="㩒入睇結餘點計">
+        <article class="balance-card summary-card-clickable min-w-0 rounded-2xl border border-sky-100 bg-white/95 p-3 shadow-sm" data-summary-drill="balance" role="button" tabindex="0" aria-label="累計結餘，㩒入睇結餘點計" title="㩒入睇結餘點計">
           <span class="map-bg treasure-bg" aria-hidden="true"></span>
-          <p class="text-xs font-semibold text-sky-800 crew-heading"><span class="crew-sprite sprite-captain sprite-anim" style="width:30px;height:30px;flex-basis:30px" role="img" aria-label="船長"></span><span>⚓ 本月結餘（寶藏）</span></p><p id="balanceTotal" class="mt-1 truncate text-lg font-extrabold sm:text-2xl">—</p><button id="drillBalance" type="button" class="text-[11px] font-bold text-sky-700 underline">睇明細 ›</button><p id="accumulatedSummaryHint" class="mt-0.5 text-[11px] leading-tight text-sky-700/80"></p><div class="voyage-bar" aria-hidden="true"><span id="miniFlowExpense"></span><span id="miniFlowLocked"></span><span id="miniFlowBalance"></span></div><p class="mt-1 text-[10px] font-bold text-amber-800">🧭 航道：支出・不會動・結餘</p><div class="crew-strip" aria-label="原創海盜船員十人：船長、航海士、劍士、廚師、船醫、狙擊手、音樂家、考古學家、船匠、舵手">
+          <p class="text-xs font-semibold text-sky-800 crew-heading"><span class="crew-sprite sprite-captain sprite-anim" style="width:30px;height:30px;flex-basis:30px" role="img" aria-label="船長"></span><span>⚓ 累計結餘（寶藏・含上月結轉）</span></p><p id="balanceTotal" class="mt-1 truncate text-lg font-extrabold sm:text-2xl">—</p><button id="drillBalance" type="button" class="text-[11px] font-bold text-sky-700 underline">睇明細 ›</button><p id="accumulatedSummaryHint" class="mt-0.5 text-[11px] leading-tight text-sky-700/80"></p><div class="voyage-bar" aria-hidden="true"><span id="miniFlowExpense"></span><span id="miniFlowLocked"></span><span id="miniFlowBalance"></span></div><p class="mt-1 text-[10px] font-bold text-amber-800">🧭 航道：支出・不會動・結餘</p><div class="crew-strip" aria-label="原創海盜船員十人：船長、航海士、劍士、廚師、船醫、狙擊手、音樂家、考古學家、船匠、舵手">
             <figure class="crew-figure-link" data-home-target="foldAdventure" role="button" tabindex="0" aria-label="船長，㩒去對應項目" title="船長・對應項目"><span class="crew-sprite sprite-captain sprite-anim" aria-hidden="true"></span><figcaption>船長</figcaption></figure>
             <figure class="crew-figure-link" data-home-target="wealthTreasureCard" role="button" tabindex="0" aria-label="航海士，㩒去對應項目" title="航海士・對應項目"><span class="crew-sprite sprite-navigator sprite-anim" aria-hidden="true"></span><figcaption>航海士</figcaption></figure>
             <figure class="crew-figure-link" data-home-target="foldBudget" role="button" tabindex="0" aria-label="劍士，㩒去對應項目" title="劍士・對應項目"><span class="crew-sprite sprite-swordsman sprite-anim" aria-hidden="true"></span><figcaption>劍士</figcaption></figure>
@@ -1605,9 +1605,9 @@ header h1{font-size:clamp(17px,15px + 1vw,28px)!important;white-space:nowrap}
       <details class="mt-2 rounded-xl bg-slate-50 px-3 py-2">
         <summary class="cursor-pointer text-xs font-bold text-slate-600">點計？</summary>
         <ul class="mt-1 list-disc space-y-0.5 pl-4 text-xs leading-relaxed text-slate-600">
-          <li>本月結餘 ＝ 本月收入 − 本月支出 − 本月不會動存款淨存入（存入減提取；退款扣減支出）</li>
+          <li>累計結餘 ＝ 上月結轉（之前所有月份累計）＋ 本月淨額；本月淨額 ＝ 本月收入 − 本月支出 − 本月不會動存款淨存入（存入減提取；退款扣減支出）。負結餘照樣結轉</li>
           <li>不會動存款唔算支出、唔入預算已用，但存入嗰個月會扣本月結餘，提取就加返；累計額只顯示，唔會每月重複扣。定期存入／續存、帳戶轉帳、還信用卡唔算收支；定期結束本息入結餘係例外</li>
-          <li>可自由運用 ＝ 本月結餘；儲蓄率 ＝（收入 − 支出）÷ 收入，鎖起存款唔會拉低儲蓄率。目標進度同淨資產分開計</li>
+          <li>可自由運用 ＝ 累計結餘；儲蓄率 ＝（收入 − 支出）÷ 收入，鎖起存款唔會拉低儲蓄率。目標進度同淨資產分開計</li>
           <li>每月預算已用 ＝ 該分類本月支出；目前目標已儲 ＝ 手動累積存入＋鏈接定期（本金＋已累計利息），兩者分開</li>
           <li>淨資產 ＝ 各帳戶結餘（期初＋帳本入出）＋定期本金及已累計利息（至今）＋應收＋其他資產 − 信用卡／貸款／分期／應付。目標唔計入</li>
         </ul>
@@ -2732,6 +2732,12 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
             : ledgerKind(t, transferCats) === 'goalWithdraw' ? -Math.abs(Number(t.amount) || 0) : 0), 0);
       }
 
+      function carryoverCalc(txs, month, transferCats = []) {
+        const months=[...new Set((txs||[]).map(t=>txMonthOf(t)).filter(m=>/^\d{4}-\d{2}$/.test(m||'')&&m<month))].sort();
+        const carry=months.reduce((a,m)=>a+monthStats(txs,m,transferCats).balance,0);
+        const net=monthStats(txs,month,transferCats).balance;
+        return {carry, net, cumulative:carry+net};
+      }
       /* Expense breakdown for one month: same scope as monthStats expense
          (expense + subscription + installmentPay - refund). Card repayment,
          transfers, lending, goal deposits and FD deposits are not expenses
@@ -3327,7 +3333,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const cur = monthStats(txs, month, transferCats);
         const prev = monthStats(txs, monthShiftStr(month, -1), transferCats);
         const r2 = v => Math.round(v * 100) / 100;
-        return { month, income: r2(cur.income), expense: r2(cur.expense), lockedNet: r2(cur.lockedNet), balance: r2(cur.balance),
+        const co=carryoverCalc(txs,month,transferCats); return { month, income: r2(cur.income), expense: r2(cur.expense), lockedNet: r2(cur.lockedNet), balance: r2(cur.balance), carryover:r2(co.carry), cumulative:r2(co.cumulative),
           savingsRate: cur.income > 0 ? r2((cur.income - cur.expense) / cur.income * 100) : null,
           topCategory: cur.topCategory, count: cur.count,
           prevExpense: r2(prev.expense), expenseDiff: r2(cur.expense - prev.expense),
@@ -4576,17 +4582,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         return res;
       }
 
-      function accumulatedBefore(targetMonth) {
-        const months = transactions.map(t => t.month || String(t.date || '').slice(0, 7)).filter(m => /^\d{4}-\d{2}$/.test(m) && m < targetMonth);
-        if (!months.length) return 0;
-        let m = months.sort()[0], acc = 0, guard = 0;
-        while (m < targetMonth && guard++ < 1200) {
-          const list = transactions.filter(t => txMonthOf(t) === m && !isFdLegacyTx(t));
-          acc += monthStats(list, m, [...transferCatSet()]).balance;
-          m = nextMonthKey(m);
-        }
-        return acc;
-      }
+      function accumulatedBefore(targetMonth) { return carryoverCalc(transactions,targetMonth,[...transferCatSet()]).carry; }
 
       function sbError(err) {
         if (!err) return '操作失敗，請稍後再試。';
@@ -5067,7 +5063,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const newInc = stats.income, exp = stats.expense, goalDeposits = stats.goalDeposits, lockedNet = stats.lockedNet, lockedCumulative = lockedCumulativeCalc(transactions, month, [...transferCatSet()]);
         const accBefore = accumulatedBefore(month);
         const balance = stats.balance;               // 收入 − 支出 − 不會動存款淨存入
-        const free = balance;        // 可自由運用 = 本月結餘
+        const cumulative = accBefore + balance; const free = cumulative; // 可自由運用 = 累計結餘（上月結轉+本月淨額）
         const monthBudgets = budgetsWithCarryover(month);
         const monthlyGroup = monthBudgets.filter(b => !b.isSavings), goalGroup = monthBudgets.filter(b => b.isSavings);
         const budgetGroup = monthlyGroup.filter(b => !b.isMonthlySaving);
@@ -5076,14 +5072,14 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const budgetRemainingSum = monthlyCapSum - monthlySpentSum;
         const goalCapSum = goalGroup.reduce((a, b) => a + (Number(b.availableAmount) || 0), 0);
         const goalSavedSum = goalGroup.reduce((a, b) => a + (Number(b.cumulativeSaved) || 0), 0);
-        lastCalc = { month, monthTxs, monthBudgets, monthlyGroup, goalGroup, newInc, exp, goalDeposits, goalWithdrawals: stats.goalWithdrawals, lockedNet, lockedCumulative, accBefore, balance, free, monthlyCapSum, monthlySpentSum, budgetRemainingSum, goalCapSum, goalSavedSum };
+        lastCalc = { month, monthTxs, monthBudgets, monthlyGroup, goalGroup, newInc, exp, goalDeposits, goalWithdrawals: stats.goalWithdrawals, lockedNet, lockedCumulative, accBefore, carryover: accBefore, balance, cumulative, free, monthlyCapSum, monthlySpentSum, budgetRemainingSum, goalCapSum, goalSavedSum };
         $('incomeTotal').textContent = formatMoney(newInc);
         $('incomeTotal').className = `mt-1 truncate text-lg font-extrabold sm:text-2xl ${newInc < 0 ? 'text-rose-700' : 'text-emerald-700'}`;
         $('incomeBreakdownHint').textContent = '只計本月收入（唔含前期累積）';
         $('expenseTotal').textContent = formatMoney(exp);
-        $('balanceTotal').textContent = formatMoney(balance);
-        $('balanceTotal').className = `mt-1 truncate text-lg font-extrabold sm:text-2xl ${balance < 0 ? 'text-rose-700' : 'text-slate-900'}`;
-        $('accumulatedSummaryHint').textContent = `收入−支出−不會動存款；累積結餘（含前期）${formatMoney(accBefore + balance)}`;
+        $('balanceTotal').textContent = formatMoney(cumulative);
+        $('balanceTotal').className = `mt-1 truncate text-lg font-extrabold sm:text-2xl ${cumulative < 0 ? 'text-rose-700' : 'text-slate-900'}`;
+        $('accumulatedSummaryHint').innerHTML = `上月結轉 ${formatMoney(accBefore)}<br>本月淨額 ${formatMoney(balance)}（收入−支出−不會動存款）<br>累計結餘 ${formatMoney(cumulative)}`;
         $('budgetRemainingTotal').textContent = monthlyGroup.length ? formatMoney(budgetRemainingSum) : '未設定';
         $('budgetRemainingTotal').className = `mt-1 block truncate text-lg font-extrabold ${budgetRemainingSum < 0 ? 'text-rose-700' : 'text-indigo-700'}`;
         $('budgetRemainingHint').textContent = monthlyGroup.length ? `總預算 ${formatMoney(monthlyCapSum)}・已用 ${formatMoney(monthlySpentSum)}（${Math.round(budgetUsagePct(monthlySpentSum, monthlyCapSum))}%）` : '去「每月預算」新增';
@@ -6453,6 +6449,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
 
         typeSel.addEventListener('change', () => { fillSelect(catSel, categoriesFor(typeSel.value), false); allocIn.classList.toggle('hidden', typeSel.value !== 'income'); });
 
+        const errBox = el('p', { className: 'tx-modal-err', role: 'alert' });
         const form = el('form', {
           dataset: { editor: 'tx' }, className: 'space-y-3',
           onSubmit: async e => {
@@ -6610,7 +6607,9 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           `收入：${formatMoney(cur.income)}（較上月 ${pctChange(cur.income, prev.income)}）`,
           `支出：${formatMoney(cur.expense)}（較上月 ${pctChange(cur.expense, prev.expense)}；唔含不會動存款）`,
           `本月不會動存款淨存入：${formatMoney(cur.lockedNet)}（累計 ${formatMoney(lockedCumulativeCalc(transactions, month, [...transferCatSet()]))}）`,
-          `本月結餘（＝可自由運用，收入−支出−不會動存款）：${formatMoney(cur.balance)}`,
+          `上月結轉：${formatMoney(carryoverCalc(transactions,month,[...transferCatSet()]).carry)}`,
+          `本月淨額（收入−支出−不會動存款）：${formatMoney(cur.balance)}`,
+          `累計結餘（＝可自由運用，上月結轉＋本月淨額）：${formatMoney(carryoverCalc(transactions,month,[...transferCatSet()]).cumulative)}`,
                               `儲蓄率（收入−支出）÷收入：${rate == null ? '本月無收入，未能計算' : `${rate.toFixed(1)}%`}`,
           `每月預算：總預算 ${formatMoney(bCap)}・已用 ${formatMoney(bUsed)}・剩餘 ${formatMoney(bCap - bUsed)}`,
           `目前目標：已儲 ${formatMoney(gSaved)} / ${formatMoney(gCap)}（進度 ${gCap > 0 ? Math.round(gSaved / gCap * 100) : 0}%・尚欠 ${formatMoney(Math.max(0, gCap - gSaved))}${gLinked > 0 ? `・含鏈接定期 ${formatMoney(gLinked)}` : ''}）`,
@@ -6638,14 +6637,14 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const gCap2 = goalsAll.reduce((a, b) => a + (Number(b.availableAmount) || 0), 0), gSaved2 = goalsAll.reduce((a, b) => a + (Number(b.cumulativeSaved) || 0), 0);
         $('goalFoldSummary').textContent = goalsAll.length ? `已儲 ${formatMoney(gSaved2)} / ${formatMoney(gCap2)}（${gCap2 > 0 ? Math.round(gSaved2 / gCap2 * 100) : 0}%）・尚欠 ${formatMoney(Math.max(0, gCap2 - gSaved2))}` : '未設定';
         $('syncSummary').textContent = sbAccessToken && !browserStorageMode ? '✅ 已登入，雲端同步中' : '本機模式（未登入）';
-        $('backupFoldSummary').textContent = `${transactions.length} 筆紀錄・本月結餘 ${formatMoney(balance)}`;
+        $('backupFoldSummary').textContent = `${transactions.length} 筆紀錄・累計結餘 ${formatMoney(accBefore+balance)}（本月淨額 ${formatMoney(balance)}）`;
         $('detailFoldSummary').textContent = '外幣・改日期・收入用途';
         $('streakFoldSummary').textContent = $('streakCountText').textContent + '・' + $('levelTitle').textContent;
         // forecast
         const [fy, fm] = month.split('-').map(Number), daysInMonth = new Date(fy, fm, 0).getDate();
         if (month === monthNow) {
           const f = forecastCalc({ income: newInc, expense: exp, accBefore, elapsedDays: now.getDate(), daysInMonth, lockedNet: cur.lockedNet });
-          $('forecastLine').textContent = `推算月底支出 ${formatMoney(f.projectedExpense)}・預計本月結餘 ${formatMoney(f.projectedBalance)}`;
+          $('forecastLine').textContent = `推算月底支出 ${formatMoney(f.projectedExpense)}・預計累計結餘 ${formatMoney(f.projectedAccumulated)}（本月淨額 ${formatMoney(f.projectedBalance)}）`;
         } else $('forecastLine').textContent = month < monthNow ? '已結算月份' : '';
         // alerts (prominent, above folds)
         const box = $('alertsBox'), nodes = [];
@@ -6692,7 +6691,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         const depTxs = c.monthTxs.filter(t => ['goalDeposit','goalWithdraw'].includes(ledgerKind(t, [...transferCatSet()])));
         if (kind === 'income') showDrilldown(`🌱 ${m} 本月收入明細`, [`收入總和 ＝ ${formatMoney(c.newInc)}（${incTxs.length} 筆，唔含前期累積）`], incTxs);
         else if (kind === 'expense') showDrilldown(`🛍️ ${m} 本月支出明細`, [`支出總和 ＝ ${formatMoney(c.exp)}（${expTxs.length} 筆，唔含不會動存款淨存入 ${formatMoney(c.lockedNet)}；退款以負數扣減）`], expTxs);
-        else if (kind === 'balance') showDrilldown(`🌈 ${m} 本月結餘明細`, [`結餘 ＝ 收入 ${formatMoney(c.newInc)} − 支出 ${formatMoney(c.exp)} − 不會動存款 ${formatMoney(c.lockedNet)} ＝ ${formatMoney(c.balance)}`, `累積結餘（含前期 ${formatMoney(c.accBefore)}）＝ ${formatMoney(c.accBefore + c.balance)}`], [...incTxs, ...expTxs, ...depTxs]);
+        else if (kind === 'balance') showDrilldown(`🌈 ${m} 累計結餘明細`, [`上月結轉 ＝ ${formatMoney(c.accBefore)}`, `本月淨額 ＝ 收入 ${formatMoney(c.newInc)} − 支出 ${formatMoney(c.exp)} − 不會動存款 ${formatMoney(c.lockedNet)} ＝ ${formatMoney(c.balance)}`, `累計結餘 ＝ 上月結轉 ${formatMoney(c.accBefore)} ＋ 本月淨額 ${formatMoney(c.balance)} ＝ ${formatMoney(c.cumulative)}（不會動存款每個月只扣一次，結轉已含舊月份扣除，唔重複扣）`], [...incTxs, ...expTxs, ...depTxs]);
         else if (kind === 'budget') {
           const cats = new Set(c.monthlyGroup.map(b => b.category));
           showDrilldown(`📅 ${m} 每月預算剩餘明細`,
@@ -6709,7 +6708,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
           const fixedTxs = expTxs.filter(t => String(t.note || '').includes('（固定項目）'));
           const fixedSum = fixedTxs.reduce((a, t) => a + (Number(t.amount) || 0), 0);
           showDrilldown(`🆓 ${m} 可自由運用明細`,
-            [`可自由運用 ＝ 本月結餘 ＝ 收入 ${formatMoney(c.newInc)} − 支出 ${formatMoney(c.exp)} − 不會動存款 ${formatMoney(c.lockedNet)} ＝ ${formatMoney(c.free)}`,
+            [`可自由運用 ＝ 累計結餘 ＝ 上月結轉 ${formatMoney(c.accBefore)} ＋ 本月淨額（收入 ${formatMoney(c.newInc)} − 支出 ${formatMoney(c.exp)} − 不會動存款 ${formatMoney(c.lockedNet)}）＝ ${formatMoney(c.free)}`,
              `唔重複扣：已匯入固定支出 ${formatMoney(fixedSum)} 同預算分類已用 ${formatMoney(c.monthlySpentSum)} 都已經包含喺「支出」入面，所以唔會再扣多次。`],
             [...incTxs, ...expTxs, ...depTxs]);
         }
@@ -6869,7 +6868,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
 
         if (txCurr !== currency) {
           const rate = safeNum($('fxRateInput').value, 1000000);
-          if (!rate) { errBox.textContent = '請輸入大於 0 的有效匯率。'; errBox.classList.add('show'); return; }
+          if (!rate) return showStatus('請輸入大於 0 的有效匯率。', 'error');
           const info = fxRateForDate(txCurr, currency, date);
           const rateDate = $('fxRateInput').dataset.manual ? '' : (info.dateUsed || '');
           finalAmt = Math.round(rawAmt * rate * 100) / 100;
@@ -8715,7 +8714,7 @@ where schemaname = 'public' and tablename in ('fin_transactions','fin_budgets','
         } finally { btn.disabled = false; }
       });
 
-      window.__FIN_TEST__ = { fxRateForDate, sanitizeDailyFxRates, parseFxNote, fxNoteMarker, insight10Calc, insight9Calc, insight8Calc, escapeHtml, monthStats, lockedCumulativeCalc, monthCloseSummaryCalc, annualSavingsCalc, expenseBreakdownCalc, incomeBreakdownCalc, cashflowCalc, fdMaturityPlanCalc, spendingInsightCalc, ledgerCalc, accountCorrectionCalc, expenseAmount, ledgerAccountEffects, isLedgerIncome, isLedgerExpense, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, grandLineRouteCalc, GRAND_LINE_ISLANDS, adventureCalc, storyCalc, wealthTreasureCalc, WEALTH_LEVELS, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, goalLinkCalc, normalizeGoalLinks, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras, buildResetPlan, buildBackupObject, openingNetCalc, dedupeAccounts, accountKey, RESET_SCOPES, RESET_SCOPE_EXTRAS };
+      window.__FIN_TEST__ = { fxRateForDate, sanitizeDailyFxRates, parseFxNote, fxNoteMarker, insight10Calc, insight9Calc, insight8Calc, escapeHtml, monthStats, carryoverCalc, lockedCumulativeCalc, monthCloseSummaryCalc, annualSavingsCalc, expenseBreakdownCalc, incomeBreakdownCalc, cashflowCalc, fdMaturityPlanCalc, spendingInsightCalc, ledgerCalc, accountCorrectionCalc, expenseAmount, ledgerAccountEffects, isLedgerIncome, isLedgerExpense, ledgerMeta, ledgerKind, fixedDepositCalc, budgetUsagePct, grandLineRouteCalc, GRAND_LINE_ISLANDS, adventureCalc, storyCalc, wealthTreasureCalc, WEALTH_LEVELS, savingsRateCalc, forecastCalc, isRecurringImportedPure, goalPlanCalc, goalLinkCalc, normalizeGoalLinks, prevMonthKey, netWorthCalc, subMonthlyCalc, installmentCalc, healthScoreCalc, anomalyCalc, yearStatsCalc, fdSettlementCalc, addMonthsStr, isFdLegacyTx, mergeFinanceExtras, buildResetPlan, buildBackupObject, openingNetCalc, dedupeAccounts, accountKey, RESET_SCOPES, RESET_SCOPE_EXTRAS };
 
       loadPrefs(); refreshSelects(); renderQuickChips(); renderQuickCatChips();
       (async function init() {
